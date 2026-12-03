@@ -102,6 +102,15 @@ struct TrayProfileListView: View {
         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         .help(appSettingSummary(profile.settings, snapshot: model.lastSnapshot))
         .uiAuditLayoutAnchor("tray.\(profile.id).summary")
+      ForEach(model.unavailableAudioRolesByProfile[profile.id] ?? []) { role in
+        Label(
+          appLocalized(
+            role == .input ? "Check the saved input device" : "Check the saved output device"),
+          systemImage: "exclamationmark.circle"
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+      }
       if dynamicTypeSize.isAccessibilitySize {
         if current || readiness != .ready { readinessLabel(readiness, isCurrentProfile: current) }
         if !current { reviewButton(profile, action: action) }
@@ -274,12 +283,13 @@ struct TrayProfileListView: View {
     _ profile: DeskProfile,
     action: PrimaryApplyActionState
   ) -> some View {
-    Button {
+    let hasUnavailableDevice = !(model.unavailableAudioRolesByProfile[profile.id] ?? []).isEmpty
+    return Button {
       route(TrayProfileCardPolicy.applyAction(profileID: profile.id, state: action))
     } label: {
       Label(
         appLocalizedRuntime(
-          action.kind == .availableItems
+          action.kind == .availableItems && !hasUnavailableDevice
             ? TrayProfileCardPolicy.availableApplyLabelKey : TrayProfileCardPolicy.applyLabelKey),
         systemImage: TrayProfileCardPolicy.applySystemImage
       )
@@ -290,13 +300,15 @@ struct TrayProfileListView: View {
     .disabled(!action.isEnabled)
     .focused(focusedControl, equals: .profile(profile.id))
     .accessibilityLabel(
-      "\(appLocalized(action.kind == .availableItems ? "Review Available Settings" : "Review")): \(profile.name)"
+      "\(appLocalized(action.kind == .availableItems && !hasUnavailableDevice ? "Review Available Settings" : "Review")): \(profile.name)"
     )
     .help(
       action.disabledReason.map { appLocalizedRuntime($0.defaultMessage) }
-        ?? (action.kind == .availableItems
-          ? appLocalized("Preview and apply only the currently available settings.")
-          : appLocalized("Preview and apply this complete profile."))
+        ?? (hasUnavailableDevice
+          ? appLocalized("Review the saved audio devices before applying.")
+          : (action.kind == .availableItems
+            ? appLocalized("Preview and apply only the currently available settings.")
+            : appLocalized("Preview and apply this complete profile.")))
     )
   }
 
@@ -314,7 +326,8 @@ struct TrayProfileListView: View {
       hasUsableCachedReadiness: model.readinessByProfile[profile.id] != nil,
       isTransactionLocked:
         model.isApplyTransactionInProgress || model.isProfileStoreMutationInProgress,
-      isSafetyConfirmationPending: model.safetyConfirmation != nil
+      isSafetyConfirmationPending: model.safetyConfirmation != nil,
+      canReviewUnavailableAudio: !(model.unavailableAudioRolesByProfile[profile.id] ?? []).isEmpty
     )
   }
 

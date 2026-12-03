@@ -259,6 +259,10 @@ The detailed boundary is recorded in
 must not be described as installed accessibility, VoiceOver, live mutation, or
 hardware rollback evidence.
 
+## One-time audio device review
+
+Device substitution is available in the current development source for an included default input or output. The review only lists devices compatible with the selected role. Output volume and mute and input volume are planned for the selected device using its current controls. A missing previous default prevents switching that role and writing its dependent controls. Review, reconnect, and confirmation are covered by deterministic adapter and app tests. Live audio changes and hardware rollback remain unverified.
+
 ## System capabilities
 
 | Group | Capability | API/mechanism | Status and evidence |

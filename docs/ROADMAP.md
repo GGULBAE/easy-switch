@@ -4,6 +4,10 @@
 
 Prepare the unsigned free beta with direct per-profile editing, a current-match menu bar list, and compact App Settings and About sheets. Keep compatibility with schema-2 profiles from earlier development builds and migrate schemas 0 and 1. Use the [distribution checklist](DISTRIBUTION.md) for the exact artifact and Apple Silicon/Sonoma lifecycle before public release.
 
+## Audio device selection in apply review
+
+An unavailable saved input or output can now open an apply review even without an executable operation. The user can choose a connected temporary device, reconnect and review again, or reopen the profile from a partial audio result. Confirmation rechecks the device and its plan. Keep temporary choices in the review request and reuse the stored profile for the next review.
+
 ## Parallel public-history audit with unchanged approvals — 2026-11-15
 
 Run complete app verification and the full public-history audit concurrently inside the existing macOS app job. Preserve both required job names, all original checks, permissions/triggers/timeouts, PR exact-head full-history auditing, and the artifact upload gate. Pin and recheck both source commits before allowing success; keep the PR audit checkout isolated under `.build`. Add real-process source, failure, interruption, and approval regressions, and compare exact-source full CI with the preceding 38m44s run. See the [implementation and verification record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).

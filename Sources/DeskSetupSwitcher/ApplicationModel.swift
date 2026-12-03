@@ -121,6 +121,7 @@ func appApplicationStatusTitle(
 enum ApplyPreviewReviewReason: Equatable, Sendable {
   case initial
   case refreshedSystemState
+  case audioDeviceUnavailable
 }
 
 struct PendingApplyRequest: Identifiable, Sendable {
@@ -128,15 +129,31 @@ struct PendingApplyRequest: Identifiable, Sendable {
   let profile: DeskProfile
   let preparation: ApplyPreparation
   let reviewReason: ApplyPreviewReviewReason
+  let audioSubstitutions: [AudioDeviceReviewRole: AudioDeviceSubstitution]
 
   init(
     profile: DeskProfile,
     preparation: ApplyPreparation,
-    reviewReason: ApplyPreviewReviewReason = .initial
+    reviewReason: ApplyPreviewReviewReason = .initial,
+    audioSubstitutions: [AudioDeviceReviewRole: AudioDeviceSubstitution] = [:]
   ) {
     self.profile = profile
     self.preparation = preparation
     self.reviewReason = reviewReason
+    self.audioSubstitutions = audioSubstitutions
+  }
+
+  var effectiveProfile: DeskProfile {
+    profile.replacingAudioDevices(audioSubstitutions)
+  }
+
+  var audioReviews: [AudioDeviceReview] {
+    AudioDeviceReviewRole.allCases.compactMap { role in
+      guard let review = preparation.audioDeviceReview(for: profile, role: role),
+        review.savedDeviceIsUnavailable || audioSubstitutions[role] != nil
+      else { return nil }
+      return review
+    }
   }
 }
 
@@ -266,6 +283,7 @@ final class ApplicationModel: ObservableObject {
   @Published private(set) var forceApplyRejectionReasonsByProfile: [UUID: [ApplyRejectionReason]] =
     [:]
   @Published private(set) var operationalStatusByProfile: [UUID: ProfileReadiness] = [:]
+  @Published private(set) var unavailableAudioRolesByProfile: [UUID: [AudioDeviceReviewRole]] = [:]
   @Published private(set) var pendingApply: PendingApplyRequest?
   @Published private(set) var pendingImport: PendingImportRequest?
   @Published private(set) var profileStorageFailure: ProfileStorageFailurePresentation?
@@ -883,6 +901,50 @@ final class ApplicationModel: ObservableObject {
   }
 
   func prepareApply(profile: DeskProfile, mode: ApplyMode) {
+    prepareApply(profile: profile, mode: mode, replacing: nil, audioSubstitutions: [:])
+  }
+
+  func refreshAudioReview(_ request: PendingApplyRequest) {
+    replaceAudioReview(request, audioSubstitutions: request.audioSubstitutions)
+  }
+
+  func chooseAudioDevice(
+    _ uid: String, role: AudioDeviceReviewRole, in request: PendingApplyRequest
+  ) {
+    guard let savedUID = role.savedUID(in: request.profile),
+      request.audioReviews.first(where: { $0.role == role })?.permitsReplacement(uid) == true
+    else { return }
+
+    var choices = request.audioSubstitutions
+    choices[role] =
+      uid == savedUID ? nil : AudioDeviceSubstitution(savedUID: savedUID, replacementUID: uid)
+    replaceAudioReview(request, audioSubstitutions: choices)
+  }
+
+  func restoreSavedAudioDevice(_ role: AudioDeviceReviewRole, in request: PendingApplyRequest) {
+    var choices = request.audioSubstitutions
+    choices[role] = nil
+    replaceAudioReview(request, audioSubstitutions: choices)
+  }
+
+  private func replaceAudioReview(
+    _ request: PendingApplyRequest,
+    audioSubstitutions: [AudioDeviceReviewRole: AudioDeviceSubstitution]
+  ) {
+    guard pendingApply?.id == request.id,
+      let profile = profiles.first(where: { $0.id == request.profile.id })
+    else { return }
+    prepareApply(
+      profile: profile, mode: request.preparation.mode, replacing: request.id,
+      audioSubstitutions: audioSubstitutions)
+  }
+
+  private func prepareApply(
+    profile: DeskProfile,
+    mode: ApplyMode,
+    replacing previewID: UUID?,
+    audioSubstitutions: [AudioDeviceReviewRole: AudioDeviceSubstitution]
+  ) {
     guard !suppressesLiveSystemAccess else { return }
     guard !isProfileMutationLocked, preparationGate.begin(profileID: profile.id) else { return }
     let requestID = UUID()
@@ -893,37 +955,77 @@ final class ApplicationModel: ObservableObject {
     lastMessage = appLocalized("Calculating a read-only change plan for \(profile.name)…")
     preparationTasks[profile.id] = Task { @MainActor [weak self] in
       guard let self else { return }
-      defer {
-        finishPreparationTask(profileID: profile.id, requestID: requestID)
-      }
-      let preparation = await applyEngine.prepare(
-        profile: profile,
-        mode: mode,
-        conditionsSatisfied: true
+      defer { finishPreparationTask(profileID: profile.id, requestID: requestID) }
+
+      let request = await planApplyReview(
+        profile: profile, mode: mode, audioSubstitutions: audioSubstitutions
       )
-      guard !Task.isCancelled,
+      guard !Task.isCancelled, !isProfileMutationLocked,
         preparationRequestTracker.shouldPresent(requestID: requestID),
-        preparationRequestIDsByProfile[profile.id] == requestID
+        preparationRequestIDsByProfile[profile.id] == requestID,
+        previewID == nil || pendingApply?.id == previewID
       else { return }
-      pendingApply = PendingApplyRequest(
-        profile: profile,
-        preparation: preparation
-      )
-      readinessByProfile[profile.id] = preparation.readiness.status
-      let isAvailable = preparation.canExecute && !preparation.operations.isEmpty
-      if mode == .normal {
-        operationCountByProfile[profile.id] = preparation.operations.count
-        normalApplyAvailableByProfile[profile.id] = isAvailable
-        normalApplyRejectionReasonsByProfile[profile.id] = preparation.rejectionReasons
-      } else {
-        forceOperationCountByProfile[profile.id] = preparation.operations.count
-        forceApplyAvailableByProfile[profile.id] = isAvailable
-        forceApplyRejectionReasonsByProfile[profile.id] = preparation.rejectionReasons
-      }
+
+      pendingApply = request
+      if request.audioSubstitutions.isEmpty { cacheApplyReadiness(request) }
       lastMessage =
-        preparation.canExecute
+        request.preparation.canExecute
         ? appLocalized("Review the planned changes before applying \(profile.name).")
         : appLocalized("The change plan explains why \(profile.name) cannot be applied.")
+    }
+  }
+
+  private func planApplyReview(
+    profile: DeskProfile,
+    mode: ApplyMode,
+    audioSubstitutions: [AudioDeviceReviewRole: AudioDeviceSubstitution],
+    reviewReason: ApplyPreviewReviewReason = .initial
+  ) async -> PendingApplyRequest {
+    var choices = audioSubstitutions
+    var reason = reviewReason
+    // Each retry discards at least one unavailable choice. A second discovery
+    // may invalidate the other role, so use the last complete plan for review.
+    while true {
+      let preparation = await applyEngine.prepare(
+        profile: profile.replacingAudioDevices(choices), mode: mode, conditionsSatisfied: true
+      )
+      let viableChoices = choices.filter { role, choice in
+        role.savedUID(in: profile) == choice.savedUID
+          && preparation.audioDeviceReview(for: profile, role: role)?
+            .permitsReplacement(choice.replacementUID) == true
+          && !preparation.omissions.contains { $0.group == .audio && $0.key == role.operationKey }
+      }
+      if choices == viableChoices {
+        return PendingApplyRequest(
+          profile: profile, preparation: preparation, reviewReason: reason,
+          audioSubstitutions: choices)
+      }
+      choices = viableChoices
+      reason = .audioDeviceUnavailable
+    }
+  }
+
+  private func cacheApplyReadiness(_ request: PendingApplyRequest) {
+    let id = request.profile.id
+    let preparation = request.preparation
+    let isAvailable = preparation.canExecute && !preparation.operations.isEmpty
+    readinessByProfile[id] = preparation.readiness.status
+    unavailableAudioRolesByProfile[id] = request.audioReviews.map(\.role)
+    if preparation.mode == .normal {
+      operationCountByProfile[id] = preparation.operations.count
+      normalApplyAvailableByProfile[id] = isAvailable
+      normalApplyRejectionReasonsByProfile[id] = preparation.rejectionReasons
+    } else {
+      forceOperationCountByProfile[id] = preparation.operations.count
+      forceApplyAvailableByProfile[id] = isAvailable
+      forceApplyRejectionReasonsByProfile[id] = preparation.rejectionReasons
+      // The app's Audio and Input adapters plan the same operations in both modes.
+      // A completely available reconnect must replace a previously blocked normal count.
+      if preparation.readiness.status == .ready {
+        operationCountByProfile[id] = preparation.operations.count
+        normalApplyAvailableByProfile[id] = isAvailable
+        normalApplyRejectionReasonsByProfile[id] = preparation.rejectionReasons
+      }
     }
   }
 
@@ -948,10 +1050,13 @@ final class ApplicationModel: ObservableObject {
   }
 
   @discardableResult
-  func executePendingApply() -> PendingApplyStartResult {
+  func executePendingApply(expectedRequestID: UUID? = nil) -> PendingApplyStartResult {
     guard !suppressesLiveSystemAccess else { return .rejected(.syntheticMode) }
-    guard let request = pendingApply else { return .rejected(.noPendingRequest) }
-    guard !isProfileMutationLocked else { return .rejected(.transactionLocked) }
+    guard let request = pendingApply, expectedRequestID == nil || request.id == expectedRequestID
+    else { return .rejected(.noPendingRequest) }
+    guard !isProfileMutationLocked, !isPreparingApply(for: request.profile) else {
+      return .rejected(.transactionLocked)
+    }
     pendingApply = nil
     lastApplySummary = nil
     lastApplyVerification = nil
@@ -990,35 +1095,19 @@ final class ApplicationModel: ObservableObject {
         return
       }
 
-      let currentPreparation = await applyEngine.prepare(
-        profile: currentProfile,
-        mode: request.preparation.mode,
-        conditionsSatisfied: true
+      let refreshed = await planApplyReview(
+        profile: currentProfile, mode: request.preparation.mode,
+        audioSubstitutions: request.audioSubstitutions, reviewReason: .refreshedSystemState
       )
+      let currentPreparation = refreshed.preparation
 
       guard currentProfile == request.profile,
+        refreshed.audioSubstitutions == request.audioSubstitutions,
         currentPreparation.isExecutionEquivalent(to: request.preparation)
       else {
-        operationalStatusByProfile[request.profile.id] = nil
-        pendingApply = PendingApplyRequest(
-          profile: currentProfile,
-          preparation: currentPreparation,
-          reviewReason: .refreshedSystemState
-        )
-        readinessByProfile[currentProfile.id] = currentPreparation.readiness.status
-        let isAvailable =
-          currentPreparation.canExecute && !currentPreparation.operations.isEmpty
-        if currentPreparation.mode == .normal {
-          operationCountByProfile[currentProfile.id] = currentPreparation.operations.count
-          normalApplyAvailableByProfile[currentProfile.id] = isAvailable
-          normalApplyRejectionReasonsByProfile[currentProfile.id] =
-            currentPreparation.rejectionReasons
-        } else {
-          forceOperationCountByProfile[currentProfile.id] = currentPreparation.operations.count
-          forceApplyAvailableByProfile[currentProfile.id] = isAvailable
-          forceApplyRejectionReasonsByProfile[currentProfile.id] =
-            currentPreparation.rejectionReasons
-        }
+        operationalStatusByProfile[currentProfile.id] = nil
+        pendingApply = refreshed
+        if refreshed.audioSubstitutions.isEmpty { cacheApplyReadiness(refreshed) }
         lastMessage = appLocalized(
           "The system or profile changed. Review the refreshed plan before applying.")
         recordDiagnostic(
@@ -1048,7 +1137,7 @@ final class ApplicationModel: ObservableObject {
       } else if result.didExecute {
         verification = await verifySuccessfulOperations(
           in: result,
-          against: currentProfile
+          against: refreshed.effectiveProfile
         )
         if verification?.notVerifiedCount ?? 0 > 0,
           presentedResult.status == .applied
@@ -1336,6 +1425,7 @@ final class ApplicationModel: ObservableObject {
       operationCountByProfile = [:]
       forceOperationCountByProfile = [:]
       normalApplyAvailableByProfile = [:]
+      unavailableAudioRolesByProfile = [:]
       forceApplyAvailableByProfile = [:]
       normalApplyRejectionReasonsByProfile = [:]
       forceApplyRejectionReasonsByProfile = [:]
@@ -1347,6 +1437,7 @@ final class ApplicationModel: ObservableObject {
     var operationCounts: [UUID: Int] = [:]
     var forceOperationCounts: [UUID: Int] = [:]
     var normalAvailability: [UUID: Bool] = [:]
+    var unavailableAudioRoles: [UUID: [AudioDeviceReviewRole]] = [:]
     var forceAvailability: [UUID: Bool] = [:]
     var normalRejectionReasons: [UUID: [ApplyRejectionReason]] = [:]
     var forceRejectionReasons: [UUID: [ApplyRejectionReason]] = [:]
@@ -1357,6 +1448,9 @@ final class ApplicationModel: ObservableObject {
         conditionsSatisfied: true
       )
       statuses[profile.id] = preparation.readiness.status
+      unavailableAudioRoles[profile.id] = PendingApplyRequest(
+        profile: profile, preparation: preparation
+      ).audioReviews.map(\.role)
       operationCounts[profile.id] = preparation.operations.count
       normalAvailability[profile.id] =
         preparation.canExecute && !preparation.operations.isEmpty
@@ -1381,6 +1475,7 @@ final class ApplicationModel: ObservableObject {
     operationCountByProfile = operationCounts
     forceOperationCountByProfile = forceOperationCounts
     normalApplyAvailableByProfile = normalAvailability
+    unavailableAudioRolesByProfile = unavailableAudioRoles
     forceApplyAvailableByProfile = forceAvailability
     normalApplyRejectionReasonsByProfile = normalRejectionReasons
     forceApplyRejectionReasonsByProfile = forceRejectionReasons

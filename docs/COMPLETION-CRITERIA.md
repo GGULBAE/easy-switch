@@ -477,3 +477,9 @@ This P2 ledger does not certify full-app VoiceOver/rotor behavior, complete keyb
 ## Manual hardware evidence format
 
 Use the shared and group-specific procedures in [SUPPORT-MATRIX.md](SUPPORT-MATRIX.md). Record date, macOS version, app commit, redacted hardware class, exact procedure, expected result, actual result, rollback result, sanitized diagnostic event IDs, and tester. A mock test, successful read-only snapshot, cross-architecture build, or successful apply without restore is not hardware-mutation evidence.
+
+## One-time audio device review
+
+- [ ] Verify the installed flow with supported Apple Silicon hardware using the approved audio snapshot and rollback procedure. Confirm that reconnecting the saved device and choosing an alternate both produce fresh reviews, and that losing the alternate before confirmation performs no writes.
+
+Mock tests cover the read-only review, role filtering, cancellation, scoped substitution, changed-device preflight, result re-review, and profile persistence. Hardware evidence is recorded separately.

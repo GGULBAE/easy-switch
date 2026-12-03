@@ -565,6 +565,7 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
   }
 
   func confirmPendingApply(_ request: PendingApplyRequest) {
+    guard model.pendingApply?.id == request.id else { return }
     let decision = DirtyApplyProtectionDecision.evaluate(
       targetProfileID: request.profile.id,
       openDraftProfileID: profileEditor.selectedProfileID,
@@ -576,9 +577,29 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
       requestApply(request.profile, mode: request.preparation.mode)
       return
     }
-    if case .rejected(let reason) = model.executePendingApply() {
+    if case .rejected(let reason) = model.executePendingApply(expectedRequestID: request.id) {
       applyDraftError = appLocalizedRuntime(reason.defaultMessage)
     }
+  }
+
+  func canReviewAudioResult(_ result: ApplyExecutionResult) -> Bool {
+    result.didExecute
+      && result.preparation.omissions.contains { omission in
+        omission.group == .audio
+          && ["defaultInput", "defaultOutput", "inputVolume", "outputVolume", "outputMute"]
+            .contains(omission.key)
+      }
+      && model.profiles.contains { $0.id == result.preparation.profileID }
+  }
+
+  func reviewAudioResultAgain(_ result: ApplyExecutionResult) {
+    let profileID = result.preparation.profileID
+    guard !model.isProfileMutationLocked, model.lastApplySummary?.profileID == profileID,
+      model.lastApplyResult?.completedAt == result.completedAt, canReviewAudioResult(result)
+    else { return }
+    let mode = result.preparation.mode
+    setWorkflowDestination(.applyPreview(profileID, mode))
+    beginApplyWorkflow(profileID: profileID, mode: mode)
   }
 
   func cancelApplyWorkflow() {

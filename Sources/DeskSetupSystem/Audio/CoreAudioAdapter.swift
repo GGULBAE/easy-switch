@@ -182,7 +182,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         )
       } else {
         issues.append(
-          fatalIssue(
+          unavailableIssue(
             key: "inputVolume",
             message: "The input device for volume is unavailable."
           )
@@ -224,7 +224,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       else {
         if settings.outputVolume.isIncluded {
           issues.append(
-            fatalIssue(
+            unavailableIssue(
               key: "outputVolume",
               message: "The output device for volume is unavailable."
             )
@@ -232,7 +232,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         }
         if settings.outputMuted.isIncluded {
           issues.append(
-            fatalIssue(
+            unavailableIssue(
               key: "outputMute",
               message: "The output device for mute is unavailable."
             )
@@ -286,34 +286,31 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     var operations: [PlannedOperation] = []
     var omissions: [PlanOmission] = []
 
-    try planDefaultDevice(
+    let inputUID = try planDefaultDevice(
       settings.defaultInputUID,
       role: .input,
       devices: devices,
+      isRequiredForControls: settings.inputVolume.isIncluded,
       operations: &operations,
       omissions: &omissions
     )
-    try planDefaultDevice(
+    let outputUID = try planDefaultDevice(
       settings.defaultOutputUID,
       role: .output,
       devices: devices,
+      isRequiredForControls: settings.outputVolume.isIncluded || settings.outputMuted.isIncluded,
       operations: &operations,
       omissions: &omissions
     )
-    try planDefaultDevice(
+    _ = try planDefaultDevice(
       settings.systemOutputUID,
       role: .systemOutput,
       devices: devices,
+      isRequiredForControls: false,
       operations: &operations,
       omissions: &omissions
     )
 
-    let inputUID: String?
-    if settings.defaultInputUID.isIncluded {
-      inputUID = settings.defaultInputUID.value
-    } else {
-      inputUID = try? api.defaultDeviceUID(for: .input)
-    }
     planInputVolume(
       settings.inputVolume,
       deviceUID: inputUID,
@@ -322,12 +319,6 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       omissions: &omissions
     )
 
-    let outputUID: String?
-    if settings.defaultOutputUID.isIncluded {
-      outputUID = settings.defaultOutputUID.value
-    } else {
-      outputUID = try? api.defaultDeviceUID(for: .output)
-    }
     planVolume(
       settings.outputVolume,
       deviceUID: outputUID,
@@ -676,14 +667,15 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     }
     guard let device = devices.first(where: { $0.uid == uid }) else {
       issues.append(
-        fatalIssue(key: role.settingKey, message: "The saved \(role.displayName) device is absent.")
+        unavailableIssue(
+          key: role.settingKey, message: "The saved \(role.displayName) device is absent.")
       )
       return
     }
     let supportsRole = role == .input ? device.supportsInput : device.supportsOutput
     if !supportsRole {
       issues.append(
-        fatalIssue(
+        unavailableIssue(
           key: role.settingKey,
           message: "The saved device does not support the \(role.displayName) scope."
         )
@@ -720,10 +712,13 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     _ option: SettingOption<String?>,
     role: AudioDefaultDeviceRole,
     devices: [AudioDeviceDescriptor],
+    isRequiredForControls: Bool,
     operations: inout [PlannedOperation],
     omissions: inout [PlanOmission]
-  ) throws {
-    guard option.isIncluded else { return }
+  ) throws -> String? {
+    guard option.isIncluded else {
+      return isRequiredForControls ? try? api.defaultDeviceUID(for: role) : nil
+    }
     guard let desiredUID = option.value,
       let descriptor = devices.first(where: { $0.uid == desiredUID }),
       role == .input ? descriptor.supportsInput : descriptor.supportsOutput
@@ -734,7 +729,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
           reason: "The saved \(role.displayName) device is unavailable or has the wrong scope."
         )
       )
-      return
+      return nil
     }
     let currentUID: String?
     do {
@@ -746,19 +741,23 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
           reason: "The current \(role.displayName) device could not be read."
         )
       )
-      return
+      return nil
     }
-    guard let currentUID else {
+    guard let currentUID,
+      devices.contains(where: {
+        $0.uid == currentUID && (role == .input ? $0.supportsInput : $0.supportsOutput)
+      })
+    else {
       omissions.append(
         unsupportedOmission(
           key: role.settingKey,
           reason: "The current \(role.displayName) device could not be backed up."
         )
       )
-      return
+      return nil
     }
     guard currentUID != desiredUID else {
-      return
+      return desiredUID
     }
 
     operations.append(
@@ -767,12 +766,14 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         summary: "Change the \(role.displayName) device",
         desired: .setDefaultDevice(role: role, uid: desiredUID),
         rollback: .setDefaultDevice(role: role, uid: currentUID),
+        isFatalOnFailure: isRequiredForControls,
         preview: OperationPreview(
           previousValue: previewDevice(currentUID, among: devices),
           desiredValue: previewDevice(desiredUID, among: devices)
         )
       )
     )
+    return desiredUID
   }
 
   private func planVolume(
@@ -998,6 +999,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     summary: String,
     desired: AudioOperationCommand,
     rollback: AudioOperationCommand,
+    isFatalOnFailure: Bool = false,
     preview: OperationPreview
   ) throws -> PlannedOperation {
     PlannedOperation(
@@ -1005,7 +1007,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       key: key,
       summary: summary,
       risk: .low,
-      isFatalOnFailure: false,
+      isFatalOnFailure: isFatalOnFailure,
       preview: preview,
       payload: try encode(desired),
       rollbackPayload: try encode(rollback)

@@ -3,6 +3,7 @@ import ServiceManagement
 import Testing
 
 @testable import DeskSetupCore
+@testable import DeskSetupPresentation
 @testable import DeskSetupSwitcher
 @testable import DeskSetupSystem
 
@@ -263,23 +264,202 @@ struct ApplicationModelApplyTests {
     #expect(model.pendingApply?.profile.id == profile.id)
   }
 
+  @Test("reconnecting the saved device re-plans without applying and enables a zero-change review")
+  func reviewAfterReconnection() async throws {
+    let adapter = ReviewAudioAdapter()
+    await adapter.setDevices([])
+    let fixture = try await makeFixture(for: adapter, profile: reviewProfile())
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        !model.isProfileMutationLocked && !model.isReadinessRefreshInProgress
+          && !model.profiles.isEmpty
+      })
+    let profile = try #require(model.profiles.first)
+    #expect(model.unavailableAudioRolesByProfile[profile.id] == [.output])
+    let action = PrimaryApplyActionState(
+      profile: profile, readiness: model.readiness(for: profile), normalOperationCount: 0,
+      availableOperationCount: 0, canReviewUnavailableAudio: true)
+    #expect(action.isEnabled)
+    #expect(action.mode == .force)
+
+    model.prepareApply(profile: profile, mode: .force)
+    #expect(await waitUntil { model.pendingApply != nil })
+    let missing = try #require(model.pendingApply)
+    #expect(missing.audioReviews.first?.candidates.isEmpty == true)
+    #expect(missing.preparation.operations.isEmpty)
+    #expect(!missing.preparation.canExecute)
+
+    await adapter.setDevices(ReviewAudioAdapter.devicesWithSaved)
+    model.refreshAudioReview(missing)
+    #expect(await waitUntil { model.pendingApply?.id != missing.id })
+    let refreshed = try #require(model.pendingApply)
+    #expect(refreshed.audioReviews.isEmpty)
+    #expect(refreshed.effectiveProfile.settings == profile.settings)
+    #expect(refreshed.preparation.operations.map(\.key) == ["defaultOutput"])
+    #expect(await adapter.appliedUIDs.isEmpty)
+    #expect(
+      model.executePendingApply(expectedRequestID: missing.id) == .rejected(.noPendingRequest))
+  }
+
+  @Test(
+    "a temporary target persists only as a review choice and a partial result can be reviewed again"
+  )
+  func oneTimeTargetWithPartialResult() async throws {
+    let adapter = ReviewAudioAdapter()
+    let fixture = try await makeFixture(for: adapter, profile: reviewProfile())
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        !model.isProfileMutationLocked && !model.isReadinessRefreshInProgress
+          && !model.profiles.isEmpty
+      })
+    let profile = try #require(model.profiles.first)
+    let editor = ProfileEditorModel()
+    editor.initialize(profiles: model.profiles, preferredProfileID: profile.id)
+    let presentation = TrayPresentationModel(
+      model: model,
+      locationPermission: LocationPermissionController(allowsSystemRequests: false),
+      profileEditor: editor
+    )
+    presentation.setWorkflowDestination(.applyPreview(profile.id, .force))
+    presentation.beginApplyWorkflow(profileID: profile.id, mode: .force)
+    #expect(await waitUntil { model.pendingApply != nil })
+    let missing = try #require(model.pendingApply)
+    let candidates = try #require(missing.audioReviews.first?.candidates)
+    #expect(Set(candidates.map(\.uid)) == ["current-output", "backup-output", "other-output"])
+    #expect(candidates.filter { $0.name == "Synthetic speaker" }.count == 2)
+    #expect(missing.audioSubstitutions.isEmpty)
+    model.chooseAudioDevice("input-only", role: .output, in: missing)
+    #expect(!model.isPreparingApply(for: profile))
+    #expect(model.pendingApply?.id == missing.id)
+
+    model.chooseAudioDevice("backup-output", role: .output, in: missing)
+    #expect(await waitUntil { model.pendingApply?.id != missing.id })
+    let replacement = try #require(model.pendingApply)
+    #expect(replacement.audioSubstitutions[.output]?.replacementUID == "backup-output")
+    #expect(replacement.profile.settings == profile.settings)
+    #expect(
+      replacement.effectiveProfile.settings.audio.value.defaultOutputUID.value == "backup-output")
+    #expect(await adapter.appliedUIDs.isEmpty)
+
+    await adapter.setDevices(ReviewAudioAdapter.devicesWithSaved)
+    model.refreshAudioReview(replacement)
+    #expect(await waitUntil { model.pendingApply?.id != replacement.id })
+    let refreshed = try #require(model.pendingApply)
+    #expect(refreshed.audioSubstitutions == replacement.audioSubstitutions)
+    presentation.confirmPendingApply(refreshed)
+    #expect(await waitUntil { model.lastApplyResult != nil && !model.isApplyTransactionInProgress })
+
+    #expect(await adapter.appliedUIDs == ["backup-output"])
+    #expect(model.pendingApply == nil)
+    #expect(model.lastApplyVerification?.notVerifiedCount == 0)
+    #expect(model.lastApplyResult?.status == .partial)
+    for url in [fixture.store.locations.primaryURL, fixture.store.locations.backupURL] {
+      let data = try Data(contentsOf: url)
+      let decoded = try ProfileJSONCodec().decode(data)
+      #expect(decoded.document.profiles.first?.settings == profile.settings)
+      #expect(!String(decoding: data, as: UTF8.self).contains("backup-output"))
+    }
+
+    let result = try #require(model.lastApplyResult)
+    #expect(presentation.canReviewAudioResult(result))
+    presentation.reviewAudioResultAgain(result)
+    #expect(await waitUntil { model.pendingApply != nil })
+    let retry = try #require(model.pendingApply)
+    #expect(retry.audioSubstitutions.isEmpty)
+    #expect(retry.effectiveProfile.settings == profile.settings)
+    #expect(await adapter.appliedUIDs == ["backup-output"])
+  }
+
+  @Test("a lost temporary target stops the whole confirmation before any write")
+  func lostTemporaryDeviceStopsConfirmation() async throws {
+    let adapter = ReviewAudioAdapter()
+    let fixture = try await makeFixture(for: adapter, profile: reviewProfile())
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        !model.isProfileMutationLocked && !model.isReadinessRefreshInProgress
+          && !model.profiles.isEmpty
+      })
+    let profile = try #require(model.profiles.first)
+    model.prepareApply(profile: profile, mode: .force)
+    #expect(await waitUntil { model.pendingApply != nil })
+    let missing = try #require(model.pendingApply)
+    model.chooseAudioDevice("backup-output", role: .output, in: missing)
+    #expect(await waitUntil { model.pendingApply?.id != missing.id })
+    let replacement = try #require(model.pendingApply)
+
+    await adapter.setDevices(
+      ReviewAudioAdapter.devicesWithSaved.filter { $0.uid != "backup-output" })
+    #expect(model.executePendingApply(expectedRequestID: replacement.id) == .started)
+    #expect(
+      await waitUntil {
+        model.pendingApply?.reviewReason == .audioDeviceUnavailable
+          && !model.isApplyTransactionInProgress
+      })
+    let refreshed = try #require(model.pendingApply)
+    #expect(refreshed.audioSubstitutions.isEmpty)
+    #expect(refreshed.preparation.operations.map(\.key) == ["defaultOutput"])
+    #expect(model.lastApplyResult == nil)
+    #expect(await adapter.appliedUIDs.isEmpty)
+  }
+
+  @Test("cancelling audio review clears the substitute before opening the same profile")
+  func cancelTemporaryDeviceReview() async throws {
+    let adapter = ReviewAudioAdapter()
+    let fixture = try await makeFixture(for: adapter, profile: reviewProfile())
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        !model.isProfileMutationLocked && !model.isReadinessRefreshInProgress
+          && !model.profiles.isEmpty
+      })
+    let profile = try #require(model.profiles.first)
+    model.prepareApply(profile: profile, mode: .force)
+    #expect(await waitUntil { model.pendingApply != nil })
+    let missing = try #require(model.pendingApply)
+    model.chooseAudioDevice("backup-output", role: .output, in: missing)
+    #expect(await waitUntil { model.pendingApply?.id != missing.id })
+    let replacement = try #require(model.pendingApply)
+    #expect(replacement.audioSubstitutions[.output]?.replacementUID == "backup-output")
+
+    model.cancelPendingApply()
+    model.refreshAudioReview(replacement)
+    #expect(model.pendingApply == nil)
+    #expect(!model.isPreparingApply(for: profile))
+    model.prepareApply(profile: profile, mode: .force)
+    #expect(await waitUntil { model.pendingApply != nil })
+    #expect(model.pendingApply?.audioSubstitutions.isEmpty == true)
+    #expect(model.pendingApply?.effectiveProfile.settings == profile.settings)
+    #expect(await adapter.appliedUIDs.isEmpty)
+  }
+
+  private func reviewProfile() -> DeskProfile {
+    DeskProfile(
+      name: "Synthetic audio review",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultOutputUID: .init(value: "saved-output"),
+            outputVolume: .init(value: 0.75)))))
+  }
+
   private func makeFixture(
     planBehavior: SequencedApplyAdapter.PlanBehavior,
     conditions: ProfileConditionSet = .init(),
     composed: Bool = false
   ) async throws
-    -> ApplyModelFixture
+    -> ApplyModelFixture<SequencedApplyAdapter>
   {
-    let identifier = "DeskSetupSwitcherTests.Apply.\(UUID().uuidString)"
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
-      identifier,
-      isDirectory: true
-    )
-    let defaults = try #require(UserDefaults(suiteName: identifier))
-    defaults.removePersistentDomain(forName: identifier)
-    defaults.set(true, forKey: "launchAtLoginPreferenceCreated")
-    defaults.set(false, forKey: "launchAtLoginEnabled")
-
     let profile = DeskProfile(
       name: "Synthetic apply",
       settings: ProfileSettings(
@@ -292,6 +472,25 @@ struct ApplicationModelApplyTests {
       ),
       conditions: conditions
     )
+    return try await makeFixture(
+      for: SequencedApplyAdapter(planBehavior: planBehavior), profile: profile, composed: composed)
+  }
+
+  private func makeFixture<Adapter: SystemSettingsAdapter>(
+    for adapter: Adapter,
+    profile: DeskProfile,
+    composed: Bool = false
+  ) async throws -> ApplyModelFixture<Adapter> {
+    let identifier = "DeskSetupSwitcherTests.Apply.\(UUID().uuidString)"
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+      identifier,
+      isDirectory: true
+    )
+    let defaults = try #require(UserDefaults(suiteName: identifier))
+    defaults.removePersistentDomain(forName: identifier)
+    defaults.set(true, forKey: "launchAtLoginPreferenceCreated")
+    defaults.set(false, forKey: "launchAtLoginEnabled")
+
     let store = ProfileStore(directoryURL: directory)
     _ = try await store.load()
     if composed {
@@ -306,7 +505,6 @@ struct ApplicationModelApplyTests {
       _ = try await store.createProfile(profile, selecting: true)
     }
 
-    let adapter = SequencedApplyAdapter(planBehavior: planBehavior)
     let conditionReader = EmptyConditionReader()
     let model = ApplicationModel(
       profileStore: store,
@@ -343,10 +541,10 @@ struct ApplicationModelApplyTests {
 }
 
 @MainActor
-private struct ApplyModelFixture {
+private struct ApplyModelFixture<Adapter: SystemSettingsAdapter> {
   let model: ApplicationModel
   let store: ProfileStore
-  let adapter: SequencedApplyAdapter
+  let adapter: Adapter
   let cleanup: () -> Void
 }
 
@@ -462,6 +660,88 @@ private actor SequencedApplyAdapter: SystemSettingsAdapter {
       status: .rolledBack,
       message: "Synthetic rollback succeeded."
     )
+  }
+
+  func diagnostics() async -> [DiagnosticEntry] { [] }
+}
+
+private actor ReviewAudioAdapter: SystemSettingsAdapter {
+  nonisolated let group: SettingGroup = .audio
+  static let devicesWithoutSaved: [AudioDeviceCatalogEntry] = [
+    .init(
+      uid: "current-output", name: "Synthetic current", supportsInput: false, supportsOutput: true),
+    .init(
+      uid: "backup-output", name: "Synthetic speaker", supportsInput: false, supportsOutput: true),
+    .init(
+      uid: "other-output", name: "Synthetic speaker", supportsInput: false, supportsOutput: true),
+    .init(uid: "input-only", name: "Synthetic input", supportsInput: true, supportsOutput: false),
+  ]
+  static let devicesWithSaved =
+    devicesWithoutSaved + [
+      .init(
+        uid: "saved-output", name: "Synthetic saved", supportsInput: false, supportsOutput: true)
+    ]
+
+  private var devices = devicesWithoutSaved
+  private var currentUID = "current-output"
+  private(set) var appliedUIDs: [String] = []
+
+  func setDevices(_ devices: [AudioDeviceCatalogEntry]) {
+    self.devices = devices
+  }
+
+  func capability() async -> AdapterCapability {
+    .init(group: group, state: .supported, reason: "Synthetic audio")
+  }
+
+  func snapshot() async throws -> AdapterSnapshot {
+    .init(
+      group: group,
+      capturedAt: Date(timeIntervalSince1970: 0),
+      payload: .audio(.init(defaultOutputUID: .init(value: currentUID))),
+      items: [],
+      audioDeviceCatalog: devices
+    )
+  }
+
+  func validate(_ desired: SettingsPayload, against snapshot: AdapterSnapshot) async
+    -> [ValidationIssue]
+  { [] }
+
+  func plan(_ desired: SettingsPayload, from snapshot: AdapterSnapshot, mode: ApplyMode)
+    async throws -> AdapterPlan
+  {
+    guard case .audio(let audio) = desired, let target = audio.defaultOutputUID.value
+    else { return .init(group: group) }
+    var plan = AdapterPlan(group: group)
+    if !devices.contains(where: { $0.uid == target && $0.supportsOutput }) {
+      plan.omissions.append(
+        .init(
+          group: group, key: "defaultOutput", status: .unsupported,
+          reason: "Synthetic device missing"))
+    } else if target != currentUID {
+      plan.operations.append(
+        .init(
+          group: group, key: "defaultOutput", summary: "Synthetic device change",
+          payload: Data(target.utf8), rollbackPayload: Data(currentUID.utf8)))
+    }
+    if audio.outputVolume.isIncluded {
+      plan.omissions.append(
+        .init(
+          group: group, key: "outputVolume", status: .unsupported,
+          reason: "Synthetic volume unavailable"))
+    }
+    return plan
+  }
+
+  func apply(_ operation: PlannedOperation) async -> OperationResult {
+    currentUID = String(decoding: operation.payload, as: UTF8.self)
+    appliedUIDs.append(currentUID)
+    return .init(operationID: operation.id, status: .succeeded, message: "Synthetic switch applied")
+  }
+
+  func rollback(_ operation: PlannedOperation) async -> OperationResult {
+    .init(operationID: operation.id, status: .rolledBack, message: "Synthetic rollback")
   }
 
   func diagnostics() async -> [DiagnosticEntry] { [] }

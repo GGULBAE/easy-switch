@@ -1403,3 +1403,25 @@
 "Key repeat %lld ms" = "Key repeat %lld ms";
 
 "Repeat delay %lld ms" = "Repeat delay %lld ms";
+
+"The temporary audio device could not be confirmed. No settings were changed. Review the refreshed plan and press %@ to apply." = "The temporary audio device could not be confirmed. No settings were changed. Review the refreshed plan and press %@ to apply.";
+"Check the saved input device" = "Check the saved input device";
+"Check the saved output device" = "Check the saved output device";
+"Review the saved audio devices before applying." = "Review the saved audio devices before applying.";
+"Checking audio devices…" = "Checking audio devices…";
+"Selected audio device" = "Selected audio device";
+"This time only" = "This time only";
+"Could not confirm the saved device." = "Could not confirm the saved device.";
+"Change This Device" = "Change This Device";
+"Change Input Device for This Apply" = "Change Input Device for This Apply";
+"Change Output Device for This Apply" = "Change Output Device for This Apply";
+"Review with Saved Device" = "Review with Saved Device";
+"Review Again" = "Review Again";
+"Choose Input for This Apply" = "Choose Input for This Apply";
+"Choose Output for This Apply" = "Choose Output for This Apply";
+"Connect an audio device, then review again." = "Connect an audio device, then review again.";
+"%@ (current device)" = "%@ (current device)";
+"Your choice applies to this review only." = "Your choice applies to this review only.";
+"Review with This Device" = "Review with This Device";
+"Review This Profile Again" = "Review This Profile Again";
+"Saved device is unavailable for this role." = "Saved device is unavailable for this role.";

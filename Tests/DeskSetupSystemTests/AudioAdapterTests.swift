@@ -364,8 +364,11 @@ final class AudioAdapterTests: XCTestCase {
 
     let issues = await adapter.validate(.audio(desired), against: snapshot)
 
-    XCTAssertTrue(issues.contains { $0.key == "defaultInput" && $0.isFatal })
-    XCTAssertTrue(issues.contains { $0.key == "defaultOutput" && $0.isFatal })
+    XCTAssertEqual(Set(issues.map(\.key)), ["defaultInput", "defaultOutput"])
+    XCTAssertFalse(issues.contains(where: \.isFatal))
+    let plan = try await adapter.plan(.audio(desired), from: snapshot, mode: .force)
+    XCTAssertTrue(plan.operations.isEmpty)
+    XCTAssertEqual(Set(plan.omissions.map(\.key)), ["defaultInput", "defaultOutput"])
   }
 
   func testApplyFailsWithoutCallingReadOnlyControlSetter() async throws {
@@ -470,6 +473,100 @@ final class AudioAdapterTests: XCTestCase {
     let hotPlugOperation = try XCTUnwrap(hotPlugPlan.operations.first)
     let hotPlugResult = await hotPlugAdapter.apply(hotPlugOperation)
     XCTAssertEqual(hotPlugResult.status, .failed)
+  }
+
+  func testMissingInputInAReviewLeavesIndependentOutputAvailable() async throws {
+    let api = makeAPI()
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let profile = DeskProfile(
+      name: "Synthetic missing input",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultInputUID: .init(value: "missing"),
+            inputVolume: .init(value: 0.65),
+            outputVolume: .init(value: 0.75)))))
+    let normal = await engine.prepare(profile: profile, mode: .normal)
+    XCTAssertFalse(normal.canExecute)
+    let available = await engine.prepare(profile: profile, mode: .force)
+    XCTAssertTrue(available.canExecute)
+    XCTAssertEqual(available.operations.map(\.key), ["outputVolume"])
+    XCTAssertEqual(Set(available.omissions.map(\.key)), ["defaultInput", "inputVolume"])
+    XCTAssertTrue(api.mutations().isEmpty)
+  }
+
+  func testReplacementChecksVolumeAndMuteOnTheSelectedDevice() async throws {
+    let api = makeAPI()
+    api.setMuteState(.unsupported, for: "output-B")
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let original = DeskProfile(
+      name: "Synthetic replacement output",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultOutputUID: .init(value: "disconnected"),
+            outputVolume: .init(value: 0.75),
+            outputMuted: .init(value: true)))))
+    let replacement = original.replacingAudioDevices([
+      .output: AudioDeviceSubstitution(savedUID: "disconnected", replacementUID: "output-B")
+    ])
+    let preparation = await engine.prepare(profile: replacement, mode: .force)
+    XCTAssertEqual(preparation.operations.map(\.key), ["defaultOutput", "outputVolume"])
+    XCTAssertEqual(preparation.omissions.map(\.key), ["outputMute"])
+    let result = await engine.execute(preparation)
+    XCTAssertTrue(result.didExecute)
+    XCTAssertTrue(
+      result.itemResults.contains { $0.key == "outputMute" && $0.status == .unsupported })
+    XCTAssertEqual(
+      api.mutations(),
+      [
+        .setDefaultDevice(role: .output, uid: "output-B"),
+        .setOutputVolume(deviceUID: "output-B", value: 0.75),
+      ])
+    XCTAssertEqual(original.settings.audio.value.defaultOutputUID.value, "disconnected")
+  }
+
+  func testDependentControlsNeverWriteAfterDeviceSwitchFails() async throws {
+    let api = makeAPI()
+    api.setIgnoredMutation(.setDefaultDevice(role: .output, uid: "output-B"))
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let profile = DeskProfile(
+      name: "Synthetic failed device switch",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultOutputUID: .init(value: "output-B"),
+            outputVolume: .init(value: 0.75),
+            outputMuted: .init(value: true)))))
+    let result = await engine.apply(profile: profile, mode: .force)
+    XCTAssertEqual(
+      api.mutations(),
+      [
+        .setDefaultDevice(role: .output, uid: "output-B"),
+        .setDefaultDevice(role: .output, uid: "output-A"),
+      ])
+    XCTAssertEqual(
+      result.itemResults.filter { $0.status == .skipped }.map(\.key),
+      ["outputVolume", "outputMute"])
+  }
+
+  func testUnavailableRollbackTargetOmitsTheSwitchAndDependentControls() async throws {
+    let api = makeAPI()
+    api.removeDevice(uid: "output-A")
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let profile = DeskProfile(
+      name: "Synthetic unavailable rollback",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultOutputUID: .init(value: "output-B"),
+            outputVolume: .init(value: 0.75),
+            outputMuted: .init(value: true)))))
+    let preparation = await engine.prepare(profile: profile, mode: .force)
+    XCTAssertFalse(preparation.canExecute)
+    XCTAssertEqual(
+      Set(preparation.omissions.map(\.key)), ["defaultOutput", "outputVolume", "outputMute"])
+    XCTAssertTrue(api.mutations().isEmpty)
   }
 
   private func makeAdapter(api: MockAudioSystemAPI) -> CoreAudioAdapter {
