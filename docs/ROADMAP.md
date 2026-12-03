@@ -8,6 +8,10 @@ Prepare the unsigned free beta with direct per-profile editing, a current-match 
 
 An unavailable saved input or output can now open an apply review even without an executable operation. The user can choose a connected temporary device, reconnect and review again, or reopen the profile from a partial audio result. Confirmation rechecks the device and its plan. Keep temporary choices in the review request and reuse the stored profile for the next review.
 
+## One-time selection in apply review
+
+Applicable changes start selected. Checkboxes recalculate the plan and count for this review, with a reason for device-dependent controls omitted when a device change is unchecked. An empty selection cannot apply, and a changed preflight requires fresh confirmation. Cancellation or a new review starts from the saved configuration. Mock tests exercise the scoped planner, result read-back, persistence and export. Installed interaction and hardware remain separate checks.
+
 ## Parallel public-history audit with unchanged approvals — 2026-11-15
 
 Run complete app verification and the full public-history audit concurrently inside the existing macOS app job. Preserve both required job names, all original checks, permissions/triggers/timeouts, PR exact-head full-history auditing, and the artifact upload gate. Pin and recheck both source commits before allowing success; keep the PR audit checkout isolated under `.build`. Add real-process source, failure, interruption, and approval regressions, and compare exact-source full CI with the preceding 38m44s run. See the [implementation and verification record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).

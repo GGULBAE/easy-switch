@@ -483,3 +483,9 @@ Use the shared and group-specific procedures in [SUPPORT-MATRIX.md](SUPPORT-MATR
 - [ ] Verify the installed flow with supported Apple Silicon hardware using the approved audio snapshot and rollback procedure. Confirm that reconnecting the saved device and choosing an alternate both produce fresh reviews, and that losing the alternate before confirmation performs no writes.
 
 Mock tests cover the read-only review, role filtering, cancellation, scoped substitution, changed-device preflight, result re-review, and profile persistence. Hardware evidence is recorded separately.
+
+## One-time apply selection
+
+Deterministic coverage includes microphone-only operations and rollback, tied output controls and independent current-device controls, empty selection, retry after stale preflight, cancellation, and unchanged saved values and inclusion flags in the primary file, backup and export. The existing application result history records the outcome.
+
+- [ ] Verify the installed selection flow, keyboard traversal and VoiceOver on the target Mac. Confirm device dependencies, empty selection and the scoped result using the approved procedure before any hardware write.

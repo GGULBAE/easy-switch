@@ -1525,7 +1525,9 @@ private struct ProfileEditorForm: View {
           }
         } label: {
           Label(
-            canAdd ? settingTitle(item) : "\(settingTitle(item)) — \(appLocalized("Unavailable"))",
+            canAdd
+              ? appProfileSettingTitle(item)
+              : "\(appProfileSettingTitle(item)) — \(appLocalized("Unavailable"))",
             systemImage: settingSymbol(item))
         }
         .disabled(!canAdd)
@@ -1559,7 +1561,7 @@ private struct ProfileEditorForm: View {
     }
     .buttonStyle(.borderless)
     .fixedSize()
-    .accessibilityLabel("\(appLocalized("Remove from Profile")): \(settingTitle(item))")
+    .accessibilityLabel("\(appLocalized("Remove from Profile")): \(appProfileSettingTitle(item))")
     .help(appLocalized("Remove from Profile"))
     .accessibilityHint(
       appLocalized("Remove this setting from the profile while keeping its saved value")
@@ -1600,18 +1602,6 @@ private struct ProfileEditorForm: View {
     values.audio.value.inputVolume.value = audioVolumeCapability(role: .input).suggestedValue
     values.audio.value.outputMuted.value = audioMuteCapability.suggestedValue
     return values
-  }
-
-  private func settingTitle(_ item: VisibleSettingKind) -> String {
-    switch item {
-    case .audioDefaultOutput: appLocalized("Output device")
-    case .audioOutputVolume: appLocalized("Output volume")
-    case .audioOutputMute: appLocalized("Output mute")
-    case .audioDefaultInput: appLocalized("Input device")
-    case .audioInputVolume: appLocalized("Input volume")
-    case .keyboardKeyRepeatSpeed: appLocalized("Key repeat speed")
-    case .keyboardRepeatDelay: appLocalized("Repeat delay")
-    }
   }
 
   private func settingSymbol(_ item: VisibleSettingKind) -> String {

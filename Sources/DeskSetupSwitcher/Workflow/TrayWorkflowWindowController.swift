@@ -400,12 +400,16 @@ enum WorkflowErrorActionPolicy {
 enum ApplyPreviewActionCopy {
   static func actionTitle(
     for mode: ApplyMode,
+    hasExclusions: Bool = false,
     languageCode: String? = nil
   ) -> String {
-    localized(
-      mode == .force ? "Apply Available Settings" : "Apply Profile",
-      languageCode: languageCode
-    )
+    let key =
+      if hasExclusions {
+        "Apply Selected Changes"
+      } else {
+        mode == .force ? "Apply Available Settings" : "Apply Profile"
+      }
+    return localized(key, languageCode: languageCode)
   }
 
   static func reviewNotice(
@@ -415,7 +419,7 @@ enum ApplyPreviewActionCopy {
   ) -> String {
     let key =
       switch reason {
-      case .initial:
+      case .initial, .selectionChanged:
         "This is a review. No setting changes until you press %@ below."
       case .refreshedSystemState:
         "The Mac changed after this preview opened. Nothing was applied; review the refreshed plan and press %@ again."
@@ -671,6 +675,8 @@ struct ApplyPreviewView: View {
   @State private var audioPickerRole: AudioDeviceReviewRole?
   @FocusState private var focusedAudioRole: AudioDeviceReviewRole?
   @State private var returningAudioFocus: AudioDeviceReviewRole?
+  @FocusState private var focusedSetting: VisibleSettingKind?
+  @State private var returningSettingFocus: VisibleSettingKind?
   let request: PendingApplyRequest
   let initialScrollAnchor: UnitPoint
   let onCancel: () -> Void
@@ -702,11 +708,22 @@ struct ApplyPreviewView: View {
   #endif
 
   private var applyActionTitle: String {
-    ApplyPreviewActionCopy.actionTitle(for: request.preparation.mode)
+    ApplyPreviewActionCopy.actionTitle(
+      for: request.preparation.mode, hasExclusions: !request.settingExclusions.isEmpty)
   }
 
-  private var isRefreshingAudioReview: Bool {
+  private var isRefreshingReview: Bool {
     model.isPreparingApply(for: request.profile)
+  }
+
+  private var reviewRejectionReasons: [ApplyRejectionReason] {
+    let reasons = request.preparation.rejectionReasons
+    guard !request.settingExclusions.isEmpty, request.preparation.operations.isEmpty else {
+      return reasons
+    }
+    // The selection prompt explains the empty plan without implying that the
+    // saved profile itself has no settings.
+    return reasons.filter { $0 != .noIncludedSettings && $0 != .noOperations }
   }
 
   var body: some View {
@@ -716,6 +733,14 @@ struct ApplyPreviewView: View {
           previewHeader
           audioReviewSection
           previewSummary
+          if isRefreshingReview {
+            HStack(spacing: 8) {
+              ProgressView().controlSize(.small).accessibilityHidden(true)
+              Text(appLocalized("Updating the change plan…"))
+            }
+            .font(.caption)
+            .accessibilityElement(children: .combine)
+          }
 
           reviewSection(
             ApplyPreviewReviewOrderPolicy.primarySection,
@@ -734,7 +759,7 @@ struct ApplyPreviewView: View {
         )
         .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .id(request.id)
+      .id(request.reviewID)
       .defaultScrollAnchor(initialScrollAnchor)
       .scrollBounceBehavior(.basedOnSize)
     }
@@ -743,7 +768,7 @@ struct ApplyPreviewView: View {
     .sheet(
       item: $audioPickerRole,
       onDismiss: {
-        if !isRefreshingAudioReview {
+        if !isRefreshingReview {
           focusedAudioRole = returningAudioFocus
         }
         returningAudioFocus = nil
@@ -766,11 +791,19 @@ struct ApplyPreviewView: View {
     }
     .task(id: request.id) {
       await Task.yield()
-      isHeadingAccessibilityFocused = true
+      if request.reviewReason != .selectionChanged {
+        isHeadingAccessibilityFocused = true
+      }
       if ApplyPreviewSummaryPolicy.expandsDetailsInitially(
         canExecute: request.preparation.canExecute
       ) || (!request.audioReviews.isEmpty && !request.preparation.omissions.isEmpty) {
         showsReviewDetails = true
+      }
+    }
+    .onChange(of: isRefreshingReview) { _, refreshing in
+      if !refreshing, let setting = returningSettingFocus {
+        focusedSetting = setting
+        returningSettingFocus = nil
       }
     }
   }
@@ -792,8 +825,8 @@ struct ApplyPreviewView: View {
             "Executes the reviewed operations and then shows itemized results."),
           shortcut: ApplyPreviewDecisionPolicy.primaryActionShortcut,
           isDisabled: ApplyPreviewDecisionPolicy.isPrimaryActionDisabled(
-            canExecute: request.preparation.canExecute,
-            isProfileMutationLocked: model.isProfileMutationLocked || isRefreshingAudioReview
+            canExecute: request.preparation.canExecute && !request.preparation.operations.isEmpty,
+            isProfileMutationLocked: model.isProfileMutationLocked || isRefreshingReview
           ),
           isProminent: true,
           perform: onConfirm
@@ -821,16 +854,8 @@ struct ApplyPreviewView: View {
         ForEach(reviews, id: \.role) { review in
           audioReviewRow(review)
         }
-        if isRefreshingAudioReview {
-          HStack(spacing: 8) {
-            ProgressView().controlSize(.small).accessibilityHidden(true)
-            Text(appLocalized("Checking audio devices…"))
-          }
-          .font(.caption)
-          .accessibilityElement(children: .combine)
-        }
       }
-      .disabled(isRefreshingAudioReview || model.isProfileMutationLocked)
+      .disabled(isRefreshingReview || model.isProfileMutationLocked)
     }
   }
 
@@ -903,20 +928,36 @@ struct ApplyPreviewView: View {
   ) -> some View {
     switch section {
     case .plannedChanges:
+      let exclusions = request.settingExclusions
       previewSection(
-        appLocalized("Planned changes"),
+        appLocalized("Changes to apply this time"),
         systemImage: "arrow.triangle.2.circlepath"
       ) {
         if request.preparation.operations.isEmpty {
-          Text(appLocalized("No setting needs to change."))
-            .foregroundStyle(.secondary)
-        } else {
+          Text(
+            appLocalized(
+              exclusions.isEmpty
+                ? "No setting needs to change." : "Select at least one available change."
+            )
+          )
+          .foregroundStyle(.secondary)
+        }
+        if !request.preparation.operations.isEmpty || !exclusions.isEmpty {
+          let operations = request.preparation.operations
           LazyVGrid(
             columns: plannedOperationColumns(for: availableWidth),
             alignment: .leading,
             spacing: ApplyPreviewOperationGridPolicy.spacing
           ) {
-            ForEach(request.preparation.operations) { operation in
+            ForEach(ProfileSettingList.order, id: \.self) { setting in
+              let settingOperations = operations.filter {
+                VisibleSettingKind(operation: $0) == setting
+              }
+              if !settingOperations.isEmpty || exclusions[setting] != nil {
+                settingRow(setting, operations: settingOperations, exclusion: exclusions[setting])
+              }
+            }
+            ForEach(operations.filter { VisibleSettingKind(operation: $0) == nil }) { operation in
               operationRow(operation)
             }
           }
@@ -948,14 +989,66 @@ struct ApplyPreviewView: View {
         }
       }
     case .rejections:
-      if !request.preparation.rejectionReasons.isEmpty {
+      if !reviewRejectionReasons.isEmpty {
         previewSection(appLocalized("Cannot apply"), systemImage: "hand.raised") {
-          ForEach(request.preparation.rejectionReasons, id: \.self) { reason in
+          ForEach(reviewRejectionReasons, id: \.self) { reason in
             Text(rejectionText(reason))
           }
         }
       }
     }
+  }
+
+  private func settingRow(
+    _ setting: VisibleSettingKind,
+    operations: [PlannedOperation],
+    exclusion: ApplySettingSelection.Exclusion?
+  ) -> some View {
+    let binding = Binding(
+      get: { exclusion == nil },
+      set: { includesChange in
+        returningSettingFocus = focusedSetting
+        model.setApplySetting(setting, includesChange: includesChange, in: request)
+      }
+    )
+    return VStack(alignment: .leading, spacing: 7) {
+      Toggle(isOn: binding) {
+        Text(appProfileSettingTitle(setting))
+          .font(.callout.weight(.semibold))
+      }
+      .toggleStyle(.checkbox)
+      .focused($focusedSetting, equals: setting)
+      .disabled(
+        isRefreshingReview || model.isProfileMutationLocked
+          || (exclusion != nil && exclusion != .user)
+      )
+      .accessibilityIdentifier("apply-preview.setting.\(setting.rawValue)")
+      .accessibilityHint(appLocalized("Changes selection for this apply only."))
+
+      switch exclusion {
+      case .user:
+        Text(appLocalized("Not selected for this apply."))
+          .foregroundStyle(.secondary)
+      case .requiredDevice(let device):
+        Text(appLocalized("Select \(appProfileSettingTitle(device)) to apply this setting."))
+          .foregroundStyle(.secondary)
+      case nil:
+        ForEach(operations) { operation in
+          if operation.risk != .low {
+            Text(riskTitle(operation.risk))
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
+          if let preview = presentationBuilder.operationPreview(for: operation) {
+            operationPreview(preview, operation: operation)
+          }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(10)
+    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .contain)
   }
 
   @ViewBuilder
@@ -1102,7 +1195,7 @@ struct ApplyPreviewView: View {
     var items = [
       ApplyPreviewSummaryItem(
         id: "changes",
-        title: appLocalized("\(counts.changes) changes"),
+        title: appLocalized("\(counts.changes) selected"),
         systemImage: "arrow.right.circle"
       )
     ]
@@ -1130,7 +1223,7 @@ struct ApplyPreviewView: View {
       changes: request.preparation.operations.count,
       skipped: request.preparation.omissions.count,
       validationIssues: request.preparation.validationIssues.count,
-      rejections: request.preparation.rejectionReasons.count
+      rejections: reviewRejectionReasons.count
     )
   }
 
@@ -1183,7 +1276,7 @@ struct ApplyPreviewView: View {
     case .validation:
       request.preparation.validationIssues.isEmpty
     case .rejections:
-      request.preparation.rejectionReasons.isEmpty
+      reviewRejectionReasons.isEmpty
     }
   }
 

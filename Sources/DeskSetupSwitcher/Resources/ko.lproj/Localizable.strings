@@ -43,6 +43,14 @@
 "No readiness conditions." = "준비 조건이 없습니다.";
 "Planned changes" = "예정된 변경 사항";
 "%lld changes" = "변경 %lld개";
+"Apply Selected Changes" = "선택한 항목 적용";
+"Changes to apply this time" = "이번에 적용할 항목";
+"Select at least one available change." = "적용할 수 있는 변경을 하나 이상 선택하세요.";
+"Not selected for this apply." = "이번 적용에서 제외했습니다.";
+"Select %@ to apply this setting." = "%@ 항목을 선택하면 이 설정을 적용할 수 있습니다.";
+"Changes selection for this apply only." = "이번 적용에만 선택을 반영합니다.";
+"Updating the change plan…" = "변경 계획을 다시 계산하는 중…";
+"%lld selected" = "선택 %lld개";
 "%lld to review" = "확인 %lld개";
 "Review details" = "검토 세부 정보";
 "No setting needs to change." = "변경할 설정이 없습니다.";

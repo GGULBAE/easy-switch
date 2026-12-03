@@ -263,6 +263,8 @@ hardware rollback evidence.
 
 Device substitution is available in the current development source for an included default input or output. The review only lists devices compatible with the selected role. Output volume and mute and input volume are planned for the selected device using its current controls. A missing previous default prevents switching that role and writing its dependent controls. Review, reconnect, and confirmation are covered by deterministic adapter and app tests. Live audio changes and hardware rollback remain unverified.
 
+The apply review supports temporary selection of planned audio and keyboard changes. Clearing a saved input or output device change also clears the controls tied to that device for this apply. Controls saved without a matching device selection still target the current default for their role. The planner performs a fresh read-only plan for the selection and checks it again at confirmation. The selection leaves saved values and inclusion flags intact. Mock writes and rollback verify the scope, and hardware behavior is tracked separately.
+
 ## System capabilities
 
 | Group | Capability | API/mechanism | Status and evidence |

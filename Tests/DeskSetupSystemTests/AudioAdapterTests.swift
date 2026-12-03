@@ -8,6 +8,90 @@ import XCTest
 #endif
 
 final class AudioAdapterTests: XCTestCase {
+  func testOneTimeMicrophoneSelectionNeverWritesOrRestoresOtherAudioSettings() async throws {
+    let api = makeAPI()
+    let adapter = makeAdapter(api: api)
+    let engine = ApplyEngine(registry: try AdapterRegistry([adapter]))
+    let profile = DeskProfile(
+      name: "Synthetic full audio profile",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultInputUID: .init(value: "input-B"),
+            defaultOutputUID: .init(value: "output-B"),
+            inputVolume: .init(value: 0.65),
+            outputVolume: .init(value: 0.75),
+            outputMuted: .init(value: true)))))
+    let initial = await engine.prepare(profile: profile, mode: .normal)
+    XCTAssertEqual(initial.operations.count, 5)
+
+    let selection = ApplySettingSelection(excludedSettings: [
+      .audioDefaultOutput, .audioInputVolume,
+    ])
+    XCTAssertEqual(
+      selection.exclusions(in: profile.settings),
+      [
+        .audioDefaultOutput: .user,
+        .audioInputVolume: .user,
+        .audioOutputVolume: .requiredDevice(.audioDefaultOutput),
+        .audioOutputMute: .requiredDevice(.audioDefaultOutput),
+      ])
+    let projected = selection.project(profile)
+    let plan = await engine.prepare(profile: projected, mode: .normal)
+    XCTAssertEqual(plan.operations.map(\.key), ["defaultInput"])
+    XCTAssertFalse(try XCTUnwrap(plan.operations.first).isFatalOnFailure)
+    XCTAssertTrue(plan.omissions.isEmpty)
+    XCTAssertTrue(api.mutations().isEmpty)
+
+    let result = await engine.execute(plan)
+    XCTAssertTrue(result.didExecute)
+    let verified = await engine.prepare(profile: projected, mode: .normal)
+    XCTAssertTrue(verified.operations.isEmpty)
+    XCTAssertTrue(verified.omissions.isEmpty)
+    for operation in plan.operations.reversed() {
+      let rollback = await adapter.rollback(operation)
+      XCTAssertEqual(rollback.status, .rolledBack)
+    }
+    XCTAssertEqual(
+      api.mutations(),
+      [
+        .setDefaultDevice(role: .input, uid: "input-B"),
+        .setDefaultDevice(role: .input, uid: "input-A"),
+      ])
+    XCTAssertEqual(api.volume(for: "output-A")?.value, 0.25)
+    XCTAssertEqual(api.volume(for: "output-B")?.value, 0.4)
+  }
+
+  func testOneTimeInputDeviceExclusionKeepsIndependentOutputControls() async throws {
+    let api = makeAPI()
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let profile = DeskProfile(
+      name: "Synthetic independent controls",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultInputUID: .init(value: "input-B"),
+            defaultOutputUID: .init(isIncluded: false, value: "output-B"),
+            inputVolume: .init(value: 0.65),
+            outputVolume: .init(value: 0.75),
+            outputMuted: .init(value: true)))))
+    let selection = ApplySettingSelection(excludedSettings: [.audioDefaultInput])
+    XCTAssertEqual(
+      selection.exclusions(in: profile.settings),
+      [
+        .audioDefaultInput: .user, .audioInputVolume: .requiredDevice(.audioDefaultInput),
+      ])
+    let result = await engine.apply(profile: selection.project(profile), mode: .normal)
+    XCTAssertEqual(result.preparation.operations.map(\.key), ["outputVolume", "outputMute"])
+    XCTAssertEqual(api.defaultUID(for: .input), "input-A")
+    XCTAssertEqual(api.defaultUID(for: .output), "output-A")
+    XCTAssertEqual(api.volume(for: "output-A")?.value, 0.75)
+    XCTAssertEqual(api.volume(for: "output-B")?.value, 0.4)
+    XCTAssertEqual(api.mute(for: "output-A")?.value, true)
+    XCTAssertEqual(api.mute(for: "output-B")?.value, false)
+    XCTAssertEqual(api.mutations().count, 2)
+  }
+
   func testEveryAudioSelectionAppliesAndRollsBackOnlyEnabledOptions() async throws {
     let keys = ["defaultInput", "defaultOutput", "inputVolume", "outputVolume", "outputMute"]
     for mode in [ApplyMode.normal, .force] {

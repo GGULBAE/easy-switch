@@ -71,6 +71,8 @@ Desk Setup Switcher keeps those choices together in a named profile, so every ch
 2. **Edit** gives the setup a useful name. Use **Add Setting** to choose what to change. Remove an item to exclude it while keeping its saved value.
 3. **Review & Apply** shows proposed changes and omissions. Only a separate confirmation starts the change.
 
+Use the review checkboxes to choose what to change this time. The app updates the plan and selected count. Clearing a device also skips the controls tied to it. The saved profile's values and inclusion settings stay the same.
+
 If a saved audio device is unavailable, choose a connected input or output device for that review, or reconnect the saved device and select **Review Again**. The preview recalculates changes and omissions for that device. A changed device plan requires another confirmation.
 
 The requested [v0.0.10 development preview](https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.0.10) delivers the DMG and checksum separately from the planned supported v0.1.0 beta. See its notes for unsigned-installation and verification limits. The [delivery dependency preflight](docs/DEPENDENCY-REFRESH-2026-11-13.md) records the pinned security updates and verification.

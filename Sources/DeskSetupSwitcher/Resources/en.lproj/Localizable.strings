@@ -43,6 +43,14 @@
 "No readiness conditions." = "No readiness conditions.";
 "Planned changes" = "Planned changes";
 "%lld changes" = "%lld changes";
+"Apply Selected Changes" = "Apply Selected Changes";
+"Changes to apply this time" = "Changes to apply this time";
+"Select at least one available change." = "Select at least one available change.";
+"Not selected for this apply." = "Not selected for this apply.";
+"Select %@ to apply this setting." = "Select %@ to apply this setting.";
+"Changes selection for this apply only." = "Changes selection for this apply only.";
+"Updating the change plan…" = "Updating the change plan…";
+"%lld selected" = "%lld selected";
 "%lld to review" = "%lld to review";
 "Review details" = "Review details";
 "No setting needs to change." = "No setting needs to change.";

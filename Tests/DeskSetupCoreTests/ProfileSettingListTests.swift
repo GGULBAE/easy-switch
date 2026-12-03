@@ -3,6 +3,32 @@ import Testing
 
 @Suite("Profile setting list")
 struct ProfileSettingListTests {
+  @Test("restoring an output device restores only its controls that are still selected")
+  func oneTimeSelectionPreservesExplicitChoices() {
+    let profile = DeskProfile(name: "Synthetic review selection", settings: values)
+    var selection = ApplySettingSelection(
+      excludedSettings: [.audioDefaultOutput, .audioOutputMute, .keyboardKeyRepeatSpeed])
+    let scoped = selection.project(profile).settings
+    #expect(
+      selection.exclusions(in: profile.settings)[.audioOutputMute]
+        == .requiredDevice(.audioDefaultOutput))
+    #expect(
+      ProfileSettingList.includedItems(in: scoped) == [
+        .audioDefaultInput, .audioInputVolume, .keyboardRepeatDelay,
+      ])
+    #expect(
+      scoped.audio.value.outputVolume.value == profile.settings.audio.value.outputVolume.value)
+
+    selection.excludedSettings.remove(.audioDefaultOutput)
+    #expect(selection.exclusions(in: profile.settings)[.audioOutputMute] == .user)
+    #expect(
+      ProfileSettingList.includedItems(in: selection.project(profile).settings) == [
+        .audioDefaultOutput, .audioOutputVolume, .audioDefaultInput, .audioInputVolume,
+        .keyboardRepeatDelay,
+      ])
+    #expect(profile.settings == values)
+  }
+
   @Test("adding one item never opts in its neighbours", arguments: ProfileSettingList.order)
   func addsOnlyRequestedItem(_ item: VisibleSettingKind) {
     var settings = ProfileSettings()

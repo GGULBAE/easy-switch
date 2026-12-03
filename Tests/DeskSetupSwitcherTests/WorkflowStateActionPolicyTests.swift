@@ -284,6 +284,12 @@ import Testing
       #expect(englishForce == "Apply Available Settings")
       #expect(koreanNormal == "프로필 적용")
       #expect(koreanForce == "사용 가능한 설정 적용")
+      #expect(
+        ApplyPreviewActionCopy.actionTitle(for: .normal, hasExclusions: true, languageCode: "en")
+          == "Apply Selected Changes")
+      #expect(
+        ApplyPreviewActionCopy.actionTitle(for: .force, hasExclusions: true, languageCode: "ko")
+          == "선택한 항목 적용")
       #expect(ApplyPreviewDecisionPolicy.primaryActionShortcut == .none)
       #expect(!ApplyPreviewDecisionPolicy.focusesActionsOnAppear)
       #expect(ApplyPreviewReviewOrderPolicy.primarySection == .plannedChanges)
@@ -420,7 +426,15 @@ import Testing
       )
       #expect(plannedChanges.contains("LazyVGrid("))
       #expect(plannedChanges.contains("plannedOperationColumns(for: availableWidth)"))
-      #expect(plannedChanges.contains("ForEach(request.preparation.operations)"))
+      #expect(plannedChanges.contains("let operations = request.preparation.operations"))
+      #expect(plannedChanges.contains("settingRow(setting, operations:"))
+
+      let settingRow = try #require(
+        sourceSlice(source, after: "  private func settingRow(", before: "\n  @ViewBuilder")
+      )
+      #expect(settingRow.contains(".toggleStyle(.checkbox)"))
+      #expect(settingRow.contains(".focused($focusedSetting, equals: setting)"))
+      #expect(settingRow.contains("case .requiredDevice(let device):"))
 
       let actionBar = try #require(
         sourceSlice(
@@ -441,6 +455,7 @@ import Testing
       #expect(
         actionBar.contains("ApplyPreviewDecisionPolicy.isPrimaryActionDisabled(")
       )
+      #expect(actionBar.contains("!request.preparation.operations.isEmpty"))
 
       let productionInitializer = try #require(
         sourceSlice(
