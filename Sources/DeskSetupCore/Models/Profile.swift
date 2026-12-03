@@ -59,6 +59,7 @@ public struct DeskProfile: Codable, Hashable, Sendable, Identifiable {
   public var symbolName: String
   public var isEnabled: Bool
   public var settings: ProfileSettings
+  public var settingPresetIDs: [UUID]?
   public var conditions: ProfileConditionSet
   public var createdAt: Date
   public var updatedAt: Date
@@ -71,6 +72,7 @@ public struct DeskProfile: Codable, Hashable, Sendable, Identifiable {
     symbolName: String = "display.2",
     isEnabled: Bool = true,
     settings: ProfileSettings = .init(),
+    settingPresetIDs: [UUID]? = nil,
     conditions: ProfileConditionSet = .init(),
     createdAt: Date = Date(),
     updatedAt: Date = Date(),
@@ -82,6 +84,7 @@ public struct DeskProfile: Codable, Hashable, Sendable, Identifiable {
     self.symbolName = symbolName
     self.isEnabled = isEnabled
     self.settings = settings
+    self.settingPresetIDs = settingPresetIDs
     self.conditions = conditions
     self.createdAt = createdAt
     self.updatedAt = updatedAt
@@ -90,9 +93,15 @@ public struct DeskProfile: Codable, Hashable, Sendable, Identifiable {
 }
 
 public struct ProfileDocument: Codable, Hashable, Sendable {
-  public static let currentSchemaVersion = 1
+  public static let currentSchemaVersion = 2
 
   public var schemaVersion: Int
+  public var savedSettings: [SettingPreset]?
+
+  public var settingPresets: [SettingPreset] {
+    get { savedSettings ?? [] }
+    set { savedSettings = newValue }
+  }
   public var profiles: [DeskProfile]
   public var selectedProfileID: UUID?
   public var updatedAt: Date
@@ -100,10 +109,12 @@ public struct ProfileDocument: Codable, Hashable, Sendable {
   public init(
     schemaVersion: Int = ProfileDocument.currentSchemaVersion,
     profiles: [DeskProfile] = [],
+    settingPresets: [SettingPreset]? = nil,
     selectedProfileID: UUID? = nil,
     updatedAt: Date = Date()
   ) {
     self.schemaVersion = schemaVersion
+    self.savedSettings = settingPresets
     self.profiles = profiles
     self.selectedProfileID = selectedProfileID
     self.updatedAt = updatedAt

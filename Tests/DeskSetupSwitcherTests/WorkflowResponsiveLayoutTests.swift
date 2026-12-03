@@ -456,20 +456,16 @@ import Testing
       case .diagnostics:
         return AnyView(AdvancedDiagnosticsSheet().environmentObject(model))
       case .settingsAbout:
-        let navigation = SettingsNavigationModel(selectedTab: .about)
         return AnyView(
-          RuntimeSettingsRoot(
-            navigation: navigation,
-            uiAuditConfiguration: .disabled
-          )
-          .environmentObject(model)
-          .environmentObject(
-            LocationPermissionController(
-              allowsSystemRequests: false,
-              syntheticAuthorizationStatus: .denied
+          SettingsAuxiliarySheet(tab: .about, onClose: {})
+            .environmentObject(model)
+            .environmentObject(
+              LocationPermissionController(
+                allowsSystemRequests: false,
+                syntheticAuthorizationStatus: .denied
+              )
             )
-          )
-          .environmentObject(ProfileEditorModel())
+            .environmentObject(ProfileEditorModel())
         )
       }
     }

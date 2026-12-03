@@ -359,6 +359,26 @@ final class ApplicationModel: ObservableObject {
   }
 
   #if DEBUG
+    func configureCompositionForUIAudit() {
+      guard suppressesLiveSystemAccess,
+        let index = profiles.firstIndex(where: { $0.id == selectedProfileID })
+      else { return }
+      let original = profiles[index]
+      let presets = [SettingPresetKind.soundOutput, .keyboard].map {
+        SettingPreset(
+          name: appLocalized("Synthetic Gaming Setting"), kind: $0, settings: original.settings)
+      }
+      var composed = original
+      composed.name = appLocalized("Synthetic Gaming Profile")
+      for section in ProfileSettingSection.allCases {
+        composed.settings.setIncluded(false, for: section)
+      }
+      composed.settingPresetIDs = presets.map(\.id)
+      if let resolved = try? ProfileComposition.resolve(composed, presets: presets) {
+        profiles[index] = resolved
+      }
+    }
+
     func configureForUIAudit(_ fixture: UIAuditFixtureState) {
       suppressesLiveSystemAccess = true
       profiles = fixture.profiles
@@ -552,7 +572,7 @@ final class ApplicationModel: ObservableObject {
     Task {
       defer { finishProfileStoreMutation() }
       do {
-        let duplicate = try await profileStore.duplicateProfile(id: id)
+        let duplicate = try await profileStore.duplicateProfile(id: id, independentSettings: true)
         try await profileStore.selectProfile(id: duplicate.id)
         await refreshProfiles(message: appLocalized("Duplicated \(duplicate.name)."))
       } catch {
@@ -697,6 +717,7 @@ final class ApplicationModel: ObservableObject {
     let panel = NSSavePanel()
     panel.title = appLocalized("Export Desk Setup Profiles")
     panel.prompt = appLocalized("Export")
+    panel.message = appLocalizedRuntime(ProfileExportScopePolicy.unsavedDraftNotice)
     panel.nameFieldStringValue = "Desk-Setup-Profiles.json"
     panel.allowedContentTypes = [.json]
     guard panel.runModal() == .OK, let destinationURL = panel.url else { return }
@@ -1781,6 +1802,9 @@ final class ApplicationModel: ObservableObject {
     merged.symbolName = saveCandidate.symbolName
     merged.isEnabled = true
     merged.settings = saveCandidate.settings
+    // The direct editor owns this profile's values. Keep the legacy library
+    // intact, but do not let its old links overwrite an explicit profile edit.
+    merged.settingPresetIDs = nil
     merged.conditions = saveCandidate.conditions
     return merged
   }

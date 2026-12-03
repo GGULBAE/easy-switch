@@ -118,6 +118,13 @@ public struct ProfileDocumentMigrator: Sendable {
       } catch {
         throw ProfileStorageError.invalidJSON(String(describing: error))
       }
-    }
+    },
+    ProfileMigrationStep(fromVersion: 1, toVersion: 2) { data in
+      guard var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        throw ProfileStorageError.invalidJSON
+      }
+      object["schemaVersion"] = 2
+      return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    },
   ]
 }

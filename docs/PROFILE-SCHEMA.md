@@ -1,10 +1,10 @@
 # Profile JSON schema and interchange guide
 
-Last updated: 2026-09-17
+Last updated: 2026-12-03
 
-Desk Setup Switcher stores and exchanges one JSON `ProfileDocument`. The current format is `schemaVersion: 1`. It is intended for this app's import, export, backup, and recovery paths; it is **not** a stable third-party automation API, public SDK, or plug-in format.
+Desk Setup Switcher stores and exchanges one JSON `ProfileDocument`. The format for the v0.1.0 beta candidate is `schemaVersion: 2`. It is intended for this app's import, export, backup, and recovery paths; it is **not** a stable third-party automation API, public SDK, or plug-in format.
 
-For the `0.1.x` line, schema 1 is the app's readable and writable interchange format. That promise does not make the Swift types or their synthesized `Codable` representation a general compatibility surface. Older apps may reject newer schemas, unknown fields are not preserved when a document is decoded and re-exported, and forward compatibility is not promised. Use an export from the target app version as the canonical shape instead of generating JSON from this document alone.
+The beta candidate reads schemas 0/1 through migration and writes schema 2; earlier public development builds write schema 1. That promise does not make the Swift types or their synthesized `Codable` representation a general compatibility surface. Older apps may reject newer schemas, unknown fields are not preserved when a document is decoded and re-exported, and forward compatibility is not promised. Use an export from the target app version as the canonical shape instead of generating JSON from this document alone.
 
 The implementation sources are:
 
@@ -26,7 +26,7 @@ A current empty document encoded by the app has this shape:
 ```json
 {
   "profiles": [],
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2023-11-14T22:13:20.000000000Z"
 }
 ```
@@ -41,8 +41,9 @@ For additive schema-1 compatibility, a missing display `colorProfile`, any missi
 
 | JSON field | Swift value | Meaning |
 | --- | --- | --- |
-| `schemaVersion` | `Int` | Must decode or migrate to exactly `1`. |
+| `schemaVersion` | `Int` | Must decode or migrate to exactly `2`. |
 | `profiles` | `[DeskProfile]` | Ordered saved profiles; profile IDs must be unique. |
+| `savedSettings` | `[SettingPreset]?` | Optional reusable-setting library; absent/null means empty. IDs must be unique. |
 | `selectedProfileID` | `UUID?` | Optional selection; when present it must identify an entry in `profiles`. |
 | `updatedAt` | `Date` | Last document update timestamp. |
 
@@ -56,12 +57,23 @@ For additive schema-1 compatibility, a missing display `colorProfile`, any missi
 | `symbolName` | `String` | Required, non-blank SF Symbol name used by the app. |
 | `isEnabled` | `Bool` | Retained for schema-1 round trips; automatic activation is not a product behavior and decode normalization sets this to `true`. |
 | `settings` | `ProfileSettings` | Display, audio, network, and input group values. |
+| `settingPresetIDs` | `[UUID]?` | Links to at most one saved setting per category. Missing means legacy inline editing; an empty list references no categories. |
 | `conditions` | `ProfileConditionSet` | Legacy readiness-condition data retained for round trips. The current manual workflow keeps it dormant and non-blocking. |
 | `createdAt` | `Date` | Profile creation timestamp. |
 | `updatedAt` | `Date` | Profile update timestamp. |
 | `lastApplication` | `ApplicationSummary?` | Optional local result history from the most recent apply. |
 
 `ApplicationSummary` contains `appliedAt`, a `ProfileReadiness` status (`ready`, `partial`, `unavailable`, `applying`, `applied`, or `failed`), and `items`. Each `ApplicationItemSummary` contains `id`, `group`, `key`, `status`, and a user-facing `message`; item status is `succeeded`, `failed`, `skipped`, `unsupported`, `rolledBack`, or `rollbackFailed`. These fields are result history, not instructions to the apply engine.
+
+## Reusable settings (schema 2)
+
+`SettingPreset` has `id`, non-blank `name`, `kind` (`soundOutput`, `soundInput`, `keyboard`) and category-isolated `settings`. Output owns device/volume/mute; input owns device/volume; keyboard owns repeat interval/delay. Exclusions and saved values are retained. Presets cannot contain values from other categories or dormant fields. The standard library limit is 1,500; existing document/string/value limits still apply.
+
+Links in imported/previous documents remain references: the library is authoritative for linked categories, and cached inline values are resolved before planning. Decode/save/export reject missing, duplicate or conflicting links and invalid library values. These format rules remain for compatibility; the app no longer presents a separate saved-setting library or composition editor.
+
+The restored direct editor opens the resolved values without rewriting the document. Saving a profile stores that profile's edited values independently with no `settingPresetIDs`; other profiles and all library entries remain intact. New profiles and captures are inline. App-created duplicates use the store's `independentSettings: true` option to copy resolved values without shared links in the same transaction. Legacy Core API defaults retain their existing format semantics. No schema downgrade or automatic library deletion occurs. A changed saved profile still invalidates an older confirmed preview.
+
+See the [beta release notes](releases/v0.1.0.md) for the upgrade and recovery boundary.
 
 ## Settings structure
 
@@ -185,10 +197,10 @@ Decode follows this order:
 3. Migrate sequentially to the current schema.
 4. Decode using the ISO-8601 date policy.
 5. Run semantic and resource validation on the decoded document.
-6. Normalize current applicability without discarding dormant values.
+6. Resolve linked categories from the validated library, then normalize applicability without discarding dormant values.
 7. Validate the normalized document again.
 
-The only current migration is an explicit schema 0 to schema 1. It replaces `"schemaVersion": 0` with `"schemaVersion": 1`; it does not guess, rename, or synthesize unrelated profile fields. Missing versions, booleans, floating or fractional number representations, negative versions, missing migration steps, and versions newer than 1 are rejected. There is no silent downgrade.
+Migration runs sequentially 0 to 1 to 2. Each step changes the version without rewriting profile values, IDs, selection or metadata. Missing/non-integer/negative versions, missing migration steps and versions newer than 2 are rejected. There is no downgrade. Older schema-1 apps reject schema 2; preserve an older export or backup for recovery.
 
 When the app loads its managed primary file, a migrated or normalized document is persisted in canonical form after identity checks. Imported data is normalized before the app offers replacement, and exports are normalized before encoding.
 

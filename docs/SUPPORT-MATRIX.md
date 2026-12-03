@@ -1,5 +1,9 @@
 # Support matrix
 
+## v0.1.0 beta candidate scope — 2026-12-03
+
+The editor lists only included settings. Removing a row keeps its value for later reuse. The menu bar shows current matches and an explicit review action. The supported setting types remain Sound input/output and experimental key repeat speed and delay. Schema 2 preserves imported linked settings and resolves them before planning. An explicit editor save keeps the edited profile's own values. Local automated checks do not establish actual hardware Apply/rollback, the Apple Silicon/Sonoma install lifecycle, or runtime Intel support.
+
 ## Public-history CI concurrency — 2026-11-15
 
 The combined CI gate runs the same full app and public-history commands concurrently, with separate process groups/logs/temporary directories and pinned source roots. Original PR-head auditing and both required job names are preserved. Both commands and pre/post source checks must succeed before the existing package upload. The original 4,862 release assertions, 387 Swift tests, and 42 audit fixtures are retained; CI gate regressions add 59 assertions plus one parent suite-exit assertion. This is tooling evidence and does not change hardware or runtime support. See the [verification record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).

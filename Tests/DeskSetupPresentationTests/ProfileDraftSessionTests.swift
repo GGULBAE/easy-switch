@@ -5,6 +5,29 @@ import XCTest
 @testable import DeskSetupPresentation
 
 final class ProfileDraftSessionTests: XCTestCase {
+  func testLinkedProfileRefreshPreservesDirectSettingEdits() {
+    let presetID = UUID()
+    var original = DeskProfile(name: "Synthetic composed", settingPresetIDs: [presetID])
+    original.settings.audio.value.outputVolume = .init(value: 0.4)
+    var session = ProfileDraftSession(selectedProfile: original)
+    session.updateDraft { $0.name = "Synthetic renamed" }
+    var latest = original
+    latest.settings.audio.value.outputVolume.value = 0.7
+    XCTAssertTrue(session.synchronizeProfile(latest))
+    XCTAssertEqual(session.draft?.name, "Synthetic renamed")
+    XCTAssertEqual(session.draft?.settings.audio.value.outputVolume.value, 0.7)
+    XCTAssertTrue(session.isDirty)
+    session.updateDraft { $0.name = original.name }
+    XCTAssertFalse(session.isDirty)
+
+    session.updateDraft { $0.settings.audio.value.outputVolume.value = 0.6 }
+    latest.updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
+    XCTAssertTrue(session.synchronizeProfile(latest))
+    XCTAssertEqual(session.draft?.updatedAt, latest.updatedAt)
+    XCTAssertEqual(session.draft?.settings.audio.value.outputVolume.value, 0.6)
+    XCTAssertTrue(session.isDirty)
+  }
+
   func testInitializationTracksCleanSavedProfileAndDraft() {
     let profile = makeProfile(id: profileAID, name: "Home")
 

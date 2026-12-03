@@ -1,5 +1,9 @@
 # Completion criteria and evidence ledger
 
+## v0.1.0 source candidate — 2026-12-03
+
+Candidate scope is direct editing of included settings, a current-match menu bar list, auxiliary sheets, and schema-2 profile compatibility. Keep the [public beta checklist](DISTRIBUTION.md) open for exact-candidate Sonoma install/upgrade/recovery, private reporting, approval, and verified public publication. Local tests and a local DMG are separate evidence from these checks.
+
 ## Public-history audit overlap and approval preservation — 2026-11-15
 
 Completion requires all original checks and the two-job approval contract to remain intact, exact PR-head auditing from a separate full-history checkout, both verification results to gate upload, and source-anchor checks before/after execution. Real-process tests cover overlap, app/audit/both failures, source mismatch/drift, shallow or missing Git roots, and interrupted nested process groups. Existing 4,862 release assertions remain, with 60 new CI-gate/parent assertions for 4,922 total. Full local app/audit verification, README/link checks, final diffs, and exact-source full CI must pass before reporting completion or timing improvements. See the [record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import DeskSetupCore
 @testable import DeskSetupPresentation
 @testable import DeskSetupSwitcher
 
@@ -8,13 +9,54 @@ import Testing
 struct TraySurfaceClarityPolicyTests {
   @Test("compact profile actions ship concise English and Korean labels")
   func compactProfileActionCopy() {
-    for (language, apply, edit) in [("en", "Apply", "Edit"), ("ko", "적용하기", "수정하기")] {
+    for (language, apply, edit) in [("en", "Review", "Edit"), ("ko", "검토", "수정하기")] {
       #expect(
         appLocalizedRuntime(TrayProfileCardPolicy.applyLabelKey, languageCode: language) == apply)
       #expect(
         appLocalizedRuntime(TrayProfileCardPolicy.editLabelKey, languageCode: language) == edit)
     }
-    #expect(TrayProfileCardPolicy.applySystemImage == "play.fill")
+    #expect(TrayProfileCardPolicy.applySystemImage == "chevron.right")
+    #expect(
+      appLocalizedRuntime(TrayProfileCardPolicy.availableApplyLabelKey, languageCode: "ko")
+        == "가능한 항목 검토")
+    #expect(
+      appLocalizedRuntime(TrayProfileCardPolicy.availableApplyLabelKey, languageCode: "en")
+        == "Review Available Settings")
+  }
+
+  @Test("keyboard summaries show localized exact targets, including custom values")
+  func keyboardTargetSummaries() {
+    #expect(appKeyboardTargetSummary(2, isDelay: false, languageCode: "en") == "Key repeat 33 ms")
+    #expect(appKeyboardTargetSummary(24, isDelay: false, languageCode: "ko") == "키 반복 400ms")
+    #expect(
+      appKeyboardTargetSummary(30, isDelay: true, languageCode: "en") == "Repeat delay 500 ms")
+    #expect(appKeyboardTargetSummary(68, isDelay: true, languageCode: "ko") == "지연 1133ms")
+    #expect(
+      appKeyboardTargetSummary(300, isDelay: true, languageCode: "en") == "Repeat delay 5000 ms")
+    #expect(appKeyboardTargetSummary(121, isDelay: false, languageCode: "en") == "Key repeat speed")
+    #expect(appKeyboardTargetSummary(301, isDelay: true, languageCode: "ko") == "반복 지연 시간")
+    for value: Double? in [nil, .nan, .infinity, -.infinity, 0, -1] {
+      #expect(
+        appKeyboardTargetSummary(value, isDelay: false, languageCode: "en") == "Key repeat speed")
+      #expect(appKeyboardTargetSummary(value, isDelay: true, languageCode: "ko") == "반복 지연 시간")
+    }
+  }
+
+  @MainActor
+  @Test("profile summaries retain exclusions and never expose a saved device UID")
+  func keyboardSummaryExclusions() {
+    var settings = ProfileSettings()
+    for item in ProfileSettingList.order { ProfileSettingList.exclude(item, from: &settings) }
+    settings.input.value.keyRepeatInterval = .init(value: 24)
+    settings.input.value.initialKeyRepeatDelay = .init(value: 30)
+    settings.audio.value.defaultInputUID = .init(value: "synthetic.saved.input.uid")
+    let summary = appSettingSummary(settings, snapshot: nil)
+    #expect(summary.contains("400"))
+    #expect(summary.contains("500"))
+    #expect(!summary.contains("synthetic.saved.input.uid"))
+    settings.input.value.keyRepeatInterval.isIncluded = false
+    #expect(!appSettingSummary(settings, snapshot: nil).contains("400"))
+    #expect(appSettingSummary(settings, snapshot: nil).contains("500"))
   }
 
   @Test("a matching profile gets a persistent non-color current-state cue")
@@ -39,7 +81,7 @@ struct TraySurfaceClarityPolicyTests {
     )
   }
 
-  @Test("passive profile explanations become blank while actionable reasons remain")
+  @Test("passive profile explanations stay hidden while actionable reasons remain")
   func compactProfileStatusSlot() {
     for reason: PrimaryApplyDisabledReason? in [nil, .alreadyMatches, .noAvailableOperations] {
       #expect(TrayProfileCardPolicy.visibleDisabledReason(reason) == nil)
@@ -52,7 +94,7 @@ struct TraySurfaceClarityPolicyTests {
     }
   }
 
-  @Test("short Apply and direct trash keep preview and confirmation routing")
+  @Test("review and direct deletion keep preview and confirmation routing")
   func compactProfileActionRouting() {
     let profileID = UUID()
     for kind: PrimaryApplyActionKind in [.normal, .availableItems] {
@@ -77,12 +119,12 @@ struct TraySurfaceClarityPolicyTests {
     #expect(placement == .emptyStatePrimary)
     #expect(placement.visibleActionCount == 1)
     #expect(placement.showsEmptyStatePrimary)
-    #expect(!placement.showsCompactHeader)
+    #expect(!placement.showsCompactFooter)
     #expect(placement.focusTarget == .emptyState)
   }
 
-  @Test("profiles and non-idle empty states retain one compact header capture action")
-  func compactHeaderCapturePlacement() {
+  @Test("profiles and non-idle empty states retain one labeled footer capture action")
+  func compactFooterCapturePlacement() {
     let fixtures: [TrayCaptureAffordancePlacement] = [
       TrayCaptureAffordancePolicy.placement(
         profileCount: 1,
@@ -129,9 +171,9 @@ struct TraySurfaceClarityPolicyTests {
     ]
 
     for placement in fixtures {
-      #expect(placement == .compactHeader)
+      #expect(placement == .compactFooter)
       #expect(placement.visibleActionCount == 1)
-      #expect(placement.showsCompactHeader)
+      #expect(placement.showsCompactFooter)
       #expect(!placement.showsEmptyStatePrimary)
       #expect(placement.focusTarget == .capture)
     }

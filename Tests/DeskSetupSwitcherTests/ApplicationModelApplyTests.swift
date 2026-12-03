@@ -9,6 +9,75 @@ import Testing
 @Suite("Application apply handoff", .serialized)
 @MainActor
 struct ApplicationModelApplyTests {
+  @Test(
+    "direct editing detaches only the saved profile and preserves legacy settings and review guards"
+  )
+  func directEditingPreservesLegacyValues() async throws {
+    let fixture = try await makeFixture(planBehavior: .stable, composed: true)
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        model.profiles.count == 1 && !model.isProfileMutationLocked
+          && !model.isReadinessRefreshInProgress
+      })
+    let original = try #require(model.profiles.first)
+    let library = await fixture.store.currentDocument().settingPresets
+    let other = try await fixture.store.duplicateProfile(id: original.id)
+    model.prepareApply(profile: original, mode: .normal)
+    #expect(await waitUntil { model.pendingApply != nil })
+    var edited = original
+    edited.settings.audio.value.outputVolume.value = 0.65
+    guard case .saved(let saved) = await model.updateProfile(edited) else {
+      Issue.record("Direct profile save failed")
+      return
+    }
+    #expect(saved.settingPresetIDs == nil)
+    #expect(saved.settings.audio.value.outputVolume.value == 0.65)
+    #expect(await fixture.store.currentDocument().settingPresets == library)
+    #expect(model.profiles.first { $0.id == other.id }?.settings == other.settings)
+    #expect(model.profiles.first { $0.id == other.id }?.settingPresetIDs == other.settingPresetIDs)
+    #expect(await fixture.adapter.applyCount == 0)
+    #expect(model.executePendingApply() == .started)
+    #expect(
+      await waitUntil {
+        model.pendingApply?.reviewReason == .refreshedSystemState
+          && !model.isApplyTransactionInProgress
+      })
+    #expect(await fixture.adapter.applyCount == 0)
+    let reloaded = try await fixture.store.load().document
+    #expect(reloaded.settingPresets == library)
+    #expect(reloaded.profiles.first { $0.id == original.id }?.settings == saved.settings)
+  }
+
+  @Test(
+    "new profiles and read-only captures use independent settings without growing the legacy library"
+  )
+  func newProfilesAreIndependent() async throws {
+    let fixture = try await makeFixture(planBehavior: .stable, composed: true)
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        model.profiles.count == 1 && !model.isProfileMutationLocked
+          && !model.isReadinessRefreshInProgress
+      })
+    let library = await fixture.store.currentDocument().settingPresets
+    let originalID = try #require(model.profiles.first?.id)
+    model.createProfile()
+    #expect(await waitUntil { model.profiles.count == 2 && !model.isProfileMutationLocked })
+    guard case .created(let captured, _) = await model.createProfileFromCurrentSettings() else {
+      Issue.record("Synthetic capture did not create a profile")
+      return
+    }
+    #expect(captured.settingPresetIDs == nil)
+    #expect(model.profiles.filter { $0.id != originalID }.allSatisfy { $0.settingPresetIDs == nil })
+    #expect(await fixture.store.currentDocument().settingPresets == library)
+    #expect(await fixture.adapter.applyCount == 0)
+  }
+
   @Test("confirmed stable preview reaches the adapter exactly once")
   func stablePreviewExecutes() async throws {
     let fixture = try await makeFixture(planBehavior: .stable)
@@ -196,7 +265,8 @@ struct ApplicationModelApplyTests {
 
   private func makeFixture(
     planBehavior: SequencedApplyAdapter.PlanBehavior,
-    conditions: ProfileConditionSet = .init()
+    conditions: ProfileConditionSet = .init(),
+    composed: Bool = false
   ) async throws
     -> ApplyModelFixture
   {
@@ -224,7 +294,17 @@ struct ApplicationModelApplyTests {
     )
     let store = ProfileStore(directoryURL: directory)
     _ = try await store.load()
-    _ = try await store.createProfile(profile, selecting: true)
+    if composed {
+      let preset = SettingPreset(
+        name: "Synthetic output", kind: .soundOutput, settings: profile.settings)
+      var linked = profile
+      linked.settingPresetIDs = [preset.id]
+      try await store.replaceAll(
+        with: ProfileDocument(
+          profiles: [linked], settingPresets: [preset], selectedProfileID: linked.id))
+    } else {
+      _ = try await store.createProfile(profile, selecting: true)
+    }
 
     let adapter = SequencedApplyAdapter(planBehavior: planBehavior)
     let conditionReader = EmptyConditionReader()
@@ -244,6 +324,7 @@ struct ApplicationModelApplyTests {
     )
     return ApplyModelFixture(
       model: model,
+      store: store,
       adapter: adapter,
       cleanup: {
         defaults.removePersistentDomain(forName: identifier)
@@ -264,6 +345,7 @@ struct ApplicationModelApplyTests {
 @MainActor
 private struct ApplyModelFixture {
   let model: ApplicationModel
+  let store: ProfileStore
   let adapter: SequencedApplyAdapter
   let cleanup: () -> Void
 }
@@ -317,7 +399,7 @@ private actor SequencedApplyAdapter: SystemSettingsAdapter {
           outputVolume: SettingOption(isIncluded: true, value: 0.5)
         )
       ),
-      items: []
+      items: [SnapshotItem(key: "outputVolume", label: "Synthetic output volume", state: .storable)]
     )
   }
 

@@ -37,8 +37,8 @@ enum TrayContentMeasurement {
 enum TrayAccessibilityCopy {
   static let captureLabel = "Capture Current Settings"
   static let captureHelp = "Reads current settings without changing the Mac and creates a profile."
-  static let settingsLabel = "Settings"
-  static let settingsHelp = "Opens persistent Desk Setup Switcher settings."
+  static let settingsLabel = "Manage Profiles"
+  static let settingsHelp = "Opens the profile editor without changing the Mac."
   static let quitLabel = "Quit Desk Setup Switcher"
   static let quitHelp = "Quit Desk Setup Switcher"
 }
@@ -67,21 +67,21 @@ enum TrayAdaptiveLayoutPolicy {
 }
 
 enum TrayCaptureAffordancePlacement: String, Equatable, Sendable {
-  case compactHeader = "compact-header"
+  case compactFooter = "compact-footer"
   case emptyStatePrimary = "empty-state-primary"
 
-  var showsCompactHeader: Bool { self == .compactHeader }
+  var showsCompactFooter: Bool { self == .compactFooter }
   var showsEmptyStatePrimary: Bool { self == .emptyStatePrimary }
 
   /// Every state owns exactly one Capture affordance. Keeping this derived
   /// count here makes a future accidental header/body duplication testable.
   var visibleActionCount: Int {
-    [showsCompactHeader, showsEmptyStatePrimary].filter { $0 }.count
+    [showsCompactFooter, showsEmptyStatePrimary].filter { $0 }.count
   }
 
   var focusTarget: TrayFocusTarget {
     switch self {
-    case .compactHeader:
+    case .compactFooter:
       .capture
     case .emptyStatePrimary:
       .emptyState
@@ -99,12 +99,12 @@ enum TrayCaptureAffordancePolicy {
     guard profileCount == 0,
       !hasCaptureSummary,
       !hasHandoffError
-    else { return .compactHeader }
+    else { return .compactFooter }
 
     if case .idle = capturePhase {
       return .emptyStatePrimary
     }
-    return .compactHeader
+    return .compactFooter
   }
 }
 
@@ -210,43 +210,37 @@ struct TrayRootView: View {
       .accessibilityAddTraits(.isHeader)
   }
 
-  @ViewBuilder
   private var headerActions: some View {
-    if captureAffordancePlacement.showsCompactHeader {
+    HStack(spacing: 6) {
       Button {
-        route(presentation.captureAction)
+        route(.openSettings)
       } label: {
-        Label(appLocalized("Capture"), systemImage: "camera.metering.center.weighted")
-          .labelStyle(.iconOnly)
-          .frame(width: 20, height: 20)
+        Label(
+          appLocalizedRuntime(TrayAccessibilityCopy.settingsLabel), systemImage: "rectangle.stack"
+        )
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
       }
-      .buttonStyle(.bordered)
-      .controlSize(.regular)
-      .frame(minWidth: 32, minHeight: 32)
-      .disabled(isCaptureDisabled)
-      .focused($focusedControl, equals: captureAffordancePlacement.focusTarget)
-      .accessibilityLabel(appLocalizedRuntime(TrayAccessibilityCopy.captureLabel))
-      .help(appLocalizedRuntime(TrayAccessibilityCopy.captureHelp))
+      .keyboardShortcut(",", modifiers: .command)
+      .help(appLocalizedRuntime(TrayAccessibilityCopy.settingsHelp))
+      .uiAuditLayoutAnchor("tray.header.settings")
+      Button {
+        route(.quit)
+      } label: {
+        Label(
+          appLocalizedRuntime(TrayAccessibilityCopy.quitLabel),
+          systemImage: TrayHeaderIconPolicy.quitSystemImage
+        )
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
+      }
+      .keyboardShortcut("q", modifiers: .command)
+      .help(appLocalizedRuntime(TrayAccessibilityCopy.quitHelp))
+      .uiAuditLayoutAnchor("tray.header.quit")
     }
-
-    iconButton(
-      action: .openSettings,
-      title: TrayAccessibilityCopy.settingsLabel,
-      help: TrayAccessibilityCopy.settingsHelp,
-      systemImage: "gearshape"
-    )
-    .keyboardShortcut(",")
-
-    iconButton(
-      action: .quit,
-      title: TrayAccessibilityCopy.quitLabel,
-      help: model.isProfileMutationLocked
-        ? "Quit becomes available after the current apply transaction is safely recorded."
-        : TrayAccessibilityCopy.quitHelp,
-      systemImage: TrayHeaderIconPolicy.quitSystemImage,
-      isDisabled: model.isProfileMutationLocked
-    )
-    .keyboardShortcut("q")
+    .buttonStyle(.borderless)
+    .foregroundStyle(.primary)
+    .fixedSize()
   }
 
   private var captureAffordancePlacement: TrayCaptureAffordancePlacement {
@@ -310,6 +304,24 @@ struct TrayRootView: View {
         .id(TrayScrollAnchor.top)
       captureStatus
       captureSummary
+      if captureAffordancePlacement.showsCompactFooter {
+        Button {
+          route(presentation.captureAction)
+        } label: {
+          Label(appLocalized("Create Profile from Current Settings"), systemImage: "plus")
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isCaptureDisabled)
+        .focused($focusedControl, equals: .capture)
+        .accessibilityLabel(appLocalizedRuntime(TrayAccessibilityCopy.captureLabel))
+        .help(appLocalizedRuntime(TrayAccessibilityCopy.captureHelp))
+        .uiAuditLayoutAnchor("tray.capture.button")
+        Text(appLocalized("Review changes before applying."))
+          .font(.caption).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .padding(.bottom, 2)

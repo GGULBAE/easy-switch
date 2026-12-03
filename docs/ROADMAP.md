@@ -1,5 +1,9 @@
 # Roadmap
 
+## v0.1.0 beta candidate — 2026-12-03
+
+Prepare the unsigned free beta with direct per-profile editing, a current-match menu bar list, and compact App Settings and About sheets. Keep compatibility with schema-2 profiles from earlier development builds and migrate schemas 0 and 1. Use the [distribution checklist](DISTRIBUTION.md) for the exact artifact and Apple Silicon/Sonoma lifecycle before public release.
+
 ## Parallel public-history audit with unchanged approvals — 2026-11-15
 
 Run complete app verification and the full public-history audit concurrently inside the existing macOS app job. Preserve both required job names, all original checks, permissions/triggers/timeouts, PR exact-head full-history auditing, and the artifact upload gate. Pin and recheck both source commits before allowing success; keep the PR audit checkout isolated under `.build`. Add real-process source, failure, interruption, and approval regressions, and compare exact-source full CI with the preceding 38m44s run. See the [implementation and verification record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).

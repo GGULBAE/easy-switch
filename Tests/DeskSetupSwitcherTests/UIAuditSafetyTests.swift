@@ -695,8 +695,8 @@ import Testing
 
       #expect(window.styleMask.contains(.resizable))
       #expect(window.contentMinSize == CGSize(width: 680, height: 480))
-      #expect(window.contentView?.bounds.width == 900)
-      #expect(window.contentView?.bounds.height == 700)
+      #expect(window.contentView?.bounds.width == 780)
+      #expect(window.contentView?.bounds.height == 560)
       let minimumFrameSize = window.frameRect(
         forContentRect: NSRect(origin: .zero, size: window.contentMinSize)
       ).size
@@ -977,13 +977,13 @@ import Testing
       #expect(hostingController.sizingOptions.isEmpty)
       #expect(
         window.contentRect(forFrameRect: initialFrame).size
-          == CGSize(width: 900, height: 700)
+          == CGSize(width: 780, height: 560)
       )
 
       probe.phase = .workflow
       settleDynamicHostingLayout(window)
       #expect(window.frame == initialFrame)
-      #expect(window.contentView?.bounds.size == CGSize(width: 900, height: 700))
+      #expect(window.contentView?.bounds.size == CGSize(width: 780, height: 560))
 
       let userContentSize = CGSize(width: 760, height: 520)
       window.setContentSize(userContentSize)

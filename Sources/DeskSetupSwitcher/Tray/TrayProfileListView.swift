@@ -14,8 +14,9 @@ enum TrayDeletionProgressCopy {
 }
 
 enum TrayProfileCardPolicy {
-  static let applyLabelKey = "tray.profile.action.apply"
-  static let applySystemImage = "play.fill"
+  static let applyLabelKey = "tray.profile.action.review"
+  static let availableApplyLabelKey = "Review Available Settings"
+  static let applySystemImage = "chevron.right"
   static let editLabelKey = "tray.profile.action.edit"
   static let currentStatusLabelKey = "tray.profile.status.current"
   static let currentStatusSystemImage = "checkmark.seal.fill"
@@ -53,87 +54,87 @@ struct TrayProfileListView: View {
   var focusedControl: FocusState<TrayFocusTarget?>.Binding
 
   var body: some View {
-    VStack(alignment: .leading, spacing: TrayGeometry.cardGap) {
-      ForEach(profiles) { profile in
-        profileCard(profile)
-          .id(profile.id)
+    let matching = profiles.filter { isCurrent($0) }
+    let others = profiles.filter { !isCurrent($0) }
+    VStack(alignment: .leading, spacing: 10) {
+      if !matching.isEmpty {
+        Text(appLocalized("Matches Current Mac")).font(.caption).foregroundStyle(.secondary)
+        ForEach(matching) { profile in profileCard(profile).id(profile.id) }
+      }
+      if !others.isEmpty {
+        if !matching.isEmpty { Divider().padding(.vertical, 4) }
+        Text(appLocalized(matching.isEmpty ? "Profiles" : "Other Profiles"))
+          .font(.caption).foregroundStyle(.secondary)
+        ForEach(others) { profile in
+          profileCard(profile).id(profile.id)
+          Divider()
+        }
       }
     }
     .padding(.trailing, 2)
   }
 
+  private func isCurrent(_ profile: DeskProfile) -> Bool {
+    TrayProfileCardPolicy.isCurrentProfile(
+      primaryApplyActionState(profile, readiness: model.readiness(for: profile)))
+  }
+
   private func profileCard(_ profile: DeskProfile) -> some View {
     let readiness = model.readiness(for: profile)
     let action = primaryApplyActionState(profile, readiness: readiness)
-    let isCurrentProfile = TrayProfileCardPolicy.isCurrentProfile(action)
-
-    return VStack(alignment: .leading, spacing: 9) {
-      profileHeader(profile, readiness: readiness, isCurrentProfile: isCurrentProfile)
-
-      if presentation.deletion.isPending(profileID: profile.id) {
-        deletionConfirmation(profile)
-      } else {
-        actionRow(profile, action: action)
+    let current = TrayProfileCardPolicy.isCurrentProfile(action)
+    return VStack(alignment: .leading, spacing: 6) {
+      HStack(alignment: .top, spacing: 8) {
+        profileTitle(profile).font(.body.weight(.medium))
+          .uiAuditLayoutAnchor("tray.\(profile.id).title")
+        Spacer(minLength: 0)
+        HStack(spacing: 4) {
+          editButton(profile)
+            .uiAuditLayoutAnchor("tray.\(profile.id).edit")
+          deleteButton(profile)
+            .focused(focusedControl, equals: .delete(profile.id))
+            .uiAuditLayoutAnchor("tray.\(profile.id).delete")
+        }
+        .fixedSize()
       }
+      Text(appSettingSummary(profile.settings, snapshot: model.lastSnapshot))
+        .font(.caption).foregroundStyle(.secondary)
+        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        .help(appSettingSummary(profile.settings, snapshot: model.lastSnapshot))
+        .uiAuditLayoutAnchor("tray.\(profile.id).summary")
+      if dynamicTypeSize.isAccessibilitySize {
+        if current || readiness != .ready { readinessLabel(readiness, isCurrentProfile: current) }
+        if !current { reviewButton(profile, action: action) }
+      } else {
+        HStack(spacing: 8) {
+          if current || readiness != .ready { readinessLabel(readiness, isCurrentProfile: current) }
+          Spacer(minLength: 0)
+          if !current { reviewButton(profile, action: action) }
+        }
+      }
+      if let reason = TrayProfileCardPolicy.visibleDisabledReason(action.disabledReason) {
+        Label(appLocalizedRuntime(reason.defaultMessage), systemImage: reason.symbolName)
+          .font(.caption).foregroundStyle(.secondary)
+      }
+      if presentation.deletion.isPending(profileID: profile.id) { deletionConfirmation(profile) }
     }
-    .padding(TrayGeometry.cardPadding)
+    .padding(current ? 12 : 6)
     .background {
-      if isCurrentProfile {
-        RoundedRectangle(cornerRadius: 9)
-          .fill(Color.accentColor.opacity(0.18))
-      } else {
-        RoundedRectangle(cornerRadius: 9)
-          .fill(.quaternary.opacity(0.45))
-      }
+      if current { RoundedRectangle(cornerRadius: 9).fill(Color.accentColor.opacity(0.10)) }
     }
     .overlay {
-      if isCurrentProfile {
-        RoundedRectangle(cornerRadius: 9)
-          .stroke(Color.accentColor.opacity(0.9), lineWidth: 1.5)
+      if current {
+        RoundedRectangle(cornerRadius: 9).stroke(Color.accentColor.opacity(0.7), lineWidth: 1)
       }
     }
     .uiAuditLayoutAnchor("tray.\(profile.id).card")
     .accessibilityElement(children: .contain)
   }
 
-  @ViewBuilder
-  private func profileHeader(
-    _ profile: DeskProfile,
-    readiness: ProfileReadiness,
-    isCurrentProfile: Bool
-  ) -> some View {
-    if TrayAdaptiveLayoutPolicy.usesStackedProfileCard(for: dynamicTypeSize) {
-      stackedProfileHeader(
-        profile,
-        readiness: readiness,
-        isCurrentProfile: isCurrentProfile
-      )
-    } else {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .firstTextBaseline) {
-          profileTitle(profile)
-          Spacer(minLength: 8)
-          readinessLabel(readiness, isCurrentProfile: isCurrentProfile)
-            .fixedSize(horizontal: true, vertical: true)
-        }
-        stackedProfileHeader(
-          profile,
-          readiness: readiness,
-          isCurrentProfile: isCurrentProfile
-        )
-      }
-    }
-  }
-
-  private func stackedProfileHeader(
-    _ profile: DeskProfile,
-    readiness: ProfileReadiness,
-    isCurrentProfile: Bool
-  ) -> some View {
-    VStack(alignment: .leading, spacing: 5) {
-      profileTitle(profile)
-      readinessLabel(readiness, isCurrentProfile: isCurrentProfile)
-    }
+  private func reviewButton(_ profile: DeskProfile, action: PrimaryApplyActionState) -> some View {
+    applyButton(profile, action: action)
+      .buttonStyle(.borderless)
+      .uiAuditLayoutAnchor("tray.\(profile.id).apply")
   }
 
   private func profileTitle(_ profile: DeskProfile) -> some View {
@@ -168,61 +169,16 @@ struct TrayProfileListView: View {
       )
   }
 
-  private func actionRow(_ profile: DeskProfile, action: PrimaryApplyActionState) -> some View {
-    VStack(alignment: .leading, spacing: 9) {
-      // Preserve one caption line of breathing room without announcing passive
-      // matched/unavailable explanations. Actionable safety/progress copy stays.
-      ZStack(alignment: .leading) {
-        Text(verbatim: " ")
-          .accessibilityHidden(true)
-        if let reason = TrayProfileCardPolicy.visibleDisabledReason(action.disabledReason) {
-          Label(appLocalizedRuntime(reason.defaultMessage), systemImage: reason.symbolName)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      }
-      .font(.caption)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .uiAuditLayoutAnchor("tray.\(profile.id).caption")
-
-      HStack(spacing: 8) {
-        styledApplyButton(profile, action: action)
-          .uiAuditLayoutAnchor("tray.\(profile.id).apply")
-        editButton(profile)
-          .uiAuditLayoutAnchor("tray.\(profile.id).edit")
-        Spacer(minLength: 8)
-        deleteButton(profile)
-          .uiAuditLayoutAnchor("tray.\(profile.id).delete")
-      }
-      .fixedSize(horizontal: false, vertical: true)
-      .accessibilityIdentifier("tray-profile-actions-\(profile.id)")
-    }
-  }
-
-  @ViewBuilder
-  private func styledApplyButton(
-    _ profile: DeskProfile,
-    action: PrimaryApplyActionState
-  ) -> some View {
-    if action.isEnabled {
-      applyButton(profile, action: action)
-        .buttonStyle(.borderedProminent)
-    } else {
-      applyButton(profile, action: action)
-        .buttonStyle(.bordered)
-    }
-  }
-
   private func editButton(_ profile: DeskProfile) -> some View {
     Button {
       route(.editProfile(profile.id))
     } label: {
       Label(appLocalizedRuntime(TrayProfileCardPolicy.editLabelKey), systemImage: "pencil")
-        .lineLimit(1)
-        .fixedSize()
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
         .uiAuditLayoutAnchor("tray.\(profile.id).edit.label")
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(.borderless)
     .disabled(model.isProfileMutationLocked || profileEditor.activity.isBusy)
     .accessibilityLabel(appLocalized("Edit \(profile.name)"))
     .help(appLocalized("Edit Profile"))
@@ -239,7 +195,6 @@ struct TrayProfileListView: View {
         .uiAuditLayoutAnchor("tray.\(profile.id).delete.label")
     }
     .buttonStyle(.borderless)
-    .focused(focusedControl, equals: .delete(profile.id))
     .disabled(
       model.isProfileMutationLocked || profileEditor.activity.isBusy
         || profileEditor.session.pendingSelection != nil
@@ -323,7 +278,9 @@ struct TrayProfileListView: View {
       route(TrayProfileCardPolicy.applyAction(profileID: profile.id, state: action))
     } label: {
       Label(
-        appLocalizedRuntime(TrayProfileCardPolicy.applyLabelKey),
+        appLocalizedRuntime(
+          action.kind == .availableItems
+            ? TrayProfileCardPolicy.availableApplyLabelKey : TrayProfileCardPolicy.applyLabelKey),
         systemImage: TrayProfileCardPolicy.applySystemImage
       )
       .lineLimit(1)
@@ -333,9 +290,7 @@ struct TrayProfileListView: View {
     .disabled(!action.isEnabled)
     .focused(focusedControl, equals: .profile(profile.id))
     .accessibilityLabel(
-      String.localizedStringWithFormat(
-        appLocalized("tray.profile.action.apply.named"), profile.name
-      )
+      "\(appLocalized(action.kind == .availableItems ? "Review Available Settings" : "Review")): \(profile.name)"
     )
     .help(
       action.disabledReason.map { appLocalizedRuntime($0.defaultMessage) }

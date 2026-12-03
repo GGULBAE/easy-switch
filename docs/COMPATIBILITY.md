@@ -17,7 +17,7 @@ This document fixes the public compatibility boundary for the planned Desk Setup
 
 Before `1.0`, minor versions may change behavior and internal source interfaces. Patch versions must remain focused on compatible fixes, security remediation, and release repair. Release notes must call out profile-format, permission, supported-platform, and behavior changes even when SemVer permits them.
 
-The fixed first-public-beta lineage reserves `v0.0.9` with `CFBundleVersion = 1` as a protected-beta predecessor and `v0.1.0` with `CFBundleVersion = 2` as the final public-beta candidate. `v0.0.9` is not a supported public release and must never receive a GitHub Release; it exists only as a separately approved, signed/notarized, retained upgrade source. Publication requires the exact build-1 predecessor to upgrade into the exact build-2 final candidate.
+The historical protected Developer ID workflow uses a separate lineage. It reserves `v0.0.9` with `CFBundleVersion = 1` as a protected-beta predecessor and `v0.1.0` with `CFBundleVersion = 2` as the final public-beta candidate. `v0.0.9` is not a supported public release and must never receive a GitHub Release; it exists only as a separately approved, signed/notarized, retained upgrade source. Publication requires the exact build-1 predecessor to upgrade into the exact build-2 final candidate.
 
 Every protected Developer ID candidate dispatch consumes its build number, including a failed, cancelled, or abandoned candidate. A rebuild, new signing dispatch, changed source/resources/entitlements, or unavailable origin artifact requires a number greater than every recorded candidate. Gaps are allowed in the general rule; reuse is not. The fixed first-beta policy admits only the build-1 predecessor and build-2 final candidate. Only byte-for-byte restoration of the same origin run/artifact may retain a number. The release approval gate reads both exact candidate manifests plus the actual-byte [candidate inventory and predecessor lineage](PREDECESSOR-LINEAGE.md); build `0`, leading zeroes, signs, whitespace, and dotted values are rejected. The offline validator checks ordering, uniqueness, identity, and byte bindings; exhaustive remote-history review remains a protected approver responsibility.
 
@@ -40,14 +40,14 @@ The adapter sequence `snapshot → validate → plan → apply → verify → ro
 
 ## Profile JSON schema
 
-The current profile document schema is `schemaVersion: 1`.
+The current development profile document schema is `schemaVersion: 2`; earlier public development builds wrote schema 1.
 
-- A document with an explicit integer JSON `schemaVersion: 0` is migrated deterministically to schema 1 before semantic validation.
-- Schema 1 is decoded and semantically/resource validated before it may replace local state.
+- A document with an explicit integer JSON `schemaVersion: 0` is migrated sequentially through schema 1 to schema 2 before semantic validation.
+- Schema 1 migrates to schema 2. The resulting document is validated before it can replace local state.
 - Missing versions, booleans, floating or fractional number representations, negative versions, malformed versions, and versions newer than the running app understands are rejected rather than guessed or silently downgraded.
 - The profile schema contains no password field. Exports can still contain sensitive labels, SSIDs, network ranges, device identifiers, and exact location conditions and must be reviewed before sharing.
 
-For the `0.1.x` line, schema 1 is the readable/writable interchange format. Before a future release raises the schema version, it must add deterministic migration from every profile schema written by a still-supported public release, preserve a last-known-good backup, and add failure-path tests. Older apps may reject a document written by a newer schema; forward compatibility is not promised.
+This build also migrates schema 1 without changing legacy values or metadata. Schema 2 adds reusable settings and profile links. Older schema-1 apps reject schema 2; keep an older export/backup for recovery. Before a future release raises the schema version, it must add deterministic migration from every profile schema written by a still-supported public release, preserve a last-known-good backup, and add failure-path tests. Older apps may reject a document written by a newer schema; forward compatibility is not promised.
 
 The JSON format is intended for app import/export and recovery. It is not a stable third-party automation API. Hand-edited or generated documents remain untrusted input and are accepted only when the running app's decoder and validators approve them.
 

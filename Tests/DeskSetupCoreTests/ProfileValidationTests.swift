@@ -69,8 +69,15 @@ final class ProfileValidationTests: XCTestCase {
   }
 
   func testRejectsUnsupportedSchema() {
-    let issues = issues(in: ProfileDocument(schemaVersion: 2))
-    XCTAssertEqual(issues, [.unsupportedSchema(found: 2, expected: 1)])
+    let issues = issues(
+      in: ProfileDocument(schemaVersion: ProfileDocument.currentSchemaVersion + 1))
+    XCTAssertEqual(
+      issues,
+      [
+        .unsupportedSchema(
+          found: ProfileDocument.currentSchemaVersion + 1,
+          expected: ProfileDocument.currentSchemaVersion)
+      ])
   }
 
   func testRejectsBlankProfileNameAndSymbol() {

@@ -68,7 +68,7 @@ Desk Setup Switcher keeps those choices together in a named profile, so every ch
 ## Capture. Review. Get back to work.
 
 1. **Capture** reads the current Sound and Keyboard values into a local profile. It changes nothing.
-2. **Edit** gives the setup a useful name. Turn Sound Output, Sound Input, or Keyboard on/off, then select the individual settings to apply.
+2. **Edit** gives the setup a useful name. Use **Add Setting** to choose what to change. Remove an item to exclude it while keeping its saved value.
 3. **Review & Apply** shows proposed changes and omissions. Only a separate confirmation starts the change.
 
 The requested [v0.0.10 development preview](https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.0.10) delivers the DMG and checksum separately from the planned supported v0.1.0 beta. See its notes for unsigned-installation and verification limits. The [delivery dependency preflight](docs/DEPENDENCY-REFRESH-2026-11-13.md) records the pinned security updates and verification.
@@ -88,7 +88,7 @@ The [selective-settings UI audit](docs/UI-SELECTIVE-SETTINGS-AUDIT-2026-11-13.md
 ## Designed to earn trust
 
 - Capture is read-only, and Apply always starts with a visible plan and explicit confirmation.
-- Only enabled settings are applied. Turning a section off keeps its saved values; turning it on selects its populated settings. Individual checkboxes let you keep, for example, the current device while changing only volume.
+- Only settings listed in the profile are applied. You can change volume while keeping the current device by leaving the device out of the list.
 - Save/load, import/export, and recapture preserve explicit exclusions. A first Capture includes readable values; no missing value is invented.
 - The app reads current state again immediately before execution. If the plan changed, it applies nothing and returns to review.
 - Hidden legacy Display and Keyboard values are normalized out before planning, including in Force mode.
@@ -98,6 +98,8 @@ The [selective-settings UI audit](docs/UI-SELECTIVE-SETTINGS-AUDIT-2026-11-13.md
 Profiles, backups, and diagnostics stay on the Mac. Exports can contain device labels and stable identifiers, so review them before sharing. See the [privacy policy](docs/PRIVACY.md) for the complete boundary.
 
 ## Current beta status
+
+The `0.1.0` beta candidate adds direct profile editing, current-match indicators in the menu bar, and compact App Settings and About sheets. It reads earlier profile schemas and keeps imported linked settings with their profiles. See the [candidate release notes](docs/releases/v0.1.0.md) and [profile format](docs/PROFILE-SCHEMA.md).
 
 - The bilingual project site is approved for public GitHub Pages hosting while its release state remains `holding`; it provides no app download or installation instructions.
 - The initial public-beta target is Apple Silicon on macOS 14 Sonoma. Exact release-candidate lifecycle evidence is still required before that becomes a supported public claim.

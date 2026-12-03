@@ -235,6 +235,7 @@ public struct ProfileDraftSession: Equatable, Sendable {
     if savedProfile?.id == latestProfile.id {
       let hadLocalEdits = isDirty
       let currentDraft = draft
+      let previousSettings = savedProfile?.settings
       savedProfile = latestProfile
 
       if hadLocalEdits, let currentDraft {
@@ -242,6 +243,13 @@ public struct ProfileDraftSession: Equatable, Sendable {
           from: currentDraft,
           metadataFrom: latestProfile
         )
+        // Follow refreshed linked values only when the draft has no setting edits.
+        if currentDraft.settingPresetIDs != nil,
+          currentDraft.settingPresetIDs == latestProfile.settingPresetIDs,
+          currentDraft.settings == previousSettings
+        {
+          draft?.settings = latestProfile.settings
+        }
       } else {
         draft = latestProfile
       }
@@ -272,6 +280,7 @@ public struct ProfileDraftSession: Equatable, Sendable {
       && lhs.name == rhs.name
       && lhs.profileDescription == rhs.profileDescription
       && lhs.symbolName == rhs.symbolName
+      && lhs.settingPresetIDs == rhs.settingPresetIDs
       && lhs.settings == rhs.settings
       && lhs.conditions == rhs.conditions
   }
