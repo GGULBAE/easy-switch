@@ -410,11 +410,19 @@ public struct OperationResult: Codable, Hashable, Sendable {
   public var operationID: UUID
   public var status: ApplicationItemStatus
   public var message: String
+  public var undoEvidence: Data? = nil
 
-  public init(operationID: UUID, status: ApplicationItemStatus, message: String) {
+  private enum CodingKeys: String, CodingKey {
+    case operationID, status, message
+  }
+
+  public init(
+    operationID: UUID, status: ApplicationItemStatus, message: String, undoEvidence: Data? = nil
+  ) {
     self.operationID = operationID
     self.status = status
     self.message = message
+    self.undoEvidence = undoEvidence
   }
 
   public var succeeded: Bool {

@@ -1557,6 +1557,7 @@ struct ApplyResultDetailsView: View {
   let result: ApplyExecutionResult
   let verification: PostApplyVerificationResult?
   let onReviewAgain: (() -> Void)?
+  let onUndo: (() -> Void)?
   let onClose: () -> Void
 
   init(
@@ -1564,12 +1565,14 @@ struct ApplyResultDetailsView: View {
     result: ApplyExecutionResult,
     verification: PostApplyVerificationResult?,
     onReviewAgain: (() -> Void)? = nil,
+    onUndo: (() -> Void)? = nil,
     onClose: @escaping () -> Void = {}
   ) {
     self.summary = summary
     self.result = result
     self.verification = verification
     self.onReviewAgain = onReviewAgain
+    self.onUndo = onUndo
     self.onClose = onClose
   }
 
@@ -1701,6 +1704,10 @@ struct ApplyResultDetailsView: View {
       if let onReviewAgain {
         Button(appLocalized("Review This Profile Again"), action: onReviewAgain)
           .buttonStyle(.borderedProminent)
+      }
+      if let onUndo {
+        Button(appLocalized("Undo Last Apply"), action: onUndo)
+          .accessibilityHint(appLocalized("Reviews what can be restored before making changes."))
       }
     }
   }
@@ -1907,6 +1914,147 @@ struct ApplyResultDetailsView: View {
     case .unsupported: "nosign"
     case .rolledBack: "arrow.uturn.backward.circle"
     case .rollbackFailed: "exclamationmark.arrow.triangle.2.circlepath"
+    }
+  }
+}
+
+private struct LastApplyUndoView: View {
+  @AccessibilityFocusState private var headingFocused: Bool
+  let phase: ApplyUndoPresentation
+  let onCancel: () -> Void
+  let onConfirm: (ApplyUndoPlan) -> Void
+  let onClose: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+          Label(title, systemImage: "arrow.uturn.backward")
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($headingFocused)
+
+          switch phase {
+          case .checking:
+            ProgressView(appLocalized("Checking what can be restored…"))
+          case .restoring:
+            ProgressView(appLocalized("Restoring the reviewed changes…"))
+          case .review(let plan, let refreshed):
+            if refreshed {
+              Label(
+                appLocalized("Settings changed. Review the updated restore plan."),
+                systemImage: "exclamationmark.triangle")
+            }
+            if !plan.canExecute {
+              Text(appLocalized("There are no changes that can be safely restored."))
+            }
+            ForEach(plan.items) { item in
+              itemRow(item.operation) {
+                if let exclusion = item.exclusion {
+                  Label(exclusionText(exclusion), systemImage: "minus.circle")
+                } else if let preview = ProfilePresentationBuilder().operationPreview(
+                  for: item.operation)
+                {
+                  LabeledContent(appLocalized("Current")) {
+                    Text(
+                      appOperationPreviewValue(
+                        preview.desiredValue.compactText, operation: item.operation,
+                        isPreviousValue: false))
+                  }
+                  LabeledContent(appLocalized("Restore to")) {
+                    Text(
+                      appOperationPreviewValue(
+                        preview.previousValue.compactText, operation: item.operation,
+                        isPreviousValue: true))
+                  }
+                }
+              }
+            }
+          case .result(let items):
+            if items.contains(where: { $0.outcome == .failed || $0.outcome == .unconfirmed }) {
+              Label(
+                appLocalized("Check the affected values in macOS System Settings."),
+                systemImage: "exclamationmark.triangle")
+            }
+            ForEach(items) { item in
+              itemRow(item.operation) {
+                switch item.outcome {
+                case .restored:
+                  Label(appLocalized("Restored and verified"), systemImage: "checkmark.circle")
+                case .excluded(let reason):
+                  Label(exclusionText(reason), systemImage: "minus.circle")
+                case .failed:
+                  Label(appLocalized("Restore failed"), systemImage: "xmark.circle")
+                case .unconfirmed:
+                  Label(
+                    appLocalized("Restore could not be confirmed"),
+                    systemImage: "questionmark.circle")
+                }
+              }
+            }
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+
+      switch phase {
+      case .checking:
+        Button(appLocalized("Cancel"), role: .cancel, action: onCancel)
+          .keyboardShortcut(.cancelAction)
+      case .review(let plan, let refreshed):
+        AdaptiveWorkflowActionBar(
+          cancelAction: WorkflowFooterAction(
+            id: "cancel-undo", title: appLocalized("Cancel"), role: .cancel,
+            shortcut: .cancel, perform: onCancel),
+          trailingActions: [
+            WorkflowFooterAction(
+              id: "confirm-undo", title: appLocalized("Restore Changes"),
+              shortcut: .none, isDisabled: !plan.canExecute, isProminent: true,
+              perform: { onConfirm(plan) })
+          ],
+          focusRequestID: "\(plan.recordID.uuidString)-\(refreshed)")
+      case .restoring:
+        EmptyView()
+      case .result:
+        Button(appLocalized("Close"), action: onClose)
+          .keyboardShortcut(.cancelAction)
+      }
+    }
+    .padding(WorkflowSurfaceMetrics.contentInset)
+    .task(id: title) {
+      await Task.yield()
+      headingFocused = true
+    }
+  }
+
+  private var title: String {
+    if case .result = phase { return appLocalized("Undo Result") }
+    return appLocalized("Review Last Apply Undo")
+  }
+
+  private func itemRow<Content: View>(
+    _ operation: PlannedOperation, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(appApplicationItemTitle(operation.key))
+        .font(.headline)
+      content()
+        .font(.callout)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(10)
+    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .contain)
+  }
+
+  private func exclusionText(_ reason: ApplyUndoExclusion) -> String {
+    switch reason {
+    case .unverified: appLocalized("Excluded because the applied change was not verified.")
+    case .changed: appLocalized("Excluded because the setting changed after applying.")
+    case .unavailable: appLocalized("Excluded because the device or setting is unavailable.")
+    case .relatedChange:
+      appLocalized("Excluded because a related setting could not be restored safely.")
     }
   }
 }
@@ -2541,7 +2689,7 @@ struct TrayWorkflowRootView: View {
         }
       )
       .environmentObject(model)
-    } else if model.isApplyTransactionInProgress
+    } else if (model.isApplyTransactionInProgress && model.applyUndoPresentation == nil)
       || model.profiles.first(where: { $0.id == profileID }).map(model.isPreparingApply) == true
     {
       VStack(spacing: 14) {
@@ -2556,13 +2704,7 @@ struct TrayWorkflowRootView: View {
       summary.profileID == profileID,
       let result = model.lastApplyResult
     {
-      ApplyResultDetailsView(
-        summary: summary,
-        result: result,
-        verification: model.lastApplyVerification,
-        onReviewAgain: reviewAgainAction(for: result),
-        onClose: { onClose() }
-      )
+      applyResultContent(summary, result: result)
     } else {
       VStack(spacing: 14) {
         ProgressView()
@@ -2583,13 +2725,7 @@ struct TrayWorkflowRootView: View {
   private var resultDetails: some View {
     Group {
       if let summary = model.lastApplySummary, let result = model.lastApplyResult {
-        ApplyResultDetailsView(
-          summary: summary,
-          result: result,
-          verification: model.lastApplyVerification,
-          onReviewAgain: reviewAgainAction(for: result),
-          onClose: { onClose() }
-        )
+        applyResultContent(summary, result: result)
       } else {
         ContentUnavailableView(
           "No Apply Result",
@@ -2599,6 +2735,26 @@ struct TrayWorkflowRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityFocused($accessibilityFocusTarget, equals: .noResult)
       }
+    }
+  }
+
+  @ViewBuilder
+  private func applyResultContent(
+    _ summary: ApplyResultSummary, result: ApplyExecutionResult
+  ) -> some View {
+    if let phase = model.applyUndoPresentation {
+      LastApplyUndoView(
+        phase: phase,
+        onCancel: { model.cancelApplyUndoReview() },
+        onConfirm: { model.confirmApplyUndo($0) },
+        onClose: { onClose() })
+    } else {
+      let undoAction: (() -> Void)? =
+        model.lastApplyUndoID == nil ? nil : { model.reviewLastApplyUndo() }
+      ApplyResultDetailsView(
+        summary: summary, result: result, verification: model.lastApplyVerification,
+        onReviewAgain: reviewAgainAction(for: result),
+        onUndo: undoAction, onClose: { onClose() })
     }
   }
 

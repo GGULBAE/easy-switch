@@ -489,3 +489,10 @@ Mock tests cover the read-only review, role filtering, cancellation, scoped subs
 Deterministic coverage includes microphone-only operations and rollback, tied output controls and independent current-device controls, empty selection, retry after stale preflight, cancellation, and unchanged saved values and inclusion flags in the primary file, backup and export. The existing application result history records the outcome.
 
 - [ ] Verify the installed selection flow, keyboard traversal and VoiceOver on the target Mac. Confirm device dependencies, empty selection and the scoped result using the approved procedure before any hardware write.
+
+## Last apply undo and primary display
+
+Mock coverage includes read-only undo review and cancellation, a second review after external changes, paired keyboard verification, audio device and control dependencies, failed or unavailable restoration, and consumption of the session record.
+
+- [ ] Exercise undo from the installed result window with an approved hardware snapshot and rollback procedure.
+- [ ] Establish the two-extended-display Apple Silicon Sonoma baseline for primary display selection. On 2026-12-03, the development Mac reported one online display on macOS 27.2.1 in a read-only check.

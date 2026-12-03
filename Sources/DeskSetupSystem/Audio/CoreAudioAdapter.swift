@@ -4,7 +4,7 @@ import Foundation
   import DeskSetupCore
 #endif
 
-public struct CoreAudioAdapter: SystemSettingsAdapter {
+public struct CoreAudioAdapter: ApplyUndoSupporting {
   public let group: SettingGroup = .audio
 
   private let api: any AudioSystemAPI
@@ -350,11 +350,12 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       )
     }
     do {
-      try performAndVerify(decode(operation.payload))
+      let confirmed = try performAndVerify(decode(operation.payload))
       return OperationResult(
         operationID: operation.id,
         status: .succeeded,
-        message: "The audio setting was applied."
+        message: "The audio setting was applied.",
+        undoEvidence: try? encode(confirmed)
       )
     } catch {
       return OperationResult(
@@ -374,7 +375,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       )
     }
     do {
-      try performAndVerify(decode(rollbackPayload))
+      _ = try performAndVerify(decode(rollbackPayload))
       return OperationResult(
         operationID: operation.id,
         status: .rolledBack,
@@ -386,6 +387,67 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         status: .rollbackFailed,
         message: "Core Audio could not restore the previous setting."
       )
+    }
+  }
+
+  public func observeForUndo(_ operation: PlannedOperation) async -> ApplyUndoObservation {
+    guard operation.group == group, let oldData = operation.rollbackPayload else {
+      return .unavailable
+    }
+    do {
+      let target = try decode(operation.payload)
+      let old = try decode(oldData)
+      let locator = undoLocator(target)
+      let previous = undoLocator(old)
+      guard locator.key == operation.key, previous.key == locator.key,
+        locator.role != .systemOutput
+      else { return .unavailable }
+      let devices = try api.devices()
+      for uid in Set([locator.uid, previous.uid]) {
+        let matches = devices.filter { $0.uid == uid }
+        guard matches.count == 1, let device = matches.first,
+          locator.role == .input ? device.supportsInput : device.supportsOutput
+        else { return .unavailable }
+      }
+      guard let currentDefault = try api.defaultDeviceUID(for: locator.role) else {
+        return .unavailable
+      }
+
+      if case .setDefaultDevice = target {
+        return .state(try encode(.setDefaultDevice(role: locator.role, uid: currentDefault)))
+      }
+      guard locator.uid == previous.uid, currentDefault == locator.uid else { return .changed }
+      let current: AudioOperationCommand
+      switch target {
+      case .setDefaultDevice:
+        return .unavailable
+      case .setInputVolume(let uid, _):
+        guard case .available(let actual, true) = try api.inputVolume(forDeviceUID: uid)
+        else { return .unavailable }
+        current = .setInputVolume(deviceUID: uid, value: actual)
+      case .setOutputVolume(let uid, _):
+        guard case .available(let actual, true) = try api.outputVolume(forDeviceUID: uid)
+        else { return .unavailable }
+        current = .setOutputVolume(deviceUID: uid, value: actual)
+      case .setOutputMute(let uid, _):
+        guard case .available(let actual, true) = try api.outputMute(forDeviceUID: uid)
+        else { return .unavailable }
+        current = .setOutputMute(deviceUID: uid, value: actual)
+      }
+      return .state(try encode(current))
+    } catch {
+      return .unavailable
+    }
+  }
+
+  private func undoLocator(_ command: AudioOperationCommand)
+    -> (key: String, role: AudioDefaultDeviceRole, uid: String)
+  {
+    switch command {
+    case .setDefaultDevice(let role, let uid): return (role.settingKey, role, uid)
+    case .setInputVolume(let uid, _): return ("inputVolume", .input, uid)
+    case .setOutputVolume(let uid, _): return ("outputVolume", .output, uid)
+    case .setOutputMute(let uid, _): return ("outputMute", .output, uid)
     }
   }
 
@@ -1041,31 +1103,35 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     }
   }
 
-  private func performAndVerify(_ command: AudioOperationCommand) throws {
+  private func performAndVerify(_ command: AudioOperationCommand) throws -> AudioOperationCommand {
     try perform(command)
     switch command {
     case .setDefaultDevice(let role, let uid):
       guard try api.defaultDeviceUID(for: role) == uid else {
         throw AudioSystemError.malformedProperty("default device read-back")
       }
+      return command
     case .setOutputVolume(let deviceUID, let value):
       guard case .available(let actual, _) = try api.outputVolume(forDeviceUID: deviceUID),
         abs(actual - value) <= 0.01
       else {
         throw AudioSystemError.malformedProperty("output volume read-back")
       }
+      return .setOutputVolume(deviceUID: deviceUID, value: actual)
     case .setInputVolume(let deviceUID, let value):
       guard case .available(let actual, _) = try api.inputVolume(forDeviceUID: deviceUID),
         abs(actual - value) <= 0.01
       else {
         throw AudioSystemError.malformedProperty("input volume read-back")
       }
+      return .setInputVolume(deviceUID: deviceUID, value: actual)
     case .setOutputMute(let deviceUID, let value):
       guard case .available(let actual, _) = try api.outputMute(forDeviceUID: deviceUID),
         actual == value
       else {
         throw AudioSystemError.malformedProperty("output mute read-back")
       }
+      return command
     }
   }
 

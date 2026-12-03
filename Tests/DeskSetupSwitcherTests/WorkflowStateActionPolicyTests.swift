@@ -159,6 +159,10 @@ import Testing
           "\n  @ViewBuilder\n  private var resultFooter: some View {"
         ),
         (
+          "private struct LastApplyUndoView: View {",
+          "\n  private var title: String {"
+        ),
+        (
           "struct SafetyConfirmationView: View {",
           "\n@MainActor\nprotocol TrayWorkflowWindowPresenting"
         ),

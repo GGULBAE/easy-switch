@@ -12,6 +12,7 @@
 		D5AEADAD6AA8D30BCD7D2BD8 = { isa = PBXBuildFile; fileRef = FE01AF5024B8B16C2967D60A; };
 		864775D2B6F42612A840683D = { isa = PBXBuildFile; fileRef = 49D6DE69D068F818CF67DAAE; };
 		B12B064A33D0230145F27F4B = { isa = PBXBuildFile; fileRef = 6F54C0326FAEBBC4B10DE451; };
+		7EDFBB2D1F6EF4F0557398BB = { isa = PBXBuildFile; fileRef = 429D5401AA7DA29CA3685729; };
 		F4AAE6E4316537B6548D93EA = { isa = PBXBuildFile; fileRef = F4A237C4DEFB46F54BF12C7F; };
 		A366D043D5A2B8E007362D49 = { isa = PBXBuildFile; fileRef = C4B2A6427451A9BFF39A2A68; };
 		CF6F8E81577212B5F569B238 = { isa = PBXBuildFile; fileRef = C1C0CDE76AADEDA022A674D1; };
@@ -108,6 +109,7 @@
 		FE01AF5024B8B16C2967D60A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/AdapterRegistry.swift"; sourceTree = "<group>"; };
 		49D6DE69D068F818CF67DAAE = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ApplyEngine.swift"; sourceTree = "<group>"; };
 		6F54C0326FAEBBC4B10DE451 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ApplySettingSelection.swift"; sourceTree = "<group>"; };
+		429D5401AA7DA29CA3685729 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ApplyUndo.swift"; sourceTree = "<group>"; };
 		F4A237C4DEFB46F54BF12C7F = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/AudioDeviceReview.swift"; sourceTree = "<group>"; };
 		C4B2A6427451A9BFF39A2A68 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/MockSystemSettingsAdapter.swift"; sourceTree = "<group>"; };
 		C1C0CDE76AADEDA022A674D1 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ReadinessEvaluator.swift"; sourceTree = "<group>"; };
@@ -241,6 +243,7 @@
 				FE01AF5024B8B16C2967D60A,
 				49D6DE69D068F818CF67DAAE,
 				6F54C0326FAEBBC4B10DE451,
+				429D5401AA7DA29CA3685729,
 				F4A237C4DEFB46F54BF12C7F,
 				C4B2A6427451A9BFF39A2A68,
 				C1C0CDE76AADEDA022A674D1,
@@ -431,6 +434,7 @@
 				D5AEADAD6AA8D30BCD7D2BD8,
 				864775D2B6F42612A840683D,
 				B12B064A33D0230145F27F4B,
+				7EDFBB2D1F6EF4F0557398BB,
 				F4AAE6E4316537B6548D93EA,
 				A366D043D5A2B8E007362D49,
 				CF6F8E81577212B5F569B238,

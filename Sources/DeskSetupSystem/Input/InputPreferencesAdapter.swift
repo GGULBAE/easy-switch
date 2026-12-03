@@ -10,12 +10,16 @@ private struct InputPreferenceWrite: Codable, Sendable {
   let runtimeNanoseconds: Int64
 }
 
-public struct InputPreferencesAdapter: SystemSettingsAdapter {
+public struct InputPreferencesAdapter: ApplyUndoSupporting {
   public let group = SettingGroup.input
 
   private let api: any InputPreferencesAPI
   private let now: @Sendable () -> Date
-  private let encoder = JSONEncoder()
+  private let encoder: JSONEncoder = {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return encoder
+  }()
   private let decoder = JSONDecoder()
 
   public init(
@@ -199,7 +203,8 @@ public struct InputPreferencesAdapter: SystemSettingsAdapter {
       return OperationResult(
         operationID: operation.id,
         status: .succeeded,
-        message: "Updated the experimental \(write.key.rawValue) preference."
+        message: "Updated the experimental \(write.key.rawValue) preference.",
+        undoEvidence: try? encoder.encode(write)
       )
     } catch {
       return OperationResult(
@@ -208,6 +213,24 @@ public struct InputPreferencesAdapter: SystemSettingsAdapter {
         message: "The input preference could not be updated."
       )
     }
+  }
+
+  public func observeForUndo(_ operation: PlannedOperation) async -> ApplyUndoObservation {
+    guard let oldData = operation.rollbackPayload,
+      let previous = try? decoder.decode(InputPreferenceWrite.self, from: oldData),
+      isValidPreferenceWrite(previous, for: operation),
+      let runtime = api.runtimeNanoseconds(for: previous.key)
+    else { return .unavailable }
+    let persisted: Double?
+    switch api.value(for: previous.key) {
+    case nil: persisted = nil
+    case .number(let value) where value.isFinite: persisted = value
+    default: return .unavailable
+    }
+    let current = InputPreferenceWrite(
+      key: previous.key, persistedValue: persisted, runtimeNanoseconds: runtime)
+    guard let state = try? encoder.encode(current) else { return .unavailable }
+    return .state(state)
   }
 
   public func rollback(_ operation: PlannedOperation) async -> OperationResult {

@@ -73,6 +73,8 @@ Desk Setup Switcher keeps those choices together in a named profile, so every ch
 
 Use the review checkboxes to choose what to change this time. The app updates the plan and selected count. Clearing a device also skips the controls tied to it. The saved profile's values and inclusion settings stay the same.
 
+For a verified apply result, **Undo Last Apply** previews what can be restored. The app checks that each setting still matches the state confirmed after Apply. The undo is available for the latest eligible apply in the current app session.
+
 If a saved audio device is unavailable, choose a connected input or output device for that review, or reconnect the saved device and select **Review Again**. The preview recalculates changes and omissions for that device. A changed device plan requires another confirmation.
 
 The requested [v0.0.10 development preview](https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.0.10) delivers the DMG and checksum separately from the planned supported v0.1.0 beta. See its notes for unsigned-installation and verification limits. The [delivery dependency preflight](docs/DEPENDENCY-REFRESH-2026-11-13.md) records the pinned security updates and verification.

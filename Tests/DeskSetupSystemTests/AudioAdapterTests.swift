@@ -8,6 +8,84 @@ import XCTest
 #endif
 
 final class AudioAdapterTests: XCTestCase {
+  func testUndoRequiresNewReviewAndPreservesAnExternalAudioChange() async throws {
+    let api = makeAPI()
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let result = await engine.apply(profile: undoAudioProfile(), mode: .normal)
+    let record = await engine.recordApplyUndo(
+      for: result, verifiedIDs: Set(result.preparation.operations.map(\.id)))
+    let id = try XCTUnwrap(record)
+    let initial = await engine.prepareApplyUndo(recordID: id)
+    let approved = try XCTUnwrap(initial)
+    XCTAssertEqual(approved.items.count, 4)
+    XCTAssertTrue(approved.items.allSatisfy { $0.exclusion == nil })
+    api.setVolumeState(.available(value: 0.751, isSettable: true), for: "output-B")
+    let before = api.mutations()
+
+    guard case .needsReview(let updated) = await engine.executeApplyUndo(approved) else {
+      return XCTFail("An external adjustment requires another review")
+    }
+    XCTAssertEqual(api.mutations(), before)
+    XCTAssertEqual(updated.items.map(\.exclusion), [nil, .relatedChange, .changed, .relatedChange])
+    guard case .finished(let restored) = await engine.executeApplyUndo(updated) else {
+      return XCTFail("The independent microphone change should restore")
+    }
+    XCTAssertEqual(
+      restored.map(\.outcome),
+      [
+        .restored, .excluded(.relatedChange), .excluded(.changed), .excluded(.relatedChange),
+      ])
+    XCTAssertEqual(
+      Array(api.mutations().dropFirst(before.count)),
+      [
+        .setDefaultDevice(role: .input, uid: "input-A")
+      ])
+    XCTAssertEqual(api.volume(for: "output-B")?.value, 0.751)
+    let reused = await engine.executeApplyUndo(updated)
+    XCTAssertEqual(reused, .unavailable)
+  }
+
+  func testUndoStopsDependentRestoreAfterFailureAndChecksForMissingDevice() async throws {
+    let api = makeAPI()
+    let engine = ApplyEngine(registry: try AdapterRegistry([makeAdapter(api: api)]))
+    let result = await engine.apply(profile: undoAudioProfile(), mode: .normal)
+    let record = await engine.recordApplyUndo(
+      for: result, verifiedIDs: Set(result.preparation.operations.map(\.id)))
+    let id = try XCTUnwrap(record)
+    let plan = await engine.prepareApplyUndo(recordID: id)
+    let approved = try XCTUnwrap(plan)
+    api.setIgnoredMutation(.setOutputMute(deviceUID: "output-B", value: false))
+    guard case .finished(let restored) = await engine.executeApplyUndo(approved) else {
+      return XCTFail("Expected itemized restore results")
+    }
+    XCTAssertEqual(
+      restored.map(\.outcome),
+      [
+        .restored, .excluded(.relatedChange), .excluded(.relatedChange), .failed,
+      ])
+    XCTAssertEqual(api.defaultUID(for: .output), "output-B")
+
+    let next = await engine.apply(profile: undoAudioProfile(), mode: .normal)
+    let nextRecord = await engine.recordApplyUndo(
+      for: next, verifiedIDs: Set(next.preparation.operations.map(\.id)))
+    let nextID = try XCTUnwrap(nextRecord)
+    api.removeDevice(uid: "input-A")
+    let changed = await engine.prepareApplyUndo(recordID: nextID)
+    XCTAssertEqual(changed?.items.first?.exclusion, .unavailable)
+    XCTAssertFalse(changed?.canExecute ?? true)
+  }
+
+  private func undoAudioProfile() -> DeskProfile {
+    DeskProfile(
+      name: "Synthetic undo audio",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultInputUID: .init(value: "input-B"),
+            defaultOutputUID: .init(value: "output-B"),
+            outputVolume: .init(value: 0.75), outputMuted: .init(value: true)))))
+  }
+
   func testOneTimeMicrophoneSelectionNeverWritesOrRestoresOtherAudioSettings() async throws {
     let api = makeAPI()
     let adapter = makeAdapter(api: api)
@@ -839,8 +917,11 @@ final class MockAudioSystemAPI: AudioSystemAPI, @unchecked Sendable {
     try withLock {
       switch muteValues[uid] ?? .unsupported {
       case .available(_, true):
-        muteValues[uid] = .available(value: value, isSettable: true)
-        mutationValues.append(.setOutputMute(deviceUID: uid, value: value))
+        let command = AudioOperationCommand.setOutputMute(deviceUID: uid, value: value)
+        if ignoredMutation != command {
+          muteValues[uid] = .available(value: value, isSettable: true)
+        }
+        mutationValues.append(command)
       case .available(_, false):
         throw AudioSystemError.controlNotSettable(uid: uid, key: "mute")
       case .unsupported:

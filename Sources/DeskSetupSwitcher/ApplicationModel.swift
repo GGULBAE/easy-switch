@@ -211,6 +211,13 @@ enum PendingApplyStartResult: Equatable, Sendable {
   case rejected(PendingApplyStartFailure)
 }
 
+enum ApplyUndoPresentation: Equatable {
+  case checking(UUID)
+  case review(ApplyUndoPlan, refreshed: Bool)
+  case restoring
+  case result([ApplyUndoResultItem])
+}
+
 struct PendingImportRequest: Identifiable, Sendable {
   let id = UUID()
   let imported: ImportedProfileDocument
@@ -323,6 +330,8 @@ final class ApplicationModel: ObservableObject {
   @Published private(set) var lastApplyResult: ApplyExecutionResult?
   @Published private(set) var lastApplyVerification: PostApplyVerificationResult?
   @Published private(set) var lastApplySummary: ApplyResultSummary?
+  @Published private(set) var lastApplyUndoID: UUID?
+  @Published private(set) var applyUndoPresentation: ApplyUndoPresentation?
   @Published private(set) var lastCaptureSummary: ProfileCaptureSummary?
   @Published private(set) var preparingProfileIDs: Set<UUID> = []
   @Published private(set) var safetyConfirmation: SafetyConfirmationState?
@@ -904,8 +913,56 @@ final class ApplicationModel: ObservableObject {
   }
 
   func dismissApplySummary() {
+    cancelApplyUndoReview()
     lastApplySummary = nil
     lastApplyVerification = nil
+  }
+
+  func reviewLastApplyUndo() {
+    guard !suppressesLiveSystemAccess, !isProfileMutationLocked,
+      applyUndoPresentation == nil, let recordID = lastApplyUndoID
+    else { return }
+    let requestID = UUID()
+    applyUndoPresentation = .checking(requestID)
+    Task {
+      let plan = await applyEngine.prepareApplyUndo(recordID: recordID)
+      guard applyUndoPresentation == .checking(requestID), lastApplyUndoID == recordID
+      else { return }
+      if let plan {
+        applyUndoPresentation = .review(plan, refreshed: false)
+      } else {
+        lastApplyUndoID = nil
+        applyUndoPresentation = nil
+      }
+    }
+  }
+
+  func cancelApplyUndoReview() {
+    guard applyUndoPresentation != .restoring else { return }
+    applyUndoPresentation = nil
+  }
+
+  func confirmApplyUndo(_ plan: ApplyUndoPlan) {
+    guard !suppressesLiveSystemAccess, !isProfileMutationLocked, plan.canExecute,
+      case .review(let current, _) = applyUndoPresentation, plan == current,
+      lastApplyUndoID == plan.recordID
+    else { return }
+    applyUndoPresentation = .restoring
+    isApplyTransactionInProgress = true
+    Task {
+      defer { finishApplyTransaction() }
+      switch await applyEngine.executeApplyUndo(plan) {
+      case .needsReview(let refreshed):
+        applyUndoPresentation = .review(refreshed, refreshed: true)
+      case .finished(let items):
+        lastApplyUndoID = nil
+        applyUndoPresentation = .result(items)
+        await refreshReadiness()
+      case .unavailable:
+        lastApplyUndoID = nil
+        applyUndoPresentation = nil
+      }
+    }
   }
 
   func readiness(for profile: DeskProfile) -> ProfileReadiness {
@@ -1123,6 +1180,8 @@ final class ApplicationModel: ObservableObject {
     }
     guard !request.preparation.operations.isEmpty else { return .rejected(.noSelectedChanges) }
     pendingApply = nil
+    lastApplyUndoID = nil
+    applyUndoPresentation = nil
     lastApplySummary = nil
     lastApplyVerification = nil
     isApplyTransactionInProgress = true
@@ -1132,6 +1191,7 @@ final class ApplicationModel: ObservableObject {
 
     Task {
       defer { finishApplyTransaction() }
+      await applyEngine.discardApplyUndo()
       guard let currentProfile = profiles.first(where: { $0.id == request.profile.id }) else {
         let message = appLocalized("The profile was removed before it could be applied.")
         let result = ApplyRequestFailureResultBuilder().result(
@@ -1205,6 +1265,12 @@ final class ApplicationModel: ObservableObject {
           in: result,
           against: refreshed.effectiveProfile
         )
+        let verified = Set(
+          verification?.executedOperations.filter { $0.status == .verified }.map(\.operation) ?? [])
+        let verifiedIDs = Set(
+          PostApplyVerificationResult.readBackTargets(in: result)
+            .filter { verified.contains(ApplyOperationReference($0)) }.map(\.id))
+        lastApplyUndoID = await applyEngine.recordApplyUndo(for: result, verifiedIDs: verifiedIDs)
         if verification?.notVerifiedCount ?? 0 > 0,
           presentedResult.status == .applied
         {

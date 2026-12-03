@@ -265,6 +265,8 @@ Device substitution is available in the current development source for an includ
 
 The apply review supports temporary selection of planned audio and keyboard changes. Clearing a saved input or output device change also clears the controls tied to that device for this apply. Controls saved without a matching device selection still target the current default for their role. The planner performs a fresh read-only plan for the selection and checks it again at confirmation. The selection leaves saved values and inclusion flags intact. Mock writes and rollback verify the scope, and hardware behavior is tracked separately.
 
+Last apply undo uses the original rollback data and exact post-apply observations held in memory. Audio controls are eligible only for the same active device and while the old target remains available. Keyboard repeat checks both the saved preference and the exact active timing before restoring. Differences found at confirmation trigger a fresh review. Protected display confirmation retains its existing separate recovery flow.
+
 ## System capabilities
 
 | Group | Capability | API/mechanism | Status and evidence |

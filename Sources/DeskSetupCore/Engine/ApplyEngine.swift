@@ -202,6 +202,8 @@ public actor ApplyEngine {
   private let maximumPendingSafetyRollbacks: Int
   private var isExecuting = false
   private var pendingSafetyRollbacks: [UUID: PendingSafetyRollback] = [:]
+  private var undoEvidence: [UUID: Data] = [:]
+  private var undoRecord: ApplyUndoRecord?
 
   public init(
     registry: AdapterRegistry,
@@ -470,6 +472,7 @@ public actor ApplyEngine {
 
     isExecuting = true
     defer { isExecuting = false }
+    discardApplyUndo()
 
     var itemResults = omissionSummaries(for: preparation.omissions)
     var rollbackResults: [ApplicationItemSummary] = []
@@ -504,6 +507,9 @@ public actor ApplyEngine {
 
       if operationResult.status == .succeeded {
         completedOperations.append(operation)
+        if operation.risk != .high, operation.rollbackPayload != nil {
+          undoEvidence[operation.id] = operationResult.undoEvidence
+        }
         continue
       }
 
@@ -570,6 +576,118 @@ public actor ApplyEngine {
       fatalOperationID: fatalOperationID,
       safetyConfirmationID: safetyConfirmationID
     )
+  }
+
+  public func discardApplyUndo() {
+    undoEvidence.removeAll()
+    undoRecord = nil
+  }
+
+  /// Complete the session record only after the separate post-apply read-back.
+  public func recordApplyUndo(
+    for result: ApplyExecutionResult, verifiedIDs: Set<UUID>
+  ) -> UUID? {
+    defer { undoEvidence.removeAll() }
+    guard result.didExecute, result.safetyConfirmationID == nil,
+      !result.preparation.operations.contains(where: { $0.risk == .high })
+    else { return nil }
+    let restoredIDs = Set(result.rollbackResults.map(\.id))
+    let appliedIDs = Set(result.itemResults.filter { $0.status == .succeeded }.map(\.id))
+      .subtracting(restoredIDs)
+    let record = ApplyUndoRecord(
+      operations: result.preparation.operations.filter { appliedIDs.contains($0.id) },
+      evidence: undoEvidence, verifiedIDs: verifiedIDs
+    )
+    guard record.units.contains(where: { $0.allSatisfy { $0.evidence != nil } }) else {
+      return nil
+    }
+    undoRecord = record
+    return record.id
+  }
+
+  public func prepareApplyUndo(recordID: UUID) async -> ApplyUndoPlan? {
+    guard !isExecuting, let record = undoRecord, record.id == recordID else { return nil }
+    let plan = await reviewApplyUndo(record)
+    return undoRecord?.id == recordID && !isExecuting ? plan : nil
+  }
+
+  public func executeApplyUndo(_ reviewed: ApplyUndoPlan) async -> ApplyUndoExecution {
+    guard !isExecuting, reviewed.canExecute, pendingSafetyRollbacks.isEmpty,
+      let record = undoRecord, record.id == reviewed.recordID
+    else { return .unavailable }
+    isExecuting = true
+    defer { isExecuting = false }
+
+    let fresh = await reviewApplyUndo(record)
+    guard undoRecord?.id == record.id else { return .unavailable }
+    guard fresh == reviewed else { return .needsReview(fresh) }
+    undoRecord = nil
+
+    var results: [UUID: ApplyUndoResultItem] = [:]
+    let approved = Dictionary(uniqueKeysWithValues: fresh.items.map { ($0.id, $0) })
+    for unit in record.units.reversed() {
+      let reviewedUnit = unit.compactMap { approved[$0.operation.id] }
+      let checkedUnit =
+        reviewedUnit.contains { $0.exclusion != nil }
+        ? reviewedUnit : await reviewUndoUnit(unit)
+      var unitInterrupted = checkedUnit.contains { $0.exclusion != nil }
+      for (change, item) in zip(unit.reversed(), checkedUnit.reversed()) {
+        let outcome: ApplyUndoItemOutcome
+        if let reason = item.exclusion {
+          outcome = .excluded(reason)
+        } else if unitInterrupted {
+          outcome = .excluded(.relatedChange)
+        } else if let reason = await undoExclusion(for: change) {
+          outcome = .excluded(reason)
+        } else {
+          let operation = item.operation
+          let result = await rollback(operation)
+          if result.status == .rolledBack {
+            outcome = .restored
+          } else {
+            let adapter = registry.adapter(for: operation.group) as? any ApplyUndoSupporting
+            outcome =
+              await adapter?.observeForUndo(operation) == .unavailable
+              ? .unconfirmed : .failed
+          }
+        }
+        if outcome != .restored { unitInterrupted = true }
+        results[item.id] = ApplyUndoResultItem(operation: item.operation, outcome: outcome)
+      }
+    }
+    return .finished(fresh.items.compactMap { results[$0.id] })
+  }
+
+  private func reviewApplyUndo(_ record: ApplyUndoRecord) async -> ApplyUndoPlan {
+    var items: [ApplyUndoItem] = []
+    for unit in record.units {
+      items.append(contentsOf: await reviewUndoUnit(unit))
+    }
+    return ApplyUndoPlan(recordID: record.id, items: items)
+  }
+
+  private func reviewUndoUnit(_ unit: [ApplyUndoChange]) async -> [ApplyUndoItem] {
+    var items: [ApplyUndoItem] = []
+    for change in unit {
+      items.append(
+        ApplyUndoItem(
+          operation: change.operation, exclusion: await undoExclusion(for: change)))
+    }
+    guard items.contains(where: { $0.exclusion != nil }) else { return items }
+    return items.map {
+      ApplyUndoItem(operation: $0.operation, exclusion: $0.exclusion ?? .relatedChange)
+    }
+  }
+
+  private func undoExclusion(for change: ApplyUndoChange) async -> ApplyUndoExclusion? {
+    guard let evidence = change.evidence else { return .unverified }
+    guard let adapter = registry.adapter(for: change.operation.group) as? any ApplyUndoSupporting
+    else { return .unavailable }
+    switch await adapter.observeForUndo(change.operation) {
+    case .state(let current): return current == evidence ? nil : .changed
+    case .changed: return .changed
+    case .unavailable: return .unavailable
+    }
   }
 
   public func confirmSafetyRollback(_ confirmationID: UUID) async -> SafetyRollbackResolution {

@@ -12,6 +12,12 @@ An unavailable saved input or output can now open an apply review even without a
 
 Applicable changes start selected. Checkboxes recalculate the plan and count for this review, with a reason for device-dependent controls omitted when a device change is unchecked. An empty selection cannot apply, and a changed preflight requires fresh confirmation. Cancellation or a new review starts from the saved configuration. Mock tests exercise the scoped planner, result read-back, persistence and export. Installed interaction and hardware remain separate checks.
 
+## Last apply undo
+
+The result window offers a read-only undo review for the most recent eligible apply in the app session. It restores only confirmed changes with a known prior value. It rechecks the current device or preference state, groups device switches with their dependent controls, and reports the outcome of each item. The undo record is consumed by the next apply or by executing the restore.
+
+Primary display selection has a separate prerequisite. The first supported configuration calls for two extended displays and an Apple Silicon Sonoma hardware test of temporary application, confirmation, and restoration. The current Mac reports one active display on macOS 27.2.1, so the prerequisite is open.
+
 ## Parallel public-history audit with unchanged approvals — 2026-11-15
 
 Run complete app verification and the full public-history audit concurrently inside the existing macOS app job. Preserve both required job names, all original checks, permissions/triggers/timeouts, PR exact-head full-history auditing, and the artifact upload gate. Pin and recheck both source commits before allowing success; keep the PR audit checkout isolated under `.build`. Add real-process source, failure, interruption, and approval regressions, and compare exact-source full CI with the preceding 38m44s run. See the [implementation and verification record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).

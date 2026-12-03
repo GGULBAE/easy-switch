@@ -6,6 +6,44 @@ import Testing
 
 @Suite("Keyboard input preferences adapter")
 struct InputPreferencesAdapterTests {
+  @Test("undo checks both keyboard layers and restores an absent preference independently")
+  func undoRequiresExactKeyboardLayers() async throws {
+    let originalRuntime: Int64 = 100_000_001
+    let api = MockInputPreferencesAPI(
+      values: [.initialKeyRepeatDelay: .number(15)],
+      runtimeValues: [.keyRepeatInterval: originalRuntime, .initialKeyRepeatDelay: 250_000_000])
+    let adapter = InputPreferencesAdapter(api: api)
+    let engine = ApplyEngine(registry: try AdapterRegistry([adapter]))
+    let profile = DeskProfile(
+      name: "Synthetic undo keyboard",
+      settings: .init(
+        input: .init(
+          value: .init(
+            keyRepeatInterval: .init(value: 4), initialKeyRepeatDelay: .init(value: 20)))))
+    let result = await engine.apply(profile: profile, mode: .normal)
+    let record = await engine.recordApplyUndo(
+      for: result, verifiedIDs: Set(result.preparation.operations.map(\.id)))
+    let id = try #require(record)
+    let reviewed = try #require(await engine.prepareApplyUndo(recordID: id))
+    try api.setRuntimeNanoseconds(333_333_334, for: .initialKeyRepeatDelay)
+    let written = api.recordedWriteCount()
+    guard case .needsReview(let next) = await engine.executeApplyUndo(reviewed) else {
+      Issue.record("A one-nanosecond runtime change must invalidate the review")
+      return
+    }
+    #expect(api.recordedWriteCount() == written)
+    #expect(next.items.first { $0.operation.key == "InitialKeyRepeat" }?.exclusion == .changed)
+    guard case .finished(let items) = await engine.executeApplyUndo(next) else {
+      Issue.record("The independent repeat speed should be restored")
+      return
+    }
+    #expect(items.first { $0.operation.key == "KeyRepeat" }?.outcome == .restored)
+    #expect(api.value(for: .keyRepeatInterval) == nil)
+    #expect(api.runtimeNanoseconds(for: .keyRepeatInterval) == originalRuntime)
+    #expect(api.value(for: .initialKeyRepeatDelay) == .number(20))
+    #expect(api.runtimeNanoseconds(for: .initialKeyRepeatDelay) == 333_333_334)
+  }
+
   @Test("snapshot exposes only key repeat speed and delay")
   func snapshotCapturesRequestedValues() async throws {
     let api = MockInputPreferencesAPI(values: [

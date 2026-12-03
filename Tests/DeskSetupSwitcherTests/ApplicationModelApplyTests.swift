@@ -561,6 +561,72 @@ struct ApplicationModelApplyTests {
     #expect(await fixture.adapter.applyCount == 0)
   }
 
+  @Test("undo review can be cancelled, reopened from the result, and used once")
+  func reviewAndConsumeLastApplyUndo() async throws {
+    let adapter = ReviewAudioAdapter()
+    let profile = DeskProfile(
+      name: "Synthetic undo review",
+      settings: .init(audio: .init(value: .init(defaultInputUID: .init(value: "input-only")))))
+    let fixture = try await makeFixture(for: adapter, profile: profile)
+    defer { fixture.cleanup() }
+    let model = fixture.model
+    model.start()
+    #expect(
+      await waitUntil {
+        !model.isProfileMutationLocked && !model.isReadinessRefreshInProgress
+          && !model.profiles.isEmpty
+      })
+    let saved = try #require(model.profiles.first)
+    model.prepareApply(profile: saved, mode: .normal)
+    #expect(await waitUntil { model.pendingApply != nil })
+    #expect(model.executePendingApply() == .started)
+    #expect(
+      await waitUntil {
+        model.lastApplyUndoID != nil && !model.isApplyTransactionInProgress
+      })
+    let firstRecordID = try #require(model.lastApplyUndoID)
+    model.reviewLastApplyUndo()
+    model.cancelApplyUndoReview()
+    #expect(model.applyUndoPresentation == nil)
+    #expect(model.lastApplyUndoID == firstRecordID)
+    #expect(await adapter.restoredUIDs.isEmpty)
+
+    model.reviewLastApplyUndo()
+    #expect(
+      await waitUntil {
+        if case .review = model.applyUndoPresentation { return true }
+        return false
+      })
+    guard case .review(let plan, false) = model.applyUndoPresentation else {
+      Issue.record("Expected a read-only review in the existing result flow")
+      return
+    }
+    #expect(plan.canExecute)
+    #expect(await adapter.restoredUIDs.isEmpty)
+    model.confirmApplyUndo(plan)
+    #expect(await waitUntil { model.lastApplyUndoID == nil && !model.isApplyTransactionInProgress })
+    guard case .result(let items) = model.applyUndoPresentation else {
+      Issue.record("Expected a separate restore result")
+      return
+    }
+    #expect(items.map(\.outcome) == [.restored])
+    #expect(await adapter.restoredUIDs == ["current-input"])
+    model.confirmApplyUndo(plan)
+    #expect(await adapter.restoredUIDs == ["current-input"])
+    #expect(model.profiles.first?.settings == saved.settings)
+
+    let latest = try #require(model.profiles.first)
+    model.prepareApply(profile: latest, mode: .normal)
+    #expect(await waitUntil { model.pendingApply != nil })
+    #expect(model.executePendingApply() == .started)
+    #expect(model.applyUndoPresentation == nil)
+    #expect(
+      await waitUntil {
+        model.lastApplyUndoID != nil && !model.isApplyTransactionInProgress
+      })
+    #expect(model.lastApplyUndoID != firstRecordID)
+  }
+
   private func reviewProfile() -> DeskProfile {
     DeskProfile(
       name: "Synthetic audio review",
@@ -783,7 +849,7 @@ private actor SequencedApplyAdapter: SystemSettingsAdapter {
   func diagnostics() async -> [DiagnosticEntry] { [] }
 }
 
-private actor ReviewAudioAdapter: SystemSettingsAdapter {
+private actor ReviewAudioAdapter: ApplyUndoSupporting {
   nonisolated let group: SettingGroup = .audio
   static let devicesWithoutSaved: [AudioDeviceCatalogEntry] = [
     .init(
@@ -804,6 +870,7 @@ private actor ReviewAudioAdapter: SystemSettingsAdapter {
   private var currentUID = "current-output"
   private var currentInputUID = "current-input"
   private(set) var appliedUIDs: [String] = []
+  private(set) var restoredUIDs: [String] = []
 
   func setDevices(_ devices: [AudioDeviceCatalogEntry]) {
     self.devices = devices
@@ -877,11 +944,28 @@ private actor ReviewAudioAdapter: SystemSettingsAdapter {
       currentUID = target
     }
     appliedUIDs.append(target)
-    return .init(operationID: operation.id, status: .succeeded, message: "Synthetic switch applied")
+    return .init(
+      operationID: operation.id, status: .succeeded, message: "Synthetic switch applied",
+      undoEvidence: Data(target.utf8))
+  }
+
+  func observeForUndo(_ operation: PlannedOperation) async -> ApplyUndoObservation {
+    .state(Data((operation.key == "defaultInput" ? currentInputUID : currentUID).utf8))
   }
 
   func rollback(_ operation: PlannedOperation) async -> OperationResult {
-    .init(operationID: operation.id, status: .rolledBack, message: "Synthetic rollback")
+    guard let state = operation.rollbackPayload else {
+      return .init(
+        operationID: operation.id, status: .rollbackFailed, message: "No synthetic backup")
+    }
+    let uid = String(decoding: state, as: UTF8.self)
+    if operation.key == "defaultInput" {
+      currentInputUID = uid
+    } else {
+      currentUID = uid
+    }
+    restoredUIDs.append(uid)
+    return .init(operationID: operation.id, status: .rolledBack, message: "Synthetic rollback")
   }
 
   func diagnostics() async -> [DiagnosticEntry] { [] }

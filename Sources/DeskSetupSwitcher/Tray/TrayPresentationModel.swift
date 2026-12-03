@@ -622,6 +622,7 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
   /// and terminal presentation state are consumed.
   func handleWorkflowWindowClose() {
     cancelInFlightWorkflowTask()
+    model.cancelApplyUndoReview()
     switch workflowDestination {
     case .permission:
       cancelPermissionWorkflow()
