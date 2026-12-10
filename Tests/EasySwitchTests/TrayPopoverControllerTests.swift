@@ -9,7 +9,7 @@ import XCTest
 @Suite("Owned tray popover surface")
 @MainActor
 struct TrayPopoverControllerTests {
-  @Test("content is measured once per open and updated only after reopening")
+  @Test("a duplicate open skips detached measurement and reopening measures the latest content")
   func fitsBeforeOpeningWithoutResizeFeedback() {
     let state = SessionStateSpy(context: TrayGeometryContext(profileCount: 3))
     let factory = SurfaceFactorySpy()
@@ -380,8 +380,8 @@ struct TrayPopoverControllerTests {
     #expect(attachmentRecord?.hostingSafeArea.trailing == 0)
   }
 
-  @Test("state updates never resize an open session")
-  func openSessionDoesNotResize() {
+  @Test("attached content fits in place and stale or incomplete measurements cannot resize it")
+  func openSessionFitsMeasuredContent() {
     let state = SessionStateSpy(context: TrayGeometryContext(profileCount: 1))
     let factory = SurfaceFactorySpy()
     let controller = TrayPopoverController(
@@ -392,15 +392,34 @@ struct TrayPopoverControllerTests {
     controller.show()
     let opened = controller.contentSize
 
-    state.context = TrayGeometryContext(
-      profileCount: 10,
-      deletionConfirmationVisible: true,
-      capturePhase: .error,
-      usesLargeText: true
-    )
+    controller.updateContentHeight(TrayContentHeight(generation: 1, header: 46, body: 250.5))
+    let grown = CGSize(width: opened.width, height: 341)
+    #expect(controller.contentSize == grown)
+    #expect(controller.hostingViewBounds.size == grown)
+    controller.updateContentHeight(TrayContentHeight(generation: 1, header: 46, body: 250.75))
+    controller.updateContentHeight(TrayContentHeight(generation: 1, header: 46))
+    #expect(factory.popover.contentSizeAssignments == [opened, grown])
 
+    controller.updateContentHeight(TrayContentHeight(generation: 1, header: 46, body: 150))
+    let shrunk = CGSize(width: opened.width, height: 240)
+    #expect(controller.contentSize == shrunk)
+    #expect(
+      state.resizeEvents == [
+        .init(generation: 1, viewport: grown), .init(generation: 1, viewport: shrunk),
+      ])
+    #expect(state.attachGenerations == [1])
+
+    controller.requestClose(sessionGeneration: 1)
+    controller.updateContentHeight(TrayContentHeight(generation: 1, header: 46, body: 500))
+    #expect(controller.contentSize == shrunk)
+    controller.show()
+    controller.updateContentHeight(TrayContentHeight(generation: 1, header: 46, body: 500))
     #expect(controller.contentSize == opened)
-    #expect(factory.popover.contentSizeAssignments == [opened])
+    controller.updateContentHeight(
+      TrayContentHeight(generation: 2, header: 46, body: 800)
+    )
+    #expect(controller.contentSize.height == TrayGeometry.maximumHeight)
+    #expect(state.attachGenerations == [1, 2])
   }
 
   @Test("status item anchor changes are coalesced until the tray closes")
@@ -565,8 +584,96 @@ final class NativePopoverRegressionTests: XCTestCase {
 
     XCTAssertEqual(factory.popover.wrapperFramesBeforeFirstLayout.count, 3)
     XCTAssertEqual(factory.popover.wrapperFramesAfterFirstLayout.count, 3)
+
+    #if DEBUG
+      try checkNativeContentRefit(using: factory)
+    #endif
   }
+
+  #if DEBUG
+    private func checkNativeContentRefit(using factory: NativePopoverFactory) throws {
+      let model = UIAuditFixtures.makeModel(
+        configuration: UIAuditConfiguration(
+          isEnabled: true, variant: .traySingle, displayMode: .standard, showsStatusPopover: false
+        )
+      )
+      let editor = ProfileEditorModel()
+      let permission = LocationPermissionController(
+        allowsSystemRequests: false, syntheticAuthorizationStatus: .denied
+      )
+      let presentation = TrayPresentationModel(
+        model: model, locationPermission: permission, profileEditor: editor
+      )
+      let router = TrayActionRouter(
+        executor: presentation, destinationPresenter: NativeDestinationPresenter()
+      )
+      let root = TrayRootView(presentation: presentation, router: router)
+        .environmentObject(model)
+        .environmentObject(editor)
+        .environmentObject(permission)
+      let recorder = GeometryTraceRecorderSpy()
+      let controller = TrayPopoverController(
+        rootView: root, sessionState: presentation, factory: factory, traceRecorder: recorder
+      )
+      controller.show()
+      defer { controller.requestClose(sessionGeneration: 1) }
+
+      XCTAssertTrue(
+        runUntil {
+          recorder.records.contains { $0.stage == .contentHeightChanged }
+        })
+      let initial = controller.contentSize
+      let wrapper = try XCTUnwrap(factory.popover.contentViewController?.view)
+      let initialOrigin = wrapper.frame.origin
+      let initialScroll = presentation.scrollResetRequest
+
+      presentation.configureForUIAudit(capturePhase: .running)
+      XCTAssertTrue(runUntil { controller.contentSize.height > initial.height })
+      XCTAssertEqual(controller.activeSessionGeneration, 1)
+      XCTAssertEqual(controller.contentSize.width, initial.width)
+      XCTAssertEqual(wrapper.frame.origin, initialOrigin)
+      XCTAssertEqual(controller.hostingViewBounds.size, controller.contentSize)
+      XCTAssertEqual(presentation.scrollResetRequest, initialScroll)
+
+      presentation.configureForUIAudit(capturePhase: .idle)
+      XCTAssertTrue(runUntil { controller.contentSize == initial })
+      XCTAssertEqual(presentation.viewport, initial)
+      XCTAssertEqual(presentation.scrollResetRequest, initialScroll)
+
+      model.configureForUIAudit(UIAuditFixtures.fixture(.trayOverflow))
+      XCTAssertTrue(runUntil { controller.contentSize.height == TrayGeometry.maximumHeight })
+      model.configureForUIAudit(UIAuditFixtures.fixture(.traySingle))
+      XCTAssertTrue(runUntil { controller.contentSize == initial })
+      XCTAssertEqual(controller.activeSessionGeneration, 1)
+      XCTAssertEqual(presentation.scrollResetRequest, initialScroll)
+
+      model.configureForUIAudit(UIAuditFixtures.fixture(.trayOverflow))
+      XCTAssertTrue(runUntil { controller.contentSize.height == TrayGeometry.maximumHeight })
+      model.configureForUIAudit(UIAuditFixtures.fixture(.traySingle))
+      XCTAssertTrue(runUntil { controller.contentSize == initial })
+      XCTAssertEqual(wrapper.frame.origin, initialOrigin)
+      XCTAssertEqual(controller.activeSessionGeneration, 1)
+      XCTAssertEqual(presentation.scrollResetRequest, initialScroll)
+    }
+
+    private func runUntil(_ predicate: () -> Bool) -> Bool {
+      let timeout = Date().addingTimeInterval(3)
+      while !predicate(), Date() < timeout {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+      }
+      return predicate()
+    }
+  #endif
 }
+
+#if DEBUG
+  @MainActor
+  private final class NativeDestinationPresenter: TrayDestinationPresenting {
+    func present(_ destination: TrayDestination) async -> TrayDestinationPresentation {
+      .failed("Synthetic tray does not open destination windows.")
+    }
+  }
+#endif
 
 @MainActor
 private final class SessionStateSpy: TraySessionStateUpdating {
@@ -577,6 +684,7 @@ private final class SessionStateSpy: TraySessionStateUpdating {
 
   var context: TrayGeometryContext
   private(set) var openEvents: [OpenEvent] = []
+  private(set) var resizeEvents: [OpenEvent] = []
   private(set) var attachGenerations: [UInt64] = []
   private(set) var closeGenerations: [UInt64] = []
   private var statusItemPresentationHandler: (@MainActor (TrayStatusItemPresentation) -> Void)?
@@ -603,6 +711,10 @@ private final class SessionStateSpy: TraySessionStateUpdating {
 
   func trayDidOpen(sessionGeneration: UInt64, viewport: CGSize) {
     openEvents.append(.init(generation: sessionGeneration, viewport: viewport))
+  }
+
+  func trayDidResize(sessionGeneration: UInt64, viewport: CGSize) {
+    resizeEvents.append(.init(generation: sessionGeneration, viewport: viewport))
   }
 
   func trayContentDidAttach(sessionGeneration: UInt64) {

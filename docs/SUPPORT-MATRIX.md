@@ -7,6 +7,18 @@ directory, and profile format. Supported settings and verification requirements
 are unchanged. No new hardware or Sonoma lifecycle evidence is inferred from
 the naming change.
 
+## Menu bar panel height — 2026-12-04
+
+An open menu bar panel fits the laid-out content when it changes and scrolls at the screen-height cap. Synthetic profiles and status changes were tested in a native AppKit popover on Apple Silicon macOS 27.2.1. The local replacement also launched on that Mac with its existing profile files and preferences preserved. Manual interaction with the installed menu item and the Sonoma install and recovery lifecycle remain unverified.
+
+## Experimental repeat Off
+
+The editor stores Off in the profile on all versions. Capture and apply are restricted to macOS 27.2.x, where a user-selected Off left the global speed and delay preferences intact and made the active HID initial-repeat threshold zero. The adapter writes that threshold through its public IOHID parameter path, preserving the prior values for rollback. The active session behavior after Apply/undo and other macOS versions require separate hardware verification.
+
+## v0.1.0 beta candidate scope — 2026-12-03
+
+The editor lists only included settings. Removing a row keeps its value for later reuse. The menu bar shows current matches and an explicit review action. The supported setting types remain Sound input/output and experimental key repeat speed and delay. Schema 2 preserves imported linked settings and resolves them before planning. An explicit editor save keeps the edited profile's own values. Local automated checks do not establish actual hardware Apply/rollback, the Apple Silicon/Sonoma install lifecycle, or runtime Intel support.
+
 ## Public-history CI concurrency — 2026-11-15
 
 The combined CI gate runs the same full app and public-history commands concurrently, with separate process groups/logs/temporary directories and pinned source roots. Original PR-head auditing and both required job names are preserved. Both commands and pre/post source checks must succeed before the existing package upload. The original 4,862 release assertions, 387 Swift tests, and 42 audit fixtures are retained; CI gate regressions add 59 assertions plus one parent suite-exit assertion. This is tooling evidence and does not change hardware or runtime support. See the [verification record](CI-PUBLIC-HISTORY-PARALLELISM-2026-11-15.md).
@@ -261,6 +273,16 @@ The detailed boundary is recorded in
 [UI-POLISH-AUDIT-2026-08-13.md](UI-POLISH-AUDIT-2026-08-13.md). These results
 must not be described as installed accessibility, VoiceOver, live mutation, or
 hardware rollback evidence.
+
+## One-time audio device review
+
+Device substitution is available in the current development source for an included default input or output. The review only lists devices compatible with the selected role. Output volume and mute and input volume are planned for the selected device using its current controls. A missing previous default prevents switching that role and writing its dependent controls. Review, reconnect, and confirmation are covered by deterministic adapter and app tests. Live audio changes and hardware rollback remain unverified.
+
+The apply review supports temporary selection of planned audio and keyboard changes. Clearing a saved input or output device change also clears the controls tied to that device for this apply. Controls saved without a matching device selection still target the current default for their role. The planner performs a fresh read-only plan for the selection and checks it again at confirmation. The selection leaves saved values and inclusion flags intact. Mock writes and rollback verify the scope, and hardware behavior is tracked separately.
+
+Last apply undo uses the original rollback data and exact post-apply observations held in memory. Audio controls are eligible only for the same active device and while the old target remains available. Keyboard repeat checks both the saved preference and the exact active timing before restoring. Differences found at confirmation trigger a fresh review. Protected display confirmation retains its existing separate recovery flow.
+
+In the apply result footer, **Undo Last Apply** is on the left and **Close** is on the right.
 
 ## System capabilities
 

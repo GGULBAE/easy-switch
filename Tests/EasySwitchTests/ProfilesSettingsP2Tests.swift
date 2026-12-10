@@ -9,15 +9,69 @@ import Testing
 @Suite("P2 profile settings", .serialized)
 @MainActor
 struct ProfilesSettingsP2Tests {
+  @Test("item-list edits preserve values across revert, recapture, save and reload")
+  func settingListDraftLifecycle() async throws {
+    let fixture = try makeFixture("SettingList")
+    defer { fixture.cleanUp() }
+    let store = ProfileStore(directoryURL: fixture.directory)
+    _ = try await store.load()
+    let original = DeskProfile(
+      name: "Synthetic list",
+      settings: .init(
+        audio: .init(
+          value: .init(
+            defaultOutputUID: .init(isIncluded: false, value: "synthetic-output"),
+            outputVolume: .init(value: 0.4)))))
+    let saved = try await store.createProfile(original, selecting: true)
+    let editor = ProfileEditorModel()
+    editor.initialize(profiles: [saved], preferredProfileID: saved.id)
+    #expect(
+      editor.updateDraft {
+        ProfileSettingList.exclude(.audioOutputVolume, from: &$0.settings)
+      })
+    #expect(editor.isDirty)
+    #expect(editor.draft?.settings.audio.value.outputVolume.value == 0.4)
+    editor.revertDraft()
+    #expect(!editor.isDirty)
+    #expect(editor.draft?.settings == saved.settings)
+
+    var added = false
+    let edited = editor.updateDraft {
+      ProfileSettingList.exclude(.audioOutputVolume, from: &$0.settings)
+      added = ProfileSettingList.add(
+        .audioDefaultOutput, to: &$0.settings,
+        suggestedValues: .init(), available: [])
+    }
+    #expect(edited && added)
+    let beforeCapture = try #require(editor.draft?.settings)
+    #expect(editor.replaceSettingsFromSnapshot(beforeCapture, expectedProfileID: saved.id))
+    #expect(
+      ProfileSettingList.includedItems(in: try #require(editor.draft?.settings)) == [
+        .audioDefaultOutput
+      ])
+    let candidate = try #require(editor.session.saveCandidate())
+    let persisted = try await store.updateProfile(candidate)
+    #expect(editor.completeSave(with: persisted) == .saved)
+    #expect(!editor.isDirty)
+    let reloaded = try await ProfileStore(directoryURL: fixture.directory).load()
+    #expect(reloaded.document.profiles.first?.settings == candidate.settings)
+    #expect(reloaded.document.profiles.first?.settings.audio.value.outputVolume.value == 0.4)
+  }
+
   @Test("sidebar actions and the end of the editor retain breathing room")
   func workspaceClosingInsets() {
     #expect(ProfileWorkspaceLayoutPolicy.sidebarActionInset == 12)
-    #expect(ProfileWorkspaceLayoutPolicy.formBottomInset == 24)
+    #expect(ProfileWorkspaceLayoutPolicy.formBottomInset == 16)
   }
 
   @Test("profile creation remains direct while management and file actions are secondary")
   func profileActionHierarchy() {
     #expect(ProfileManagementActionPolicy.primaryActions == [.create])
+    #expect(
+      ProfileManagementActionPolicy.toolbarGroups == [
+        [.create, .duplicate, .delete], [.moveUp, .moveDown],
+        [.importProfiles, .exportSavedProfiles],
+      ])
     #expect(
       ProfileManagementActionPolicy.secondaryActionGroups == [
         [.duplicate, .delete],
@@ -138,16 +192,10 @@ struct ProfilesSettingsP2Tests {
       )
     )
     #expect(
-      !ProfileStorageFooterPolicy.showsFooter(
-        hasUnsavedDraft: false,
-        showsStorageStatus: false
-      )
+      !ProfileStorageFooterPolicy.showsFooter(showsStorageStatus: false)
     )
     #expect(
-      ProfileStorageFooterPolicy.showsFooter(
-        hasUnsavedDraft: true,
-        showsStorageStatus: false
-      )
+      ProfileStorageFooterPolicy.showsFooter(showsStorageStatus: true)
     )
     #expect(
       ProfileEditorErrorVisibilityPolicy.showsEditorError(

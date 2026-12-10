@@ -613,6 +613,12 @@ if ! ruby -ropen3 -ripaddr -rset -rdigest -e '
   # their surrounding source against the repository synthetic-data policy. New
   # content at the same path, or a new finding category, inherits no exception.
   REVIEWED_SYNTHETIC_FINDINGS = Set.new([
+    # v0.1.0 changes schema, geometry, and linked-profile assertions. The
+    # existing synthetic hosts, regions, and device roles are unchanged.
+    ["88c34e376dbf8718bc980b89630a5daf05a36bb7", "Tests/DeskSetupCoreTests/ProfileValidationTests.swift", "coordinates"],
+    ["88c34e376dbf8718bc980b89630a5daf05a36bb7", "Tests/DeskSetupCoreTests/ProfileValidationTests.swift", "ip-host"],
+    ["0c36fc4e0600efd4c0b4e7666b203d392a1fff6b", "Tests/DeskSetupSwitcherTests/UIAuditSafetyTests.swift", "device-identifier"],
+    ["6ee86fb3946f893c9ccff7548ea1127b042ba9f9", "Tests/DeskSetupSwitcherTests/ApplicationModelApplyTests.swift", "coordinates"],
     # 2026-09-08 and 2026-09-12: reviewed fixture revisions, still exact
     # blob/path/category only. The latest UI-audit revision changes only the
     # synthetic profile name to the current Display/Sound scope. IP findings

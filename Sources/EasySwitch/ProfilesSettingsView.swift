@@ -15,7 +15,7 @@ enum ProfileWorkspaceLayoutPolicy {
   static let minimumEditorWidth: CGFloat = 390
   static let dividerWidth: CGFloat = 1
   static let sidebarActionInset: CGFloat = 12
-  static let formBottomInset: CGFloat = 24
+  static let formBottomInset: CGFloat = 16
   static let minimumContentWidth = sidebarWidth + dividerWidth + minimumEditorWidth
 }
 
@@ -173,12 +173,29 @@ enum ProfileManagementAction: Hashable, Sendable {
   case exportSavedProfiles
 }
 
+extension ProfileManagementAction {
+  var titleKey: String {
+    switch self {
+    case .create: "New Profile"
+    case .duplicate: "Duplicate Profile"
+    case .delete: "Delete Profile"
+    case .moveUp: "Move Up"
+    case .moveDown: "Move Down"
+    case .importProfiles: "Import…"
+    case .exportSavedProfiles: ProfileExportScopePolicy.actionTitle
+    }
+  }
+}
+
 enum ProfileManagementActionPolicy {
   static let primaryActions: [ProfileManagementAction] = [.create]
   static let secondaryActionGroups: [[ProfileManagementAction]] = [
     [.duplicate, .delete],
     [.moveUp, .moveDown],
     [.importProfiles, .exportSavedProfiles],
+  ]
+  static let toolbarGroups: [[ProfileManagementAction]] = [
+    [.create, .duplicate, .delete], [.moveUp, .moveDown], [.importProfiles, .exportSavedProfiles],
   ]
 }
 
@@ -198,11 +215,8 @@ enum ProfileStorageFooterPolicy {
     !hasGlobalStorageFailure && !editorOwnsCurrentError
   }
 
-  static func showsFooter(
-    hasUnsavedDraft: Bool,
-    showsStorageStatus: Bool
-  ) -> Bool {
-    hasUnsavedDraft || showsStorageStatus
+  static func showsFooter(showsStorageStatus: Bool) -> Bool {
+    showsStorageStatus
   }
 }
 
@@ -380,11 +394,8 @@ enum ProfileEditorKeyboardOptionPolicy {
     case repeatDelay
   }
 
-  // These are the enabled steps exposed by macOS, ordered in the same
-  // left-to-right direction as its sliders. The separate native Off state is
-  // intentionally absent: the CFPreferences adapter cannot snapshot, persist,
-  // read back, and roll back that runtime threshold state safely yet.
-  static let keyRepeatSteps: [Double] = [120, 90, 60, 30, 12, 5, 2]
+  // Match the Settings slider's order, with Off before the slowest enabled step.
+  static let keyRepeatSteps: [Double] = [KeyRepeatSpeed.off, 120, 90, 60, 30, 12, 5, 2]
   static let repeatDelaySteps: [Double] = [120, 94, 68, 30, 25, 15]
 
   static func effectiveValue(
@@ -481,6 +492,7 @@ struct ProfilesSettingsView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .background(Color(nsColor: .windowBackgroundColor))
     .modifier(
       ProfileStorageFailureOwnershipModifier(
         model: model,
@@ -608,7 +620,7 @@ struct ProfilesSettingsView: View {
       )
     }
     .alert(
-      "Replace all local profiles?",
+      appLocalized("Replace all local profiles and saved settings?"),
       isPresented: pendingImportPresentationBinding,
       presenting: model.pendingImport
     ) { request in
@@ -623,7 +635,10 @@ struct ProfilesSettingsView: View {
       Text(
         appLocalized(
           "The import contains \(request.imported.document.profiles.count) profiles and will replace all \(request.existingProfileCount) local profiles. A last-known-good backup is kept."
-        )
+        ) + "\n\n"
+          + appLocalized(
+            "Saved settings are also replaced by the imported library. Older files contain no saved settings."
+          )
       )
     }
   }
@@ -694,40 +709,29 @@ struct ProfilesSettingsView: View {
         }
       }
 
-      HStack(spacing: 6) {
-        Button {
-          requestDeferredAction(.create)
-        } label: {
-          Label(appLocalized("New Profile"), systemImage: "plus")
-            .uiAuditLayoutAnchor("sidebar.new.label")
-        }
-        .uiAuditLayoutAnchor("sidebar.new.button")
-        .accessibilityLabel(appLocalized("Create profile"))
-        .help(appLocalized("Create profile"))
-
-        Spacer()
-
-        Menu {
-          ForEach(
-            Array(ProfileManagementActionPolicy.secondaryActionGroups.enumerated()),
-            id: \.offset
-          ) { groupIndex, actions in
-            if groupIndex > 0 {
-              Divider()
-            }
-            ForEach(actions, id: \.self) { action in
+      HStack(spacing: 4) {
+        ForEach(ProfileManagementActionPolicy.toolbarGroups.indices, id: \.self) { groupIndex in
+          if groupIndex > 0 {
+            Divider().frame(height: 16)
+              .accessibilityHidden(true)
+              .uiAuditLayoutAnchor("sidebar.separator.\(groupIndex)")
+          }
+          HStack(spacing: 0) {
+            ForEach(ProfileManagementActionPolicy.toolbarGroups[groupIndex], id: \.self) { action in
               profileManagementAction(action)
+                .labelStyle(.iconOnly)
+                .help(
+                  action == .exportSavedProfiles
+                    ? appLocalizedRuntime(ProfileExportScopePolicy.unsavedDraftNotice)
+                    : appLocalizedRuntime(action.titleKey)
+                )
+                .uiAuditLayoutAnchor("sidebar.action.\(action)")
             }
           }
-        } label: {
-          Label(appLocalized("More Profile Actions"), systemImage: "ellipsis.circle")
+          .accessibilityElement(children: .contain)
         }
-        .labelStyle(.iconOnly)
-        .uiAuditLayoutAnchor("sidebar.more.button")
-        .accessibilityLabel(appLocalized("More Profile Actions"))
-        .help(appLocalized("More Profile Actions"))
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(.borderless)
       .padding(ProfileWorkspaceLayoutPolicy.sidebarActionInset)
       .uiAuditLayoutAnchor("sidebar.actions")
       .accessibilityIdentifier("profile-sidebar-actions")
@@ -758,6 +762,7 @@ struct ProfilesSettingsView: View {
         )
       }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
 
   private var draftBinding: Binding<DeskProfile> {
@@ -773,24 +778,8 @@ struct ProfilesSettingsView: View {
   }
 
   private var storageFooter: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      if profileEditor.isDirty {
-        Label(
-          appLocalizedRuntime(ProfileExportScopePolicy.unsavedDraftNotice),
-          systemImage: "document.badge.clock"
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .combine)
-      }
-
-      if showsStorageStatus {
-        storageStatusLabel
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    storageStatusLabel
+      .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var showsStorageStatus: Bool {
@@ -801,10 +790,7 @@ struct ProfilesSettingsView: View {
   }
 
   private var showsStorageFooter: Bool {
-    ProfileStorageFooterPolicy.showsFooter(
-      hasUnsavedDraft: profileEditor.isDirty,
-      showsStorageStatus: showsStorageStatus
-    )
+    ProfileStorageFooterPolicy.showsFooter(showsStorageStatus: showsStorageStatus)
   }
 
   private var storageStatusLabel: some View {
@@ -894,7 +880,16 @@ struct ProfilesSettingsView: View {
   private func profileManagementAction(_ action: ProfileManagementAction) -> some View {
     switch action {
     case .create:
-      EmptyView()
+      Button {
+        requestDeferredAction(.create)
+      } label: {
+        Label(appLocalized("New Profile"), systemImage: "plus")
+          .uiAuditLayoutAnchor("sidebar.new.label")
+          .frame(width: 24, height: 28)
+          .contentShape(Rectangle())
+      }
+      .accessibilityLabel(appLocalized("Create profile"))
+      .uiAuditLayoutAnchor("sidebar.new.button")
     case .duplicate:
       Button {
         if let selection = profileEditor.selectedProfileID {
@@ -902,6 +897,8 @@ struct ProfilesSettingsView: View {
         }
       } label: {
         Label(appLocalized("Duplicate Profile"), systemImage: "plus.square.on.square")
+          .frame(width: 24, height: 28)
+          .contentShape(Rectangle())
       }
       .disabled(profileEditor.selectedProfileID == nil)
       .accessibilityHint(appLocalized("Creates a copy of the selected saved profile"))
@@ -912,6 +909,8 @@ struct ProfilesSettingsView: View {
         }
       } label: {
         Label(appLocalized("Delete Profile"), systemImage: "trash")
+          .frame(width: 24, height: 28)
+          .contentShape(Rectangle())
       }
       .disabled(profileEditor.selectedProfileID == nil)
       .accessibilityHint(appLocalized("Requests permanent deletion of the selected profile"))
@@ -922,6 +921,8 @@ struct ProfilesSettingsView: View {
         }
       } label: {
         Label(appLocalized("Move Up"), systemImage: "chevron.up")
+          .frame(width: 24, height: 28)
+          .contentShape(Rectangle())
       }
       .disabled(!canMove(by: -1))
     case .moveDown:
@@ -931,6 +932,8 @@ struct ProfilesSettingsView: View {
         }
       } label: {
         Label(appLocalized("Move Down"), systemImage: "chevron.down")
+          .frame(width: 24, height: 28)
+          .contentShape(Rectangle())
       }
       .disabled(!canMove(by: 1))
     case .importProfiles:
@@ -938,6 +941,8 @@ struct ProfilesSettingsView: View {
         requestDeferredAction(.importProfiles)
       } label: {
         Label(appLocalized("Import…"), systemImage: "square.and.arrow.down")
+          .frame(width: 24, height: 28)
+          .contentShape(Rectangle())
       }
       .disabled(model.isProfileMutationLocked)
       .accessibilityHint(appLocalized("Selects and validates a local profile JSON file"))
@@ -949,6 +954,8 @@ struct ProfilesSettingsView: View {
           appLocalizedRuntime(ProfileExportScopePolicy.actionTitle),
           systemImage: "square.and.arrow.up"
         )
+        .frame(width: 24, height: 28)
+        .contentShape(Rectangle())
       }
       .disabled(model.profiles.isEmpty || model.isProfileMutationLocked)
       .accessibilityHint(
@@ -995,6 +1002,7 @@ struct ProfilesSettingsView: View {
           .accessibilityLabel(
             appLocalized("Profile editor status: \(activityStatus.title)")
           )
+          .uiAuditLayoutAnchor("profile.editor.status")
       }
       Spacer(minLength: 8)
       revertDraftButton
@@ -1003,6 +1011,7 @@ struct ProfilesSettingsView: View {
     .padding(.horizontal, 16)
     .frame(height: 52)
     .background(.bar)
+    .uiAuditLayoutAnchor("profile.editor.actions")
   }
 
   private var revertDraftButton: some View {
@@ -1254,6 +1263,7 @@ private enum DeferredProfileAction: Identifiable {
 }
 
 private struct ProfileEditorForm: View {
+  @EnvironmentObject private var model: ApplicationModel
   @Environment(\.uiAuditConfiguration) private var uiAuditConfiguration
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -1265,8 +1275,9 @@ private struct ProfileEditorForm: View {
   @FocusState private var focusedField: DraftFieldIdentifier?
   @State private var showsValidationSummary = false
   @State private var showsImportedIconTechnicalInformation = false
-  @State private var requestedGroupScroll: SettingGroup?
+  @State private var requestedItemScroll: VisibleSettingKind?
   @State private var selectedNetworkIdentity: NetworkServiceIdentity?
+  @AccessibilityFocusState private var addSettingAccessibilityFocused: Bool
 
   var body: some View {
     editorScrollView
@@ -1282,15 +1293,14 @@ private struct ProfileEditorForm: View {
             validationSummary
           }
 
-          if !availableGroups.isEmpty {
-            settingsSections
-          }
+          settingsSections
         }
         .padding(.horizontal, ProfileSettingLayoutPolicy.formHorizontalInset)
         .padding(.top, 12)
         .padding(.bottom, ProfileWorkspaceLayoutPolicy.formBottomInset)
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity, alignment: .top)
+        .uiAuditLayoutAnchor("profile.form.content")
       }
       .id(
         ProfileEditorScrollIdentity(
@@ -1305,7 +1315,7 @@ private struct ProfileEditorForm: View {
       .onChange(of: profile.id) {
         focusedField = nil
         requestedValidationFocus = nil
-        requestedGroupScroll = nil
+        requestedItemScroll = nil
         showsValidationSummary = false
         showsImportedIconTechnicalInformation = false
         selectedNetworkIdentity = nil
@@ -1313,7 +1323,7 @@ private struct ProfileEditorForm: View {
       .onChange(of: presentationGeneration) {
         focusedField = nil
         requestedValidationFocus = nil
-        requestedGroupScroll = nil
+        requestedItemScroll = nil
         showsValidationSummary = false
         showsImportedIconTechnicalInformation = false
         selectedNetworkIdentity = nil
@@ -1323,16 +1333,12 @@ private struct ProfileEditorForm: View {
         showsValidationSummary = true
         revealAndFocus(fieldID)
       }
-      .onChange(of: requestedGroupScroll) { _, group in
-        guard let group else { return }
-        withAnimation {
-          proxy.scrollTo(group, anchor: .top)
-        }
+      .onChange(of: requestedItemScroll) { _, item in
+        guard let item else { return }
+        withAnimation { proxy.scrollTo(item, anchor: .center) }
         Task { @MainActor in
           await Task.yield()
-          if requestedGroupScroll == group {
-            requestedGroupScroll = nil
-          }
+          if requestedItemScroll == item { requestedItemScroll = nil }
         }
       }
       .onAppear {
@@ -1355,18 +1361,26 @@ private struct ProfileEditorForm: View {
 
   private var profileDetailsCard: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(appLocalized("Profile"), systemImage: "person.crop.rectangle")
-        .font(.headline)
-        .accessibilityAddTraits(.isHeader)
-
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-          profileNameField
-          profileIconPicker
+      HStack(alignment: .top, spacing: 12) {
+        if !dynamicTypeSize.isAccessibilitySize {
+          Image(systemName: appResolvedProfileSymbolName(profile.symbolName))
+            .font(.title3)
+            .frame(width: 32, height: 32)
+            .background(
+              Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8)
+            )
+            .padding(.top, 14)
+            .accessibilityHidden(true)
         }
-        VStack(alignment: .leading, spacing: 10) {
-          profileNameField
-          profileIconPicker
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .bottom, spacing: 12) {
+            profileNameEntry
+            profileIconEntry
+          }
+          VStack(alignment: .leading, spacing: 10) {
+            profileNameEntry
+            profileIconEntry
+          }
         }
       }
       if let issue = validation.issue(for: .profileName) {
@@ -1388,86 +1402,276 @@ private struct ProfileEditorForm: View {
           }
         }
       }
-
-      Divider()
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(appLocalized("Profile"))
+    .uiAuditLayoutAnchor("profile.identity")
+  }
+
+  private var profileNameEntry: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(appLocalized("Profile name"))
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+      profileNameField
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var profileIconEntry: some View {
+    profileIconPicker
   }
 
   private var profileNameField: some View {
     TextField(appLocalized("Name"), text: $profile.name)
+      .textFieldStyle(.roundedBorder)
       .accessibilityLabel(appLocalized("Profile name"))
       .accessibilityIdentifier("profile-name-field")
       .focused($focusedField, equals: .profileName)
       .accessibilityHint(validationAccessibilityHint(for: .profileName))
       .accessibilityInvalid(validation.issue(for: .profileName) != nil)
       .frame(minWidth: 220)
+      .uiAuditLayoutAnchor("profile.identity.name")
   }
 
   private var profileIconPicker: some View {
-    Picker(appLocalized("Icon"), selection: $profile.symbolName) {
+    Menu {
       ForEach(iconChoices, id: \.symbolName) { choice in
-        Label(appLocalizedRuntime(choice.title), systemImage: choice.symbolName)
-          .tag(choice.symbolName)
+        Button {
+          profile.symbolName = choice.symbolName
+        } label: {
+          Label(appLocalizedRuntime(choice.title), systemImage: choice.symbolName)
+        }
       }
-      if !profileIconChoices.contains(where: { $0.symbolName == profile.symbolName }) {
-        Label(
-          appLocalized("Imported icon"),
-          systemImage: appResolvedProfileSymbolName(profile.symbolName)
-        )
-        .tag(profile.symbolName)
-      }
+    } label: {
+      Image(systemName: "square.grid.2x2")
+        .frame(width: 24, height: 24)
     }
+    .menuIndicator(.hidden)
+    .fixedSize()
     .accessibilityLabel(appLocalized("Profile icon"))
-    .frame(width: 190)
+    .accessibilityValue(
+      appLocalizedRuntime(
+        iconChoices.first { $0.symbolName == profile.symbolName }?.title ?? "Imported icon")
+    )
+    .help(appLocalized("Profile icon"))
+    .uiAuditLayoutAnchor("profile.identity.icon")
+  }
+
+  private var includedItems: [VisibleSettingKind] {
+    ProfileSettingList.includedItems(in: profile.settings)
+  }
+
+  private var settingSections:
+    [(id: String, title: String.LocalizationValue, items: [VisibleSettingKind])]
+  {
+    [
+      ("output", "Output", [.audioDefaultOutput, .audioOutputVolume, .audioOutputMute]),
+      ("input", "Input", [.audioDefaultInput, .audioInputVolume]),
+      ("keyboard", "Keyboard", [.keyboardKeyRepeatSpeed, .keyboardRepeatDelay]),
+    ]
   }
 
   private var settingsSections: some View {
     VStack(alignment: .leading, spacing: 12) {
-      ForEach(availableGroups, id: \.self) { group in
-        settingsSection(group)
+      VStack(alignment: .leading, spacing: 4) {
+        Text(
+          appLocalized("Settings this profile changes")
+        )
+        .font(.headline)
+        .accessibilityAddTraits(.isHeader)
+        Text(appLocalized("Settings not listed here stay unchanged."))
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
+      .uiAuditLayoutAnchor("profile.inclusion-instructions")
+
+      if includedItems.isEmpty {
+        Text(appLocalized("No settings added. Add only what you want this profile to change."))
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.vertical, 12)
+          .uiAuditLayoutAnchor("profile.settings.empty")
+      } else {
+        VStack(alignment: .leading, spacing: 10) {
+          ForEach(settingSections.indices, id: \.self) { index in
+            let section = settingSections[index]
+            let items = section.items.filter(includedItems.contains)
+            if !items.isEmpty {
+              VStack(alignment: .leading, spacing: 0) {
+                Text(appLocalized(section.title))
+                  .font(.subheadline.weight(.semibold))
+                  .accessibilityAddTraits(.isHeader)
+                  .padding(.top, 8)
+                  .padding(.bottom, 2)
+                ForEach(items, id: \.self) { item in
+                  if item != items.first { Divider() }
+                  settingItem(item)
+                    .id(item)
+                    .uiAuditLayoutAnchor("profile.setting.\(item.rawValue)")
+                }
+              }
+              .padding(.horizontal, 12)
+              .padding(.bottom, 3)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 9))
+              .uiAuditLayoutAnchor("profile.settings.section.\(section.id)")
+            }
+          }
+        }
+        .uiAuditLayoutAnchor("profile.settings.list")
+      }
+      addSettingMenu
     }
+    .padding(.top, 8)
     .accessibilityIdentifier("profile-workspace-sections")
   }
 
-  private func settingsSection(_ group: SettingGroup) -> some View {
-    VStack(alignment: .leading, spacing: 14) {
-      if group != .audio && group != .input {
-        Label(stepTitle(group), systemImage: stepSystemImage(group))
-          .font(.title3.weight(.semibold))
-          .accessibilityAddTraits(.isHeader)
-          .uiAuditLayoutAnchor("profile-section-\(group.rawValue).heading")
-      }
-
-      if let issue = validation.issue(for: .group(group)) {
-        inlineValidationMessage(
-          validationMessage(for: issue),
-          fieldID: issue.fieldID
-        )
-      }
-
-      settingsOptions(group)
+  private var addSettingMenu: some View {
+    let remaining = ProfileSettingList.order.filter {
+      !includedItems.contains($0)
     }
-    .frame(maxWidth: .infinity, alignment: .topLeading)
-    .id(group)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(stepTitle(group))
-    .accessibilityIdentifier("profile-group-\(group.rawValue)")
-    .accessibilityInvalid(firstValidationIssue(in: group) != nil)
-    .focused($focusedField, equals: .group(group))
+    return Menu {
+      ForEach(settingSections.indices, id: \.self) { index in
+        let section = settingSections[index]
+        let items = section.items.filter(remaining.contains)
+        if !items.isEmpty {
+          Section(appLocalized(section.title)) {
+            ForEach(items, id: \.self) { item in
+              addSettingButton(item)
+            }
+          }
+        }
+      }
+    } label: {
+      Label(appLocalized("Add Setting"), systemImage: "plus")
+    }
+    .fixedSize()
+    .disabled(remaining.isEmpty)
+    .focused($focusedField, equals: "profile.add-setting")
+    .accessibilityFocused($addSettingAccessibilityFocused)
+    .accessibilityHint(appLocalized("Add a setting to change when this profile is applied"))
+    .accessibilityIdentifier("profile.add-setting")
+    .uiAuditLayoutAnchor("profile.add-setting")
   }
 
-  @ViewBuilder
-  private func settingsOptions(_ group: SettingGroup) -> some View {
-    switch group {
-    case .display:
-      EmptyView()
-    case .audio:
-      audioSimpleOptions
-    case .input:
-      inputSimpleOptions
-    case .network:
-      EmptyView()
+  private func addSettingButton(_ item: VisibleSettingKind) -> some View {
+    let canAdd = ProfileSettingList.canAdd(item, to: profile.settings, available: addableSettings)
+    return Button {
+      let suggestions = suggestedSettingValues
+      let available = addableSettings
+      var settings = profile.settings
+      if ProfileSettingList.add(
+        item, to: &settings, suggestedValues: suggestions, available: available)
+      {
+        profile.settings = settings
+        focusAddedSetting(item)
+      }
+    } label: {
+      Label(
+        canAdd
+          ? appProfileSettingTitle(item)
+          : "\(appProfileSettingTitle(item)) — \(appLocalized("Unavailable"))",
+        systemImage: settingSymbol(item))
+    }
+    .disabled(!canAdd)
+  }
+
+  private func settingActions(_ item: VisibleSettingKind) -> some View {
+    Button {
+      var settings = profile.settings
+      ProfileSettingList.exclude(item, from: &settings)
+      profile.settings = settings
+      Task { @MainActor in
+        await Task.yield()
+        focusedField = "profile.add-setting"
+        addSettingAccessibilityFocused = true
+      }
+    } label: {
+      Label(appLocalized("Remove from Profile"), systemImage: "minus.circle")
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
+    }
+    .buttonStyle(.borderless)
+    .fixedSize()
+    .accessibilityLabel("\(appLocalized("Remove from Profile")): \(appProfileSettingTitle(item))")
+    .help(appLocalized("Remove from Profile"))
+    .accessibilityHint(
+      appLocalized("Remove this setting from the profile while keeping its saved value")
+    )
+    .accessibilityIdentifier("profile.setting.\(item.rawValue).actions")
+    .uiAuditLayoutAnchor("profile.setting.\(item.rawValue).actions")
+  }
+
+  private var addableSettings: Set<VisibleSettingKind> {
+    var kinds = Set(visibleSettingFields.map { $0.contract.kind })
+    if !audioDeviceChoices.contains(where: { $0.scopes.contains(.output) }) {
+      kinds.remove(.audioDefaultOutput)
+    }
+    if !audioDeviceChoices.contains(where: { $0.scopes.contains(.input) }) {
+      kinds.remove(.audioDefaultInput)
+    }
+    if audioVolumeCapability(role: .output).isWritable {
+      kinds.insert(.audioOutputVolume)
+    } else {
+      kinds.remove(.audioOutputVolume)
+    }
+    if audioVolumeCapability(role: .input).isWritable {
+      kinds.insert(.audioInputVolume)
+    } else {
+      kinds.remove(.audioInputVolume)
+    }
+    if audioMuteCapability.isWritable {
+      kinds.insert(.audioOutputMute)
+    } else {
+      kinds.remove(.audioOutputMute)
+    }
+    if canEditDelayWhileRepeatIsOff { kinds.insert(.keyboardRepeatDelay) }
+    return kinds
+  }
+
+  private var suggestedSettingValues: ProfileSettings {
+    var values = systemSnapshot?.profileSettings ?? .init()
+    values.audio.value.outputVolume.value = audioVolumeCapability(role: .output).suggestedValue
+    values.audio.value.inputVolume.value = audioVolumeCapability(role: .input).suggestedValue
+    values.audio.value.outputMuted.value = audioMuteCapability.suggestedValue
+    values.input.value.initialKeyRepeatDelay.value = suggestedRepeatDelay
+    return values
+  }
+
+  private var suggestedRepeatDelay: Double? {
+    systemSnapshot?.result(for: .input)?.snapshot?.keyboardControlCatalog?
+      .first { $0.kind == .initialKeyRepeatDelay }?.currentValue
+      ?? systemSnapshot?.profileSettings.input.value.initialKeyRepeatDelay.value
+  }
+
+  private var canEditDelayWhileRepeatIsOff: Bool {
+    guard systemSnapshot?.profileSettings.input.value.keyRepeatInterval.value == KeyRepeatSpeed.off
+    else { return false }
+    return systemSnapshot?.result(for: .input)?.snapshot?.keyboardControlCatalog?
+      .contains { $0.kind == .initialKeyRepeatDelay && $0.canApply } ?? false
+  }
+
+  private func settingSymbol(_ item: VisibleSettingKind) -> String {
+    switch item {
+    case .audioDefaultOutput, .audioOutputVolume: "speaker.wave.2"
+    case .audioOutputMute: "speaker.slash"
+    case .audioDefaultInput, .audioInputVolume: "mic"
+    case .keyboardKeyRepeatSpeed, .keyboardRepeatDelay: "keyboard"
+    }
+  }
+
+  private func fieldIdentifier(_ item: VisibleSettingKind) -> DraftFieldIdentifier {
+    switch item {
+    case .audioDefaultOutput: .audio(.defaultOutputDevice)
+    case .audioOutputVolume: .audio(.outputVolume)
+    case .audioOutputMute: .audio(.outputMute)
+    case .audioDefaultInput: .audio(.defaultInputDevice)
+    case .audioInputVolume: .audio(.inputVolume)
+    case .keyboardKeyRepeatSpeed: .input(.keyRepeatInterval)
+    case .keyboardRepeatDelay: .input(.initialKeyRepeatDelay)
     }
   }
 
@@ -1565,207 +1769,65 @@ private struct ProfileEditorForm: View {
   }
 
   @ViewBuilder
-  private var audioSimpleOptions: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      settingSection(
-        "Sound Output", section: .soundOutput, systemImage: "speaker.wave.2",
-        identifier: "audio-output"
-      ) {
-        audioDeviceOption(
-          "Output device",
-          option: $profile.settings.audio.value.defaultOutputUID,
-          scope: .output,
-          fieldID: .audio(.defaultOutputDevice)
-        )
-        .uiAuditLayoutAnchor("audio-output.device")
-        audioVolumeOption(
-          "Output volume",
-          role: .output,
-          option: $profile.settings.audio.value.outputVolume,
-          fieldID: .audio(.outputVolume)
-        )
-        .uiAuditLayoutAnchor("audio-output.volume")
-        audioMuteOption(
-          option: $profile.settings.audio.value.outputMuted,
-          fieldID: .audio(.outputMute)
-        )
-        .uiAuditLayoutAnchor("audio-output.mute")
-      }
-
-      settingSection(
-        "Sound Input", section: .soundInput, systemImage: "mic", identifier: "audio-input"
-      ) {
-        audioDeviceOption(
-          "Input device",
-          option: $profile.settings.audio.value.defaultInputUID,
-          scope: .input,
-          fieldID: .audio(.defaultInputDevice)
-        )
-        .uiAuditLayoutAnchor("audio-input.device")
-        audioVolumeOption(
-          "Input volume",
-          role: .input,
-          option: $profile.settings.audio.value.inputVolume,
-          fieldID: .audio(.inputVolume)
-        )
-        .uiAuditLayoutAnchor("audio-input.volume")
-      }
-    }
-  }
-
-  private func settingSection<Content: View>(
-    _ title: String.LocalizationValue,
-    section: ProfileSettingSection,
-    systemImage: String,
-    identifier: String,
-    @ViewBuilder content: () -> Content
-  ) -> some View {
-    let included = profile.settings.isIncluded(section)
-    return VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        Label(appLocalized(title), systemImage: systemImage)
-          .font(.headline)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 8)
-        Text(appLocalized(included ? "On" : "Off"))
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .accessibilityHidden(true)
-        Toggle(isOn: sectionInclusion(section)) { EmptyView() }
-          .disabled(!included && !canEnableSection(section))
-          .labelsHidden()
-          .toggleStyle(.switch)
-          .accessibilityLabel(appLocalized(title))
-          .accessibilityValue(appLocalized(included ? "On" : "Off"))
-          .accessibilityHint(
-            appLocalized("Only enabled settings change when applying this profile.")
-          )
-          .accessibilityIdentifier("\(identifier).enabled")
-          .uiAuditLayoutAnchor("\(identifier).enabled")
-      }
-      if included {
-        Divider()
-        VStack(alignment: .leading, spacing: 8, content: content)
-          .frame(maxWidth: .infinity, alignment: .leading)
-      } else {
-        Text(
-          appLocalized(
-            canEnableSection(section)
-              ? "Not applied. Saved values are kept." : "No settings available on this Mac.")
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      }
-    }
-    .padding(12)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .simpleSettingsSurface()
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(identifier)
-    .uiAuditLayoutAnchor(identifier)
-  }
-
-  private func canEnableSection(_ section: ProfileSettingSection) -> Bool {
-    func hasValue(_ settings: ProfileSettings) -> Bool {
-      switch section {
-      case .soundOutput:
-        settings.audio.value.defaultOutputUID.value != nil
-          || settings.audio.value.outputVolume.value != nil
-          || settings.audio.value.outputMuted.value != nil
-      case .soundInput:
-        settings.audio.value.defaultInputUID.value != nil
-          || settings.audio.value.inputVolume.value != nil
-      case .keyboard:
-        settings.input.value.keyRepeatInterval.value != nil
-          || settings.input.value.initialKeyRepeatDelay.value != nil
-      }
-    }
-    return hasValue(profile.settings)
-      || systemSnapshot.map { hasValue($0.profileSettings) } == true
-  }
-
-  private func sectionInclusion(_ section: ProfileSettingSection) -> Binding<Bool> {
-    Binding(
-      get: { profile.settings.isIncluded(section) },
-      set: { included in
-        // Seed an empty section from read-only runtime values only after the user
-        // explicitly enables it. No system setting is changed by editing a draft.
-        if included, let snapshot = systemSnapshot?.profileSettings {
-          switch section {
-          case .soundOutput:
-            if profile.settings.audio.value.defaultOutputUID.value == nil {
-              profile.settings.audio.value.defaultOutputUID.value =
-                snapshot.audio.value.defaultOutputUID.value
-            }
-            if profile.settings.audio.value.outputVolume.value == nil {
-              profile.settings.audio.value.outputVolume.value =
-                snapshot.audio.value.outputVolume.value
-            }
-            if profile.settings.audio.value.outputMuted.value == nil {
-              profile.settings.audio.value.outputMuted.value =
-                snapshot.audio.value.outputMuted.value
-            }
-          case .soundInput:
-            if profile.settings.audio.value.defaultInputUID.value == nil {
-              profile.settings.audio.value.defaultInputUID.value =
-                snapshot.audio.value.defaultInputUID.value
-            }
-            if profile.settings.audio.value.inputVolume.value == nil {
-              profile.settings.audio.value.inputVolume.value =
-                snapshot.audio.value.inputVolume.value
-            }
-          case .keyboard:
-            if profile.settings.input.value.keyRepeatInterval.value == nil {
-              profile.settings.input.value.keyRepeatInterval.value =
-                snapshot.input.value.keyRepeatInterval.value
-            }
-            if profile.settings.input.value.initialKeyRepeatDelay.value == nil {
-              profile.settings.input.value.initialKeyRepeatDelay.value =
-                snapshot.input.value.initialKeyRepeatDelay.value
-            }
-          }
-        }
-        profile.settings.setIncluded(included, for: section)
-      }
-    )
-  }
-
-  @ViewBuilder
-  private var inputSimpleOptions: some View {
-    settingSection(
-      "Keyboard", section: .keyboard, systemImage: "keyboard", identifier: "keyboard-section"
-    ) {
+  private func settingItem(_ item: VisibleSettingKind) -> some View {
+    switch item {
+    case .audioDefaultOutput:
+      audioDeviceOption(
+        "Output device", option: $profile.settings.audio.value.defaultOutputUID,
+        scope: .output, fieldID: .audio(.defaultOutputDevice)
+      )
+      .uiAuditLayoutAnchor("audio-output.device")
+    case .audioOutputVolume:
+      audioVolumeOption(
+        "Output volume", role: .output, option: $profile.settings.audio.value.outputVolume,
+        fieldID: .audio(.outputVolume)
+      )
+      .uiAuditLayoutAnchor("audio-output.volume")
+    case .audioOutputMute:
+      audioMuteOption(
+        option: $profile.settings.audio.value.outputMuted, fieldID: .audio(.outputMute)
+      )
+      .uiAuditLayoutAnchor("audio-output.mute")
+    case .audioDefaultInput:
+      audioDeviceOption(
+        "Input device", option: $profile.settings.audio.value.defaultInputUID,
+        scope: .input, fieldID: .audio(.defaultInputDevice)
+      )
+      .uiAuditLayoutAnchor("audio-input.device")
+    case .audioInputVolume:
+      audioVolumeOption(
+        "Input volume", role: .input, option: $profile.settings.audio.value.inputVolume,
+        fieldID: .audio(.inputVolume)
+      )
+      .uiAuditLayoutAnchor("audio-input.volume")
+    case .keyboardKeyRepeatSpeed:
       keyboardSliderOption(
-        "Key repeat speed",
-        option: $profile.settings.input.value.keyRepeatInterval,
+        "Key repeat speed", option: $profile.settings.input.value.keyRepeatInterval,
         suggestedValue: systemSnapshot?.profileSettings.input.value.keyRepeatInterval.value,
-        visibleKind: .keyboardKeyRepeatSpeed,
-        fallback: 60,
-        scale: .keyRepeatSpeed,
-        leadingLabel: "Slow",
-        trailingLabel: "Fast",
-        accessibilityHint: "Set key repeat speed from slow to fast",
-        fieldID: .input(.keyRepeatInterval),
-        identifier: "keyboard.key-repeat-speed"
-      )
-      keyboardSliderOption(
-        "Repeat delay",
-        option: $profile.settings.input.value.initialKeyRepeatDelay,
-        suggestedValue: systemSnapshot?.profileSettings.input.value.initialKeyRepeatDelay.value,
-        visibleKind: .keyboardRepeatDelay,
-        fallback: 68,
-        scale: .repeatDelay,
-        leadingLabel: "Long",
-        trailingLabel: "Short",
-        accessibilityHint: "Set the delay before a held key begins repeating",
-        fieldID: .input(.initialKeyRepeatDelay),
-        identifier: "keyboard.repeat-delay"
-      )
+        visibleKind: item, fallback: 60, scale: .keyRepeatSpeed,
+        leadingLabel: "Off", trailingLabel: "Fast",
+        accessibilityHint: "Set key repeat speed or turn it off",
+        fieldID: .input(.keyRepeatInterval), identifier: "keyboard.key-repeat-speed")
+    case .keyboardRepeatDelay:
+      VStack(alignment: .leading, spacing: 0) {
+        keyboardSliderOption(
+          "Repeat delay", option: $profile.settings.input.value.initialKeyRepeatDelay,
+          suggestedValue: suggestedRepeatDelay,
+          visibleKind: item, fallback: 68, scale: .repeatDelay,
+          leadingLabel: "Long", trailingLabel: "Short",
+          accessibilityHint: "Set the delay before a held key begins repeating",
+          fieldID: .input(.initialKeyRepeatDelay), identifier: "keyboard.repeat-delay")
+        if profile.settings.input.value.keyRepeatInterval.isIncluded
+          && profile.settings.input.value.keyRepeatInterval.value == KeyRepeatSpeed.off
+        {
+          Text(appLocalized("Repeat delay is skipped while key repeat is off."))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.bottom, 5)
+            .uiAuditLayoutAnchor("keyboard.repeat-delay.off-note")
+        }
+      }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("keyboard-settings")
-    .uiAuditLayoutAnchor("keyboard-settings")
   }
 
   @ViewBuilder
@@ -1782,7 +1844,9 @@ private struct ProfileEditorForm: View {
     fieldID: DraftFieldIdentifier,
     identifier: String
   ) -> some View {
-    let isRuntimeAvailable = isVisible(visibleKind)
+    let isRuntimeAvailable =
+      isVisible(visibleKind)
+      || (visibleKind == .keyboardRepeatDelay && canEditDelayWhileRepeatIsOff)
     if isRuntimeAvailable {
       let effectiveValue = keyboardEffectiveValue(
         option.wrappedValue,
@@ -1790,8 +1854,7 @@ private struct ProfileEditorForm: View {
       )
       optionEditor(
         title,
-        embeddedTitle: title,
-        inclusion: option.isIncluded,
+        item: visibleKind,
         validationFields: [fieldID]
       ) {
         if effectiveValue == nil {
@@ -1836,6 +1899,9 @@ private struct ProfileEditorForm: View {
             HStack {
               Text(appLocalized(leadingLabel))
                 .uiAuditLayoutAnchor("\(identifier).scale.leading")
+              if scale == .keyRepeatSpeed {
+                Text(appLocalized("Slow"))
+              }
               Spacer(minLength: 12)
               Text(appLocalized(trailingLabel))
                 .uiAuditLayoutAnchor("\(identifier).scale.trailing")
@@ -1849,16 +1915,10 @@ private struct ProfileEditorForm: View {
         }
       }
       .uiAuditLayoutAnchor(identifier)
-    } else if option.wrappedValue.value != nil
-      || ProfileEditorUnavailableIncludedSettingPolicy.showsRepairControl(
-        isIncluded: option.wrappedValue.isIncluded,
-        isRuntimeAvailable: isRuntimeAvailable,
-        hasRuntimeEvidence: systemSnapshot != nil
-      )
-    {
+    } else {
       unavailableSavedOption(
         appLocalized(title),
-        inclusion: option.isIncluded,
+        item: visibleKind,
         validationFields: [fieldID],
         warning: appLocalized(
           "This saved keyboard setting cannot be changed on this Mac right now. Review available settings before applying."
@@ -2079,135 +2139,68 @@ private struct ProfileEditorForm: View {
   private func optionEditor<Content: View>(
     _ title: String.LocalizationValue,
     embeddedTitle: String.LocalizationValue? = nil,
-    inclusion: Binding<Bool>? = nil,
+    item: VisibleSettingKind? = nil,
     validationFields: [DraftFieldIdentifier] = [],
     @ViewBuilder content: () -> Content
   ) -> some View {
-    let localizedTitle = appLocalized(title)
-
     VStack(alignment: .leading, spacing: 6) {
-      let rowLayout =
-        dynamicTypeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-        : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-      rowLayout {
-        Group {
-          if let inclusion {
-            Toggle(appLocalized(title), isOn: inclusion)
-              .toggleStyle(.checkbox)
-              .fontWeight(.medium)
-              .accessibilityHint(
-                appLocalized("Only enabled settings change when applying this profile.")
-              )
-              .accessibilityIdentifier(
-                "include.\(validationFields.first?.rawValue ?? localizedTitle)")
-          } else {
-            optionTitle(
-              embeddedTitle.map { appLocalized($0) } ?? localizedTitle,
-              validationFields: validationFields
-            )
+      HStack(alignment: .center, spacing: 12) {
+        let rowLayout =
+          dynamicTypeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+          : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        rowLayout {
+          Group {
+            if let item {
+              Label(appLocalized(title), systemImage: settingSymbol(item))
+                .labelStyle(.titleAndIcon)
+            } else {
+              optionTitle(
+                embeddedTitle.map { appLocalized($0) } ?? appLocalized(title),
+                validationFields: validationFields)
+            }
           }
+          .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 160, alignment: .leading)
+          VStack(alignment: .leading, spacing: 6, content: content)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 140, alignment: .leading)
-
-        VStack(alignment: .leading, spacing: 6) {
-          content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .disabled(inclusion?.wrappedValue == false)
+        if let item { settingActions(item) }
       }
-
       ForEach(validationIssues(for: validationFields)) { issue in
-        inlineValidationMessage(
-          validationMessage(for: issue),
-          fieldID: issue.fieldID
-        )
+        inlineValidationMessage(validationMessage(for: issue), fieldID: issue.fieldID)
       }
     }
-    .padding(embeddedTitle == nil ? ProfileSettingLayoutPolicy.optionContentInset : 0)
-    .background(
-      Color(nsColor: .controlBackgroundColor).opacity(
-        embeddedTitle == nil
-          ? ProfileSettingRowStylePolicy.backgroundOpacity(
-            increasedContrast: colorSchemeContrast == .increased
-          ) : 0
-      ),
-      in: RoundedRectangle(cornerRadius: ProfileSettingRowStylePolicy.cornerRadius)
-    )
-    .overlay {
-      RoundedRectangle(cornerRadius: ProfileSettingRowStylePolicy.cornerRadius)
-        .stroke(
-          Color.secondary.opacity(
-            embeddedTitle == nil
-              ? ProfileSettingRowStylePolicy.borderOpacity(
-                increasedContrast: colorSchemeContrast == .increased
-              ) : 0
-          ),
-          lineWidth: ProfileSettingRowStylePolicy.borderWidth(
-            increasedContrast: colorSchemeContrast == .increased
-          )
-        )
-    }
+    .padding(.vertical, 6)
   }
 
   private func unavailableSavedOption(
     _ title: String,
     embeddedTitle: String.LocalizationValue? = nil,
-    inclusion: Binding<Bool>? = nil,
+    item: VisibleSettingKind? = nil,
     validationFields: [DraftFieldIdentifier] = [],
     warning: String
   ) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      if let inclusion {
-        Toggle(title, isOn: inclusion)
-          .toggleStyle(.checkbox)
-          .fontWeight(.medium)
-          .accessibilityHint(
-            appLocalized("Only enabled settings change when applying this profile."))
-      } else {
-        optionTitle(
-          embeddedTitle.map { appLocalized($0) } ?? title,
-          validationFields: validationFields
-        )
+      HStack(alignment: .firstTextBaseline) {
+        if let item {
+          Label(title, systemImage: settingSymbol(item))
+        } else {
+          optionTitle(
+            embeddedTitle.map { appLocalized($0) } ?? title, validationFields: validationFields)
+        }
+        Spacer()
+        if let item { settingActions(item) }
       }
-
       Label(warning, systemImage: "exclamationmark.triangle.fill")
         .font(.caption)
         .foregroundStyle(.secondary)
-        .padding(.leading, ProfileSettingRowStylePolicy.contentLeadingInset)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
-
       ForEach(validationIssues(for: validationFields)) { issue in
-        inlineValidationMessage(
-          validationMessage(for: issue),
-          fieldID: issue.fieldID
-        )
+        inlineValidationMessage(validationMessage(for: issue), fieldID: issue.fieldID)
       }
     }
-    .padding(embeddedTitle == nil ? ProfileSettingLayoutPolicy.optionContentInset : 0)
-    .background(
-      Color(nsColor: .controlBackgroundColor).opacity(
-        embeddedTitle == nil
-          ? ProfileSettingRowStylePolicy.backgroundOpacity(
-            increasedContrast: colorSchemeContrast == .increased
-          ) : 0
-      ),
-      in: RoundedRectangle(cornerRadius: ProfileSettingRowStylePolicy.cornerRadius)
-    )
-    .overlay {
-      RoundedRectangle(cornerRadius: ProfileSettingRowStylePolicy.cornerRadius)
-        .stroke(
-          Color.orange.opacity(
-            embeddedTitle == nil
-              ? ProfileSettingRowStylePolicy.warningBorderOpacity(
-                increasedContrast: colorSchemeContrast == .increased
-              ) : 0
-          ),
-          lineWidth: ProfileSettingRowStylePolicy.borderWidth(
-            increasedContrast: colorSchemeContrast == .increased
-          )
-        )
-    }
+    .padding(.vertical, 8)
   }
 
   private func optionTitle(
@@ -2242,11 +2235,10 @@ private struct ProfileEditorForm: View {
         scopes: choice.scopes
       )
     }
-    if !choices.isEmpty || option.wrappedValue.value != nil {
+    if option.wrappedValue.isIncluded || !choices.isEmpty || option.wrappedValue.value != nil {
       optionEditor(
         title,
-        embeddedTitle: "Device",
-        inclusion: option.isIncluded,
+        item: scope == .input ? .audioDefaultInput : .audioDefaultOutput,
         validationFields: [fieldID]
       ) {
         Picker(appLocalized("Device"), selection: option.value) {
@@ -2261,6 +2253,7 @@ private struct ProfileEditorForm: View {
               .tag(Optional(savedUID))
           }
         }
+        .pickerStyle(.menu)
         .labelsHidden()
         .frame(maxWidth: .infinity, alignment: .leading)
         .focused($focusedField, equals: fieldID)
@@ -2291,8 +2284,7 @@ private struct ProfileEditorForm: View {
     if capability.isWritable {
       optionEditor(
         title,
-        embeddedTitle: "Volume",
-        inclusion: option.isIncluded,
+        item: role == .input ? .audioInputVolume : .audioOutputVolume,
         validationFields: [fieldID]
       ) {
         if option.wrappedValue.value == nil {
@@ -2303,14 +2295,9 @@ private struct ProfileEditorForm: View {
           HStack(spacing: 10) {
             Slider(
               value: percentageSliderBinding(option.value),
-              in: 0...100,
-              step: 1
+              in: 0...100
             ) {
               Text(appLocalized("Volume percent"))
-            } minimumValueLabel: {
-              Text("0")
-            } maximumValueLabel: {
-              Text("100")
             }
             .labelsHidden()
             .accessibilityLabel(appLocalized(title))
@@ -2320,6 +2307,7 @@ private struct ProfileEditorForm: View {
               format: .number.precision(.fractionLength(0...1))
             )
             .frame(width: 58)
+            .monospacedDigit()
             .multilineTextAlignment(.trailing)
             .focused($focusedField, equals: fieldID)
             .accessibilityLabel(appLocalized(title))
@@ -2335,17 +2323,10 @@ private struct ProfileEditorForm: View {
           .accessibilityInvalid(validation.issue(for: fieldID) != nil)
         }
       }
-    } else if option.wrappedValue.value != nil
-      || ProfileEditorUnavailableIncludedSettingPolicy.showsRepairControl(
-        isIncluded: option.wrappedValue.isIncluded,
-        isRuntimeAvailable: capability.isWritable,
-        hasRuntimeEvidence: systemSnapshot != nil
-      )
-    {
+    } else {
       unavailableSavedOption(
         appLocalized(title),
-        embeddedTitle: "Volume",
-        inclusion: option.isIncluded,
+        item: role == .input ? .audioInputVolume : .audioOutputVolume,
         validationFields: [fieldID],
         warning: appLocalized(
           "Volume cannot be changed for this device right now. Choose another device or review available settings before applying."
@@ -2384,8 +2365,7 @@ private struct ProfileEditorForm: View {
     if capability.isWritable {
       optionEditor(
         "Output mute",
-        embeddedTitle: "Output mute",
-        inclusion: option.isIncluded,
+        item: .audioOutputMute,
         validationFields: [fieldID]
       ) {
         if option.wrappedValue.value == nil {
@@ -2406,7 +2386,7 @@ private struct ProfileEditorForm: View {
               )
             )
             .labelsHidden()
-            .toggleStyle(.switch)
+            .toggleStyle(.checkbox)
             .focused($focusedField, equals: fieldID)
             .accessibilityLabel(appLocalized("Output mute"))
             .accessibilityValue(
@@ -2426,8 +2406,7 @@ private struct ProfileEditorForm: View {
     } else {
       unavailableSavedOption(
         appLocalized("Output mute"),
-        embeddedTitle: "Output mute",
-        inclusion: option.isIncluded,
+        item: .audioOutputMute,
         validationFields: [fieldID],
         warning: appLocalized(
           "Mute cannot be changed for this output device right now. Choose another device or review available settings before applying."
@@ -2507,9 +2486,20 @@ private struct ProfileEditorForm: View {
     .accessibilityHint("Moves keyboard focus to the invalid field")
   }
 
+  private func focusAddedSetting(_ item: VisibleSettingKind) {
+    let field = fieldIdentifier(item)
+    requestedItemScroll = item
+    Task { @MainActor in
+      await Task.yield()
+      focusedField = field
+    }
+  }
+
   private func revealAndFocus(_ fieldID: DraftFieldIdentifier) {
     if let group = ProfileEditorStepPolicy.group(for: fieldID) {
-      requestedGroupScroll = group
+      requestedItemScroll =
+        ProfileSettingList.order.first { fieldIdentifier($0) == fieldID }
+        ?? includedItems.first { ProfileEditorStepPolicy.group(for: fieldIdentifier($0)) == group }
       if group == .network,
         let identity = ProfileEditorNetworkSelectionPolicy.identity(
           for: fieldID, in: profile.settings.network.value.serviceIPv4
@@ -2834,6 +2824,9 @@ private struct ProfileEditorForm: View {
     scale: ProfileEditorKeyboardOptionPolicy.Scale
   ) -> String {
     guard let value else { return appLocalized("Value unavailable") }
+    if scale == .keyRepeatSpeed, value == KeyRepeatSpeed.off {
+      return appLocalized("Off")
+    }
     let sliderValue = ProfileEditorKeyboardOptionPolicy.sliderValue(
       fromStoredValue: value,
       scale: scale
@@ -2842,8 +2835,8 @@ private struct ProfileEditorForm: View {
     case .keyRepeatSpeed:
       return String.localizedStringWithFormat(
         appLocalized("Slow to fast, level %lld of %lld"),
-        Int64(sliderValue),
-        Int64(ProfileEditorKeyboardOptionPolicy.keyRepeatSteps.count)
+        max(1, Int64(sliderValue) - 1),
+        Int64(ProfileEditorKeyboardOptionPolicy.keyRepeatSteps.count - 1)
       )
     case .repeatDelay:
       return String.localizedStringWithFormat(

@@ -47,9 +47,7 @@ struct TrayGeometryContext: Equatable, Sendable {
   }
 }
 
-/// Owns every value that can affect the outer tray viewport. SwiftUI content
-/// may scroll within this viewport. A one-shot pre-open content measurement
-/// can replace the fallback size; attached content never resizes an open tray.
+/// Keeps the popover width fixed and caps both the opening size and later fits.
 struct TrayGeometry: Equatable, Sendable {
   static let width: CGFloat = 368
   static let compactHeight: CGFloat = 260
@@ -95,23 +93,32 @@ struct TrayGeometry: Equatable, Sendable {
 
     if (1...3).contains(context.profileCount),
       let fittedHeight = context.fittedContentHeight,
-      fittedHeight.isFinite, fittedHeight > 0
+      let fitted = fittedViewport(for: fittedHeight, on: screen)
     {
-      idealHeight = max(Self.headerHeight + Self.outerPadding * 2, ceil(fittedHeight))
+      return fitted
     }
 
-    // Banners, inline confirmation, and large text intentionally do not
-    // expand the outer surface. They consume the internal scroll viewport.
+    return boundedViewport(height: idealHeight, on: screen)
+  }
+
+  func fittedViewport(for height: CGFloat, on screen: TrayScreenMetrics) -> CGSize? {
+    guard height.isFinite, height > 0 else { return nil }
+    return boundedViewport(
+      height: max(Self.headerHeight + Self.outerPadding * 2, ceil(height)), on: screen
+    )
+  }
+
+  private func boundedViewport(height: CGFloat, on screen: TrayScreenMetrics) -> CGSize {
     let availableHeight = max(1, screen.visibleFrame.height - (Self.screenMargin * 2))
     return CGSize(
       width: Self.width,
-      height: min(idealHeight, Self.maximumHeight, availableHeight)
+      height: min(height, Self.maximumHeight, availableHeight)
     )
   }
 }
 
-/// Captures a viewport once for an open generation. State and display changes
-/// are observed only when the next generation is opened.
+/// Holds the viewport for one open generation, using the profile-count policy
+/// until SwiftUI has laid out the attached content.
 struct TrayOpenSessionGeometry: Equatable, Sendable {
   let policy: TrayGeometry
   private(set) var viewport: CGSize?
@@ -129,11 +136,13 @@ struct TrayOpenSessionGeometry: Equatable, Sendable {
     return next
   }
 
-  func viewportAfterStateChange(
-    context: TrayGeometryContext,
-    screen: TrayScreenMetrics
-  ) -> CGSize {
-    viewport ?? policy.viewport(for: context, on: screen)
+  mutating func fit(contentHeight: CGFloat, on screen: TrayScreenMetrics) -> CGSize? {
+    guard let viewport,
+      let next = policy.fittedViewport(for: contentHeight, on: screen),
+      next != viewport
+    else { return nil }
+    self.viewport = next
+    return next
   }
 
   mutating func close() {

@@ -476,7 +476,8 @@ public struct ProfilePresentationBuilder: Equatable, Sendable {
           kind: .keyRepeatInterval,
           label: "Key repeat speed",
           value: optionalValue(settings.keyRepeatInterval.value) {
-            .init(primaryText: FriendlyValueFormatter.decimal($0))
+            .init(
+              primaryText: $0 == KeyRepeatSpeed.off ? "Off" : FriendlyValueFormatter.decimal($0))
           }
         ))
     }

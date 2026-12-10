@@ -331,6 +331,10 @@ public struct OperationPreview: Codable, Hashable, Sendable {
   }
 }
 
+public enum OperationUndoGroup: String, Codable, Hashable, Sendable {
+  case keyboardRepeatActivation
+}
+
 public struct PlannedOperation: Codable, Hashable, Sendable, Identifiable {
   public var id: UUID
   public var group: SettingGroup
@@ -338,6 +342,7 @@ public struct PlannedOperation: Codable, Hashable, Sendable, Identifiable {
   public var summary: String
   public var risk: OperationRisk
   public var isFatalOnFailure: Bool
+  public var undoGroup: OperationUndoGroup?
   public var preview: OperationPreview?
   public var payload: Data
   public var rollbackPayload: Data?
@@ -349,6 +354,7 @@ public struct PlannedOperation: Codable, Hashable, Sendable, Identifiable {
     summary: String,
     risk: OperationRisk = .low,
     isFatalOnFailure: Bool = false,
+    undoGroup: OperationUndoGroup? = nil,
     preview: OperationPreview? = nil,
     payload: Data = Data(),
     rollbackPayload: Data? = nil
@@ -359,6 +365,7 @@ public struct PlannedOperation: Codable, Hashable, Sendable, Identifiable {
     self.summary = summary
     self.risk = risk
     self.isFatalOnFailure = isFatalOnFailure
+    self.undoGroup = undoGroup
     self.preview = preview
     self.payload = payload
     self.rollbackPayload = rollbackPayload
@@ -410,11 +417,19 @@ public struct OperationResult: Codable, Hashable, Sendable {
   public var operationID: UUID
   public var status: ApplicationItemStatus
   public var message: String
+  public var undoEvidence: Data? = nil
 
-  public init(operationID: UUID, status: ApplicationItemStatus, message: String) {
+  private enum CodingKeys: String, CodingKey {
+    case operationID, status, message
+  }
+
+  public init(
+    operationID: UUID, status: ApplicationItemStatus, message: String, undoEvidence: Data? = nil
+  ) {
     self.operationID = operationID
     self.status = status
     self.message = message
+    self.undoEvidence = undoEvidence
   }
 
   public var succeeded: Bool {

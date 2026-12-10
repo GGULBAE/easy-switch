@@ -1,5 +1,9 @@
 # Architecture
 
+## v0.1.0 profile editing — 2026-12-03
+
+The direct profile editor uses `ProfileSettingList` to add and exclude supported settings. Schema 2 resolves validated references from older linked profiles before planning. New profiles and app-created duplicates store independent values. Saving an edited linked profile detaches only that profile. App Settings and About open as sheets over the profile window so its draft stays mounted.
+
 ## Goals
 
 The architecture isolates risky macOS mutations from profile semantics and UI. Most behavior must be provable with mocks on CI, which never changes host settings.

@@ -90,27 +90,22 @@ struct TrayGeometryTests {
       ).height == TrayGeometry.maximumHeight)
   }
 
-  @Test("all state changes preserve the current open-session viewport")
-  func openSessionIsImmutable() {
+  @Test("new measurements grow and shrink an open viewport and skip no-op fits")
+  func openSessionFollowsMeasurements() {
     var session = TrayOpenSessionGeometry(policy: policy)
     let opened = session.open(
       context: TrayGeometryContext(profileCount: 3),
       screen: primaryScreen
     )
-    let mutations = [
-      TrayGeometryContext(profileCount: 3, deletionConfirmationVisible: true),
-      TrayGeometryContext(profileCount: 2),
-      TrayGeometryContext(profileCount: 2, capturePhase: .pending),
-      TrayGeometryContext(profileCount: 2, capturePhase: .result),
-      TrayGeometryContext(profileCount: 2, capturePhase: .error),
-      TrayGeometryContext(profileCount: 10, usesLargeText: true),
-    ]
 
-    for mutation in mutations {
-      let current = session.viewportAfterStateChange(context: mutation, screen: primaryScreen)
-      #expect(abs(current.width - opened.width) <= 1)
-      #expect(abs(current.height - opened.height) <= 1)
-    }
+    let grown = session.fit(contentHeight: opened.height + 30.5, on: primaryScreen)
+    #expect(grown == CGSize(width: opened.width, height: opened.height + 31))
+    #expect(session.fit(contentHeight: opened.height + 30.75, on: primaryScreen) == nil)
+    #expect(session.fit(contentHeight: .nan, on: primaryScreen) == nil)
+    #expect(session.viewport == grown)
+    #expect(session.fit(contentHeight: 275, on: primaryScreen)?.height == 275)
+    session.close()
+    #expect(session.fit(contentHeight: 450, on: primaryScreen) == nil)
   }
 
   @Test("small and secondary displays clamp in points without scale-factor drift")
@@ -133,8 +128,8 @@ struct TrayGeometryTests {
     #expect(oneX.width == TrayGeometry.width)
   }
 
-  @Test("display changes affect only the next session")
-  func displayChangeAppliesAfterReopen() {
+  @Test("an updated fit respects the current screen cap within the same session")
+  func measurementsRespectCurrentScreen() {
     var session = TrayOpenSessionGeometry(policy: policy)
     let context = TrayGeometryContext(profileCount: 10)
     let first = session.open(context: context, screen: primaryScreen)
@@ -143,7 +138,10 @@ struct TrayGeometryTests {
       backingScaleFactor: 1
     )
 
-    #expect(session.viewportAfterStateChange(context: context, screen: smaller) == first)
+    let fitted = session.fit(contentHeight: 650, on: smaller)
+    #expect(fitted?.height == smaller.visibleFrame.height - (TrayGeometry.screenMargin * 2))
+    #expect(session.fit(contentHeight: 700, on: smaller) == nil)
+    #expect(session.viewport == fitted)
     session.close()
     let reopened = session.open(context: context, screen: smaller)
     #expect(reopened.height < first.height)

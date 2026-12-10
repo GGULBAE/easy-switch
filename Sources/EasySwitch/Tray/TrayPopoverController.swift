@@ -41,6 +41,7 @@ enum TrayPopoverPresentationStage: String, Equatable, Sendable {
   case firstLayoutCompleted
   case didBecomeKey
   case finalViewportSynchronized
+  case contentHeightChanged
 }
 
 struct TrayGeometryTraceRecord: Equatable, Sendable {
@@ -65,7 +66,7 @@ protocol TrayGeometryTraceRecording: AnyObject {
 @MainActor
 final class DebugTrayGeometryTraceRecorder: TrayGeometryTraceRecording {
   private let logger = Logger(
-    subsystem: "EasySwitch",
+    subsystem: "DeskSetupSwitcher",
     category: "TrayGeometry"
   )
 
@@ -533,8 +534,7 @@ final class TrayPopoverContentController: NSViewController {
   }
 }
 
-/// Owns the single status item, popover, hosting controller, anchor, monitor,
-/// and immutable geometry for each open generation.
+/// Owns the status item, popover and the viewport for each open generation.
 @MainActor
 final class TrayPopoverController: NSObject, TraySurfaceRouting {
   private let statusItem: any TrayStatusItemSurface
@@ -570,7 +570,7 @@ final class TrayPopoverController: NSObject, TraySurfaceRouting {
     statusItem = factory.makeStatusItem()
     popover = factory.makePopover()
     dismissalMonitor = factory.makeDismissalMonitor()
-    hostingController = NSHostingController(rootView: AnyView(rootView))
+    hostingController = NSHostingController(rootView: AnyView(EmptyView()))
     hostingController.sizingOptions = []
     popoverContentController = TrayPopoverContentController(
       hostedController: hostingController
@@ -579,6 +579,12 @@ final class TrayPopoverController: NSObject, TraySurfaceRouting {
     sessionGeometry = TrayOpenSessionGeometry(policy: geometry)
     super.init()
 
+    hostingController.rootView = AnyView(
+      rootView.onPreferenceChange(TrayContentHeightPreference.self) { [weak self] measurement in
+        // Wait for SwiftUI's layout pass to finish before resizing its AppKit parent.
+        DispatchQueue.main.async { self?.updateContentHeight(measurement) }
+      }
+    )
     popover.behavior = .applicationDefined
     popover.contentViewController = popoverContentController
     popover.setDidCloseHandler { [weak self] in
@@ -757,6 +763,28 @@ final class TrayPopoverController: NSObject, TraySurfaceRouting {
     // wrapper geometry; this controller owns only the hosted child geometry.
     popoverContentController.synchronizeHostedViewToContainerBounds()
     layoutPopoverContent()
+  }
+
+  func updateContentHeight(_ measurement: TrayContentHeight) {
+    guard let generation = measurement.generation,
+      activeSessionGeneration == generation,
+      popover.isShown,
+      let anchorView = statusItem.anchorView,
+      let height = measurement.fittedHeight
+    else { return }
+
+    let safeArea = hostingController.view.safeAreaInsets
+    let screen = factory.screenMetrics(for: anchorView)
+    guard
+      let viewport = sessionGeometry.fit(
+        contentHeight: height + safeArea.top + safeArea.bottom, on: screen
+      )
+    else { return }
+
+    currentScreenScale = screen.backingScaleFactor
+    synchronizeViewport(viewport)
+    sessionState.trayDidResize(sessionGeneration: generation, viewport: viewport)
+    trace(stage: .contentHeightChanged, generation: generation, viewport: viewport)
   }
 
   private func layoutPopoverContent() {

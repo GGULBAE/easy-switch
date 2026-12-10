@@ -81,6 +81,10 @@ import Testing
       let dynamicTypeSizeOverride: DynamicTypeSize?
       let expandsProfileDetails: Bool
       let allSettingsOff: Bool
+      let repeatOff: Bool
+      let onlyThreeSettings: Bool
+      let composition: Bool
+      let auxiliaryScreen: SettingsTab?
 
       var dynamicTypeSize: DynamicTypeSize {
         dynamicTypeSizeOverride ?? (displayMode == .largeText ? .accessibility3 : .large)
@@ -93,11 +97,12 @@ import Testing
       }
 
       var selectedTab: SettingsTab {
+        if let auxiliaryScreen { return auxiliaryScreen }
         switch variant {
         case .permissions, .diagnostics:
-          .system
+          return .system
         default:
-          .profiles
+          return .profiles
         }
       }
 
@@ -113,18 +118,36 @@ import Testing
         state: State = .standard,
         dynamicTypeSizeOverride: DynamicTypeSize? = nil,
         expandsProfileDetails: Bool = false,
-        allSettingsOff: Bool = false
+        allSettingsOff: Bool = false,
+        repeatOff: Bool = false,
+        onlyThreeSettings: Bool = false,
+        composition: Bool = false,
+        auxiliaryScreen: SettingsTab? = nil
       ) {
         self.name = name
         self.variant = variant
         self.languageCode = languageCode
         self.colorScheme = colorScheme
         self.displayMode = displayMode
-        self.size = size
+        let tab =
+          auxiliaryScreen
+          ?? ([UIAuditVariant.permissions, .diagnostics].contains(variant)
+            ? SettingsTab.system : .profiles)
+        self.size =
+          tab == .profiles
+          ? size
+          : SettingsAuxiliaryLayoutPolicy.contentSize(
+            for: tab,
+            usesAccessibilityText: displayMode == .largeText
+              || dynamicTypeSizeOverride?.isAccessibilitySize == true)
         self.state = state
         self.dynamicTypeSizeOverride = dynamicTypeSizeOverride
         self.expandsProfileDetails = expandsProfileDetails
         self.allSettingsOff = allSettingsOff
+        self.repeatOff = repeatOff
+        self.onlyThreeSettings = onlyThreeSettings
+        self.composition = composition
+        self.auxiliaryScreen = auxiliaryScreen
       }
     }
 
@@ -132,6 +155,7 @@ import Testing
       let png: Data
       let accessibility: String
       let layoutFrames: [String: CGRect]
+      let includedSettings: [VisibleSettingKind]
       let sidebarActionGeometry: SidebarActionGeometry?
       let footerDarkPixelCount: Int
       let storageErrorAccentPixelCount: Int
@@ -300,7 +324,7 @@ import Testing
             )
           )
         } else {
-          #expect(rendered.accessibility.contains("capture-affordance=compact-header"))
+          #expect(rendered.accessibility.contains("capture-affordance=compact-footer"))
           #expect(rendered.accessibility.contains("capture-visible-action-count=1"))
           #expect(rendered.accessibility.contains("capture-default-key=none"))
           #expect(rendered.accessibility.contains("declared-primary-action=none"))
@@ -311,41 +335,9 @@ import Testing
         let representation = try #require(NSBitmapImageRep(data: rendered.png))
         if fixture.name.contains("three-compact") {
           #expect(rendered.accessibility.contains("current-profile-card-count=1"))
-          let cardBounds = try #require(
-            logicalVerticalBounds(
-              in: representation,
-              viewport: rendered.viewport,
-              logicalRegion: CGRect(x: 24, y: 80, width: 2, height: rendered.viewport.height - 80)
-            ) { color in
-              let brightness = perceivedBrightness(color)
-              return brightness > 0.8 && brightness < 0.98
-            })
-          let closingInset = rendered.viewport.height - cardBounds.upperBound
-          #expect(closingInset >= 12, "Last card needs breathing room")
-          #expect(closingInset <= 28, "Measured compact cards must not leave a large empty tail")
           #expect(rendered.viewport.height <= TrayGeometry.maximumHeight)
-
-          let scaleX = CGFloat(representation.pixelsWide) / rendered.viewport.width
-          let scaleY = CGFloat(representation.pixelsHigh) / rendered.viewport.height
-          var cardRuns: [ClosedRange<Int>] = []
-          var cardStart: Int?
-          for y in 80..<Int(rendered.viewport.height) {
-            let color = representation.colorAt(
-              x: Int(24 * scaleX), y: Int(CGFloat(y) * scaleY)
-            )?.usingColorSpace(.deviceRGB)
-            let isCard =
-              color.map {
-                let brightness = perceivedBrightness($0)
-                return brightness > 0.8 && brightness < 0.98
-              } ?? false
-            if isCard, cardStart == nil {
-              cardStart = y
-            } else if !isCard, let start = cardStart {
-              cardRuns.append(start...(y - 1))
-              cardStart = nil
-            }
-          }
-          #expect(cardRuns.count == 3)
+          let capture = try #require(rendered.layoutFrames["tray.capture.button"])
+          #expect(capture.maxY < rendered.viewport.height - 12)
           let compactProfiles = UIAuditFixtures.fixture(.overview).profiles
           let currentCard = try #require(
             rendered.layoutFrames["tray.\(compactProfiles[0].id).card"]
@@ -374,68 +366,46 @@ import Testing
           for profile in compactProfiles {
             let prefix = "tray.\(profile.id)."
             let card = try #require(rendered.layoutFrames[prefix + "card"])
-            let actionFrames = try ["apply", "edit", "delete"].map {
-              try #require(rendered.layoutFrames[prefix + $0])
+            let edit = try #require(rendered.layoutFrames[prefix + "edit"])
+            let delete = try #require(rendered.layoutFrames[prefix + "delete"])
+            let title = try #require(rendered.layoutFrames[prefix + "title"])
+            let summary = try #require(rendered.layoutFrames[prefix + "summary"])
+            for frame in [edit, delete, title, summary] {
+              #expect(containsRenderedFrame(frame, in: card))
             }
-            #expect(actionFrames.allSatisfy { containsRenderedFrame($0, in: card) })
-            #expect(actionFrames[0].maxX + 6 <= actionFrames[1].minX)
-            #expect(actionFrames[1].maxX + 6 <= actionFrames[2].minX)
-            #expect(actionFrames.allSatisfy { abs($0.midY - actionFrames[0].midY) <= 1 })
-            // Sample actual labels, excluding native borders/backgrounds.
-            // Disabled text need not fall below a fixed absolute gray value.
-            let inkBounds = try zip(["apply", "edit", "delete"], actionFrames).map {
-              action, button in
-              let label = try #require(rendered.layoutFrames[prefix + action + ".label"])
-              #expect(containsRenderedFrame(label, in: button))
-              let ink = renderedInkEvidence(
-                in: representation, viewport: rendered.viewport, region: label
-              )
-              return try #require(
-                ink.verticalBounds,
-                "Missing \(action) label in \(fixture.name); contrast=\(ink.brightnessRange), bounds=\(label)"
-              )
+            #expect(title.maxX <= edit.minX)
+            #expect(edit.maxX <= delete.minX)
+            #expect(summary.minY >= max(title.maxY, delete.maxY))
+            #expect(summary.width > card.width * 0.8, "Direct actions must not squeeze the summary")
+            if profile.id != compactProfiles[0].id {
+              let review = try #require(rendered.layoutFrames[prefix + "apply"])
+              #expect(containsRenderedFrame(review, in: card))
+              #expect(review.minY >= summary.maxY)
+            } else {
+              #expect(rendered.layoutFrames[prefix + "apply"] == nil)
             }
-            let centers = inkBounds.map { ($0.lowerBound + $0.upperBound) / 2 }
-            #expect(
-              (centers.max() ?? 0) - (centers.min() ?? 0) <= 6,
-              "Apply, Edit, and trash must share one action row")
-            let caption = try #require(rendered.layoutFrames[prefix + "caption"])
-            #expect(caption.height >= 10)
-            #expect(containsRenderedFrame(caption, in: card))
-            #expect(caption.maxY < actionFrames.map(\.minY).min() ?? 0)
-            #expect(
-              pixelCount(
-                in: representation, viewport: rendered.viewport,
-                logicalRegion: caption.insetBy(dx: 1, dy: 1)
-              ) { perceivedBrightness($0) < 0.8 } == 0,
-              "Passive status copy must leave a blank caption line")
+            #expect(rendered.layoutFrames[prefix + "menu"] == nil)
+
           }
         }
         if fixture.largeText, fixture.variant != .trayEmpty {
-          let headerActionRegions = [
-            CGRect(x: 198, y: 20, width: 52, height: 130),
-            CGRect(x: 250, y: 20, width: 52, height: 130),
-            CGRect(x: 302, y: 20, width: 54, height: 130),
-          ]
-          for region in headerActionRegions {
-            let headerActionInkCount = pixelCount(
-              in: representation,
-              viewport: rendered.viewport,
-              logicalRegion: region
-            ) { perceivedBrightness($0) < 0.45 }
+          for key in ["tray.header.settings", "tray.header.quit"] {
+            let button = try #require(rendered.layoutFrames[key])
+            #expect(button.minX >= 0 && button.maxX <= rendered.viewport.width)
             #expect(
-              headerActionInkCount >= 20,
-              "Expected each large-text header action glyph in \(fixture.name)"
-            )
+              pixelCount(in: representation, viewport: rendered.viewport, logicalRegion: button) {
+                perceivedBrightness($0) < 0.45
+              } >= 20)
           }
         }
+
         if fixture.usesPartialProfileOnly {
-          #expect(rendered.accessibility.contains("profile-action-layout=inline"))
+          #expect(rendered.accessibility.contains("profile-action-layout=direct-icons-and-review"))
           #expect(rendered.accessibility.contains("declared-partial-profile-actions="))
           #expect(
             rendered.accessibility.contains(
               appLocalizedRuntime(
-                TrayProfileCardPolicy.applyLabelKey,
+                "Review Available Settings",
                 languageCode: fixture.languageCode
               )
             )
@@ -590,7 +560,8 @@ import Testing
           languageCode: "ko",
           colorScheme: .light,
           displayMode: .standard,
-          size: CGSize(width: 900, height: 900)
+          size: CGSize(width: 900, height: 900),
+          repeatOff: true
         ),
         SettingsFixture(
           name: "20-display-en-minimum",
@@ -673,6 +644,21 @@ import Testing
           displayMode: .largeText,
           size: CGSize(width: 900, height: 700)
         ),
+        SettingsFixture(
+          name: "30-setting-list-ko", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .standard,
+          size: CGSize(width: 900, height: 700), onlyThreeSettings: true
+        ),
+        SettingsFixture(
+          name: "31-setting-list-en-dark", variant: .editorAudio,
+          languageCode: "en", colorScheme: .dark, displayMode: .standard,
+          size: CGSize(width: 900, height: 700), onlyThreeSettings: true
+        ),
+        SettingsFixture(
+          name: "32-setting-list-ko-reference", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .standard,
+          size: CGSize(width: 744, height: 528), onlyThreeSettings: true
+        ),
       ]
       let selectedFixture = ProcessInfo.processInfo.environment[
         "DESK_SETUP_REFINEMENT_EVIDENCE_FIXTURE"
@@ -703,7 +689,7 @@ import Testing
       var renderedEvidenceByFixtureName: [String: SettingsRenderEvidence] = [:]
       for fixture in fixtures {
         setenv("DESK_SETUP_UI_AUDIT_LANGUAGE", fixture.languageCode, 1)
-        let rendered = try renderSettings(fixture)
+        let rendered = try autoreleasepool { try renderSettings(fixture) }
         unsetenv("DESK_SETUP_UI_AUDIT_LANGUAGE")
 
         if let outputDirectory {
@@ -715,82 +701,120 @@ import Testing
         }
         #expect(rendered.png.count > 10_000)
         #expect(rendered.accessibility.contains("synthetic-settings-host=true"))
+        try assertSettingsHeader(rendered, fixture: fixture)
         if fixture.isProfileSurface {
-          let sectionFrames = try [
-            "audio-output",
-            "audio-input",
-            "keyboard-section.enabled",
-          ].map { identifier in
-            try #require(rendered.layoutFrames[identifier])
+          let identity = try #require(rendered.layoutFrames["profile.identity"])
+          let name = try #require(rendered.layoutFrames["profile.identity.name"])
+          let icon = try #require(rendered.layoutFrames["profile.identity.icon"])
+          let instructions = try #require(rendered.layoutFrames["profile.inclusion-instructions"])
+          let add = try #require(rendered.layoutFrames["profile.add-setting"])
+          #expect(containsRenderedFrame(name, in: identity))
+          #expect(containsRenderedFrame(icon, in: identity))
+          #expect(identity.maxY < instructions.minY)
+          #expect(instructions.maxY < add.minY)
+          for removed in [
+            "audio-output.enabled", "audio-input.enabled", "keyboard-section.enabled",
+            "profile-section-display.heading", "profile-section-audio.heading",
+          ] {
+            #expect(rendered.layoutFrames[removed] == nil)
           }
-          for (upper, lower) in zip(sectionFrames, sectionFrames.dropFirst()) {
-            #expect(upper.maxY < lower.minY, "Profile sections must form one vertical stack")
+          let rows = try rendered.includedSettings.map { item in
+            let row = try #require(rendered.layoutFrames["profile.setting." + item.rawValue])
+            let actions = try #require(
+              rendered.layoutFrames["profile.setting." + item.rawValue + ".actions"])
+            #expect(
+              containsRenderedFrame(actions, in: row),
+              "Every included setting must remain removable")
+            #expect(instructions.maxY < row.minY)
+            #expect(row.maxY < add.minY)
+            return row
           }
-          #expect(rendered.layoutFrames["profile-section-display.heading"] == nil)
-          #expect(rendered.layoutFrames["profile-section-audio.heading"] == nil)
+          for item in ProfileSettingList.order where !rendered.includedSettings.contains(item) {
+            #expect(
+              rendered.layoutFrames["profile.setting." + item.rawValue] == nil,
+              "Excluded settings must not add more controls to the editor")
+          }
+          for (upper, lower) in zip(rows, rows.dropFirst()) {
+            #expect(
+              upper.maxY < lower.minY, "Included settings must form a single nonoverlapping list")
+            #expect(abs(upper.width - lower.width) <= 1)
+          }
+          if ["14-audio-ko-light", "15-audio-en-dark"].contains(fixture.name) {
+            let viewport = try #require(rendered.layoutFrames["profile.form.viewport"])
+            #expect(rendered.includedSettings.count == 7)
+            #expect(abs(name.maxY - icon.maxY) <= 2)
+            for row in rows {
+              #expect(
+                containsRenderedFrame(row, in: viewport),
+                "All seven settings must fit the standard editor")
+            }
+          }
+          if fixture.onlyThreeSettings {
+            #expect(
+              rendered.includedSettings == [
+                .audioDefaultOutput, .audioOutputVolume, .keyboardKeyRepeatSpeed,
+              ])
+            let viewport = try #require(rendered.layoutFrames["profile.form.viewport"])
+            #expect(containsRenderedFrame(add, in: viewport))
+            #expect(rows.allSatisfy { containsRenderedFrame($0, in: viewport) })
+          }
           for removedHeading in [
             "Display settings", "Sound settings", "When applying", "Apply with profile",
           ] {
             #expect(
               !rendered.accessibility.contains(
-                appLocalizedRuntime(removedHeading, languageCode: fixture.languageCode)
-              ))
+                appLocalizedRuntime(removedHeading, languageCode: fixture.languageCode)))
           }
         }
         if fixture.allSettingsOff {
-          let output = try #require(rendered.layoutFrames["audio-output"])
-          let input = try #require(rendered.layoutFrames["audio-input"])
-          let keyboard = try #require(rendered.layoutFrames["keyboard-settings"])
+          let empty = try #require(rendered.layoutFrames["profile.settings.empty"])
+          let add = try #require(rendered.layoutFrames["profile.add-setting"])
           let viewport = try #require(rendered.layoutFrames["profile.form.viewport"])
-          for section in [output, input, keyboard] {
-            #expect(containsRenderedFrame(section, in: viewport))
-            #expect(abs(section.width - output.width) <= 1)
-          }
+          #expect(rendered.includedSettings.isEmpty)
+          #expect(containsRenderedFrame(empty, in: viewport))
+          #expect(containsRenderedFrame(add, in: viewport))
           #expect(rendered.layoutFrames["audio-output.mute.switch"] == nil)
           #expect(rendered.layoutFrames["keyboard.key-repeat-speed.slider"] == nil)
         }
         if fixture.name == "19b-audio-grouped-sections-ko-light" {
+          let output = try #require(rendered.layoutFrames["profile.settings.section.output"])
+          let input = try #require(rendered.layoutFrames["profile.settings.section.input"])
+          #expect(output.maxY < input.minY)
+          let delay = try #require(rendered.layoutFrames["profile.setting.keyboardRepeatDelay"])
+          let offNote = try #require(rendered.layoutFrames["keyboard.repeat-delay.off-note"])
+          #expect(containsRenderedFrame(offNote, in: delay))
+          for (items, section) in [
+            (
+              [VisibleSettingKind.audioDefaultOutput, .audioOutputVolume, .audioOutputMute], output
+            ),
+            ([VisibleSettingKind.audioDefaultInput, .audioInputVolume], input),
+          ] {
+            for item in items {
+              let frame = try #require(rendered.layoutFrames["profile.setting." + item.rawValue])
+              #expect(containsRenderedFrame(frame, in: section))
+            }
+          }
           let representation = try #require(NSBitmapImageRep(data: rendered.png))
-          let output = try #require(rendered.layoutFrames["audio-output"])
-          let input = try #require(rendered.layoutFrames["audio-input"])
           let muteRow = try #require(rendered.layoutFrames["audio-output.mute"])
           let muteSwitch = try #require(rendered.layoutFrames["audio-output.mute.switch"])
-          let formViewport = try #require(rendered.layoutFrames["profile.form.viewport"])
-          #expect(output.maxY < input.minY, "Output and Input must remain separate surfaces")
-          #expect(muteSwitch.minX > muteRow.midX, "Mute switch must remain trailing aligned")
+          let viewport = try #require(rendered.layoutFrames["profile.form.viewport"])
+          #expect(muteSwitch.minX > muteRow.midX)
           #expect(containsRenderedFrame(muteSwitch, in: muteRow))
-          for (identifier, section, fields) in [
-            ("audio-output", output, ["device", "volume", "mute"]),
-            ("audio-input", input, ["device", "volume"]),
-          ] {
-            // Native control heights differ across macOS versions. Enforce
-            // consistent widths and content containment instead of a fixed
-            // minimum that rejects the intentionally compact input section.
-            #expect(abs(section.width - output.width) <= 1)
-            #expect(containsRenderedFrame(section, in: CGRect(origin: .zero, size: fixture.size)))
+          for item in rendered.includedSettings {
+            let row = try #require(rendered.layoutFrames["profile.setting." + item.rawValue])
+            #expect(containsRenderedFrame(row, in: viewport))
             #expect(
-              containsRenderedFrame(section, in: formViewport), "Both sections must be visible")
-            let rows = try fields.map { field in
-              try #require(rendered.layoutFrames[identifier + "." + field])
-            }
-            #expect(rows.allSatisfy { containsRenderedFrame($0, in: section) })
-            #expect(
-              rows.last.map { $0.maxY + 8 <= section.maxY } == true,
-              "The last control must retain bottom padding")
-            for (upper, lower) in zip(rows, rows.dropFirst()) {
-              #expect(upper.maxY < lower.minY, "Fields must not overlap or become separate cards")
-            }
-            for row in rows {
-              #expect(
-                pixelCount(in: representation, viewport: fixture.size, logicalRegion: row) {
-                  perceivedBrightness($0) < 0.8
-                } > 20, "Each measured field must actually render visible content")
-            }
+              pixelCount(in: representation, viewport: fixture.size, logicalRegion: row) {
+                perceivedBrightness($0) < 0.8
+              } > 20, "Each included setting must render visible content")
           }
         }
         if fixture.variant == .editorKeyboard {
           let representation = try #require(NSBitmapImageRep(data: rendered.png))
-          let keyboard = try #require(rendered.layoutFrames["keyboard-settings"])
+          let speedRow = try #require(
+            rendered.layoutFrames["profile.setting.keyboardKeyRepeatSpeed"])
+          let delayRow = try #require(rendered.layoutFrames["profile.setting.keyboardRepeatDelay"])
+          let keyboard = speedRow.union(delayRow)
           let formViewport = try #require(rendered.layoutFrames["profile.form.viewport"])
           let identifiers = [
             "keyboard.key-repeat-speed",
@@ -837,33 +861,42 @@ import Testing
           if fixture.state != .storageError {
             let create = try #require(rendered.layoutFrames["sidebar.new.button"])
             let label = try #require(rendered.layoutFrames["sidebar.new.label"])
-            let more = try #require(rendered.layoutFrames["sidebar.more.button"])
             let actions = try #require(rendered.layoutFrames["sidebar.actions"])
-            #expect(containsRenderedFrame(label, in: create), "The complete label must fit")
-            #expect(containsRenderedFrame(create, in: actions))
-            #expect(containsRenderedFrame(more, in: actions))
-            // CGRect.maxX is exclusive; exactly 20 points is a valid gap.
-            #expect(create.maxX + 20 <= more.minX)
-            #expect(abs(create.midY - more.midY) <= 1)
+            let buttons = try ProfileManagementActionPolicy.secondaryActionGroups.flatMap { $0 }.map
+            { action in
+              try #require(rendered.layoutFrames["sidebar.action.\(action)"])
+            }
+            #expect(containsRenderedFrame(label, in: create))
+            let allButtons = [create] + buttons
+            for button in allButtons { #expect(containsRenderedFrame(button, in: actions)) }
+            for (left, right) in zip(allButtons, allButtons.dropFirst()) {
+              #expect(left.maxX <= right.minX)
+              #expect(abs(left.midY - right.midY) <= 1)
+            }
+            for (index, pair) in [(1, (2, 3)), (2, (4, 5))] {
+              let separator = try #require(rendered.layoutFrames["sidebar.separator.\(index)"])
+              #expect(allButtons[pair.0].maxX < separator.minX)
+              #expect(separator.maxX < allButtons[pair.1].minX)
+            }
             let bitmap = try #require(NSBitmapImageRep(data: rendered.png))
-            for region in [label, more] {
+            for region in [label, buttons[0]] {
               let ink = renderedInkEvidence(in: bitmap, viewport: fixture.size, region: region)
-              #expect(ink.verticalBounds != nil, "Both sidebar actions must render visible content")
+              #expect(ink.verticalBounds != nil, "Visible actions must render their icon")
               #expect(ink.brightnessRange > 0.1)
             }
           }
           #expect(rendered.accessibility.contains("dynamic-type=\(fixture.dynamicTypeName)"))
           #expect(
             rendered.accessibility.contains(
-              "per-setting-inclusion-controls=checkboxes-and-section-switches"))
+              "per-setting-inclusion-controls=add-menu-and-row-removal"))
           #expect(rendered.accessibility.contains("sidebar-primary-action="))
-          #expect(rendered.accessibility.contains("sidebar-secondary-menu="))
+          #expect(rendered.accessibility.contains("sidebar-secondary-actions="))
         }
         if fixture.dynamicTypeSizeOverride == .accessibility5 {
           #expect(rendered.accessibility.contains("dynamic-type=accessibility5"))
           #expect(
             rendered.accessibility.contains(
-              "per-setting-inclusion-controls=checkboxes-and-section-switches"))
+              "per-setting-inclusion-controls=add-menu-and-row-removal"))
         }
         if fixture.variant == .validation {
           #expect(rendered.accessibility.contains("validation-summary-visible=true"))
@@ -895,11 +928,8 @@ import Testing
         case .standard:
           break
         case .dirtyDraft:
-          let notice = appLocalizedRuntime(
-            ProfileExportScopePolicy.unsavedDraftNotice,
-            languageCode: fixture.languageCode
-          )
-          #expect(rendered.accessibility.contains("declared-dirty-export-notice=\(notice)"))
+          #expect(rendered.layoutFrames["profile.editor.status"] != nil)
+          #expect(rendered.accessibility.contains("export-notice-placement=export-dialog-and-help"))
           #expect(rendered.accessibility.contains("export-source=persisted-document-only"))
         case .storageError:
           #expect(rendered.accessibility.contains("storage-error-card-visible=true"))
@@ -928,17 +958,16 @@ import Testing
           baseline: standard.png,
           comparison: dirty.png,
           viewport: CGSize(width: 680, height: 480),
-          logicalRegion: CGRect(x: 20, y: 425, width: 640, height: 55),
+          logicalRegion: try #require(dirty.layoutFrames["profile.editor.actions"]),
           minimumChannelDelta: 0.08
         )
-        // The footer notice is text-only at this viewport. Keep the threshold
-        // above incidental antialiasing noise without assuming a large filled
-        // surface changes between the standard and dirty-draft states.
+        // Inspect the actual editor action bar: dirty state still changes its
+        // visible status and enabled actions after removing the global export notice.
         #expect(differenceCount > 750)
         #expect(standard.accessibility.contains("state=standard"))
         #expect(dirty.accessibility.contains("state=dirty-draft"))
-        #expect(dirty.accessibility.contains("declared-dirty-export-notice="))
-        #expect(!dirty.accessibility.contains("declared-dirty-export-notice=none"))
+        #expect(dirty.layoutFrames["profile.editor.status"] != nil)
+        #expect(dirty.accessibility.contains("export-notice-placement=export-dialog-and-help"))
 
         if let outputDirectory {
           let comparisonNotes =
@@ -948,11 +977,11 @@ import Testing
               "comparison-fixture=16c-profile-dirty-export-ko-minimum-large-text",
               "viewport=680x480",
               "image-has-alpha=false",
-              "logical-region-from-top=x20,y425,width640,height55",
+              "logical-region=profile.editor.actions",
               "minimum-channel-delta=0.08",
               "footer-pairwise-pixel-difference-count=\(differenceCount)",
               "comparison-state=dirty-draft",
-              "declared-dirty-export-notice="
+              "export-action-scope-notice="
                 + appLocalizedRuntime(
                   ProfileExportScopePolicy.unsavedDraftNotice,
                   languageCode: "ko"
@@ -1527,6 +1556,157 @@ import Testing
       return (png, lines.joined(separator: "\n") + "\n")
     }
 
+    @Test("standalone editing preserves old linked values in a compact profile workspace")
+    func rendersStandaloneProfiles() throws {
+      let compact = RuntimeSettingsWindowLayoutPolicy.initialContentSize
+      let fixtures = [
+        SettingsFixture(
+          name: "40-former-composition-ko", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .standard,
+          size: CGSize(width: 900, height: 700), composition: true),
+        SettingsFixture(
+          name: "41-former-composition-en-dark", variant: .editorAudio,
+          languageCode: "en", colorScheme: .dark, displayMode: .standard,
+          size: compact, composition: true),
+        SettingsFixture(
+          name: "42-former-composition-ko-minimum-large", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .largeText,
+          size: CGSize(width: 680, height: 480), composition: true),
+        SettingsFixture(
+          name: "43-direct-profile-ko", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .standard,
+          size: compact, onlyThreeSettings: true),
+        SettingsFixture(
+          name: "44-direct-profile-en-dark", variant: .editorAudio,
+          languageCode: "en", colorScheme: .dark, displayMode: .standard,
+          size: compact, onlyThreeSettings: true),
+        SettingsFixture(
+          name: "45-empty-profile-ko-minimum", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .standard,
+          size: CGSize(width: 680, height: 480), allSettingsOff: true),
+        SettingsFixture(
+          name: "46-former-composition-en-minimum-dirty", variant: .editorAudio,
+          languageCode: "en", colorScheme: .light, displayMode: .largeText,
+          size: CGSize(width: 680, height: 480), state: .dirtyDraft, composition: true),
+        SettingsFixture(
+          name: "47-former-composition-ko-compact", variant: .editorAudio,
+          languageCode: "ko", colorScheme: .light, displayMode: .standard,
+          size: compact, composition: true),
+      ]
+      if let directory = refinementEvidenceOutputDirectory {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      }
+      let selected = ProcessInfo.processInfo.environment["DESK_SETUP_STANDALONE_EVIDENCE_FIXTURE"]
+      for fixture in fixtures where selected == nil || selected == fixture.name {
+        setenv("DESK_SETUP_UI_AUDIT_LANGUAGE", fixture.languageCode, 1)
+        defer { unsetenv("DESK_SETUP_UI_AUDIT_LANGUAGE") }
+        let rendered = try autoreleasepool { try renderSettings(fixture) }
+        try assertSettingsHeader(rendered, fixture: fixture)
+        let viewport = try #require(rendered.layoutFrames["profile.form.viewport"])
+        let actions = try #require(rendered.layoutFrames["profile.editor.actions"])
+        #expect(abs(actions.minY - viewport.maxY) < 2)
+        #expect(actions.minY >= 0 && actions.maxY <= fixture.size.height - 16)
+        #expect(rendered.layoutFrames["profile.add-setting"] != nil)
+        for kind in SettingPresetKind.allCases {
+          #expect(rendered.layoutFrames["composition." + kind.rawValue] == nil)
+        }
+        let pixels = try #require(NSBitmapImageRep(data: rendered.png))
+        let region = try #require(rendered.layoutFrames["profile.identity.name"])
+        #expect(
+          pixelCount(in: pixels, viewport: fixture.size, logicalRegion: region) {
+            fixture.colorScheme == .dark
+              ? perceivedBrightness($0) > 0.55 : perceivedBrightness($0) < 0.45
+          } > 20)
+        if fixture.allSettingsOff {
+          #expect(rendered.layoutFrames["profile.settings.empty"] != nil)
+        } else {
+          for item in [VisibleSettingKind.audioOutputVolume, .keyboardKeyRepeatSpeed] {
+            let row = try #require(rendered.layoutFrames["profile.setting." + item.rawValue])
+            #expect(row.minX >= 0 && row.maxX <= fixture.size.width)
+            if fixture.onlyThreeSettings { #expect(row.maxY <= viewport.maxY + 1) }
+          }
+        }
+        if let directory = refinementEvidenceOutputDirectory {
+          try rendered.png.write(to: directory.appendingPathComponent(fixture.name + ".png"))
+          try rendered.accessibility.write(
+            to: directory.appendingPathComponent(fixture.name + ".ax.txt"),
+            atomically: true, encoding: .utf8)
+        }
+      }
+    }
+
+    private func assertSettingsHeader(_ rendered: SettingsRenderEvidence, fixture: SettingsFixture)
+      throws
+    {
+      let pixels = try #require(NSBitmapImageRep(data: rendered.png))
+      let frames: [CGRect]
+      if fixture.isProfileSurface {
+        let settings = try #require(rendered.layoutFrames["settings.open-system"])
+        let about = try #require(rendered.layoutFrames["settings.open-about"])
+        #expect(settings.maxX <= about.minX)
+        #expect(rendered.layoutFrames["settings.auxiliary.close"] == nil)
+        frames = [settings, about]
+      } else {
+        let close = try #require(rendered.layoutFrames["settings.auxiliary.close"])
+        let title = try #require(rendered.layoutFrames["settings.auxiliary.heading"])
+        let content = try #require(rendered.layoutFrames["settings.auxiliary.content"])
+        #expect(title.maxX <= close.minX)
+        #expect(content.minY >= close.maxY)
+        #expect(content.maxY <= fixture.size.height)
+        if fixture.selectedTab == .system {
+          let diagnostics = try #require(rendered.layoutFrames["settings.open-diagnostics"])
+          #expect(
+            containsRenderedFrame(diagnostics, in: content),
+            "Diagnostics must be visible without scrolling at the default auxiliary size")
+        }
+        #expect(fixture.size.width < RuntimeSettingsWindowLayoutPolicy.minimumContentSize.width)
+        #expect(rendered.layoutFrames["profile.form.viewport"] == nil)
+        frames = [close, title]
+      }
+      for frame in frames {
+        #expect(frame.minX >= 0 && frame.maxX <= fixture.size.width)
+        #expect(
+          pixelCount(in: pixels, viewport: fixture.size, logicalRegion: frame) {
+            fixture.colorScheme == .dark
+              ? perceivedBrightness($0) > 0.55 : perceivedBrightness($0) < 0.45
+          } >= 8, "Navigation controls must render visible content")
+      }
+    }
+
+    @Test("app settings and about use compact auxiliary content with an explicit close action")
+    func rendersAuxiliaryScreens() throws {
+      let fixtures = [
+        SettingsFixture(
+          name: "48-app-settings-ko", variant: .permissions, languageCode: "ko",
+          colorScheme: .light, displayMode: .standard,
+          size: RuntimeSettingsWindowLayoutPolicy.initialContentSize, auxiliaryScreen: .system),
+        SettingsFixture(
+          name: "49-about-en-dark", variant: .editorAudio, languageCode: "en",
+          colorScheme: .dark, displayMode: .standard,
+          size: RuntimeSettingsWindowLayoutPolicy.initialContentSize, auxiliaryScreen: .about),
+        SettingsFixture(
+          name: "50-about-ko-minimum-large", variant: .editorAudio, languageCode: "ko",
+          colorScheme: .light, displayMode: .largeText,
+          size: CGSize(width: 680, height: 480), auxiliaryScreen: .about),
+      ]
+      if let directory = refinementEvidenceOutputDirectory {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      }
+      for fixture in fixtures {
+        setenv("DESK_SETUP_UI_AUDIT_LANGUAGE", fixture.languageCode, 1)
+        defer { unsetenv("DESK_SETUP_UI_AUDIT_LANGUAGE") }
+        let rendered = try autoreleasepool { try renderSettings(fixture) }
+        try assertSettingsHeader(rendered, fixture: fixture)
+        #expect(rendered.png.count > 10000)
+        if let directory = refinementEvidenceOutputDirectory {
+          try rendered.png.write(to: directory.appendingPathComponent(fixture.name + ".png"))
+          try rendered.accessibility.write(
+            to: directory.appendingPathComponent(fixture.name + ".ax.txt"),
+            atomically: true, encoding: .utf8)
+        }
+      }
+    }
+
     private func renderSettings(
       _ fixture: SettingsFixture
     ) throws -> SettingsRenderEvidence {
@@ -1569,6 +1749,34 @@ import Testing
             }
           })
       }
+      if fixture.repeatOff {
+        editor.initialize(profiles: model.profiles, preferredProfileID: model.selectedProfileID)
+        #expect(
+          editor.updateDraft { profile in
+            profile.settings.input.value.keyRepeatInterval = .init(value: KeyRepeatSpeed.off)
+            profile.settings.audio.value.outputMuted = .init(value: true)
+          })
+      }
+      if fixture.onlyThreeSettings {
+        editor.initialize(profiles: model.profiles, preferredProfileID: model.selectedProfileID)
+        #expect(
+          editor.updateDraft { profile in
+            for item in ProfileSettingList.order
+            where ![.audioDefaultOutput, .audioOutputVolume, .keyboardKeyRepeatSpeed].contains(item)
+            {
+              ProfileSettingList.exclude(item, from: &profile.settings)
+            }
+            profile.settings.audio.value.outputVolume.value = 0.4
+            profile.settings.input.value.keyRepeatInterval.value = 24
+          })
+      }
+      if fixture.composition {
+        model.configureCompositionForUIAudit()
+        if fixture.state == .dirtyDraft {
+          editor.initialize(profiles: model.profiles, preferredProfileID: model.selectedProfileID)
+          _ = editor.updateDraft { $0.name = "Unsaved synthetic profile" }
+        }
+      }
       let size = fixture.size
       let navigation = SettingsNavigationModel(selectedTab: fixture.selectedTab)
       navigation.beginPresentation()
@@ -1576,10 +1784,14 @@ import Testing
       let root = ZStack {
         (fixture.colorScheme == .dark ? Color.black : Color.white)
           .ignoresSafeArea()
-        RuntimeSettingsRoot(
-          navigation: navigation,
-          uiAuditConfiguration: configuration
-        )
+        Group {
+          if fixture.isProfileSurface {
+            RuntimeSettingsRoot(navigation: navigation, uiAuditConfiguration: configuration)
+          } else {
+            SettingsAuxiliarySheet(tab: fixture.selectedTab, onClose: {})
+              .uiAuditEnvironment(configuration)
+          }
+        }
         .environmentObject(model)
         .environmentObject(locationPermission)
         .environmentObject(editor)
@@ -1608,6 +1820,8 @@ import Testing
         backing: .buffered,
         defer: false
       )
+      window.isReleasedWhenClosed = false
+      defer { window.close() }
       window.contentView = container
       window.setContentSize(size)
       host.layoutSubtreeIfNeeded()
@@ -1619,6 +1833,13 @@ import Testing
       host.needsDisplay = true
       host.layoutSubtreeIfNeeded()
       host.displayIfNeeded()
+
+      // Content-height measurement publishes during layout. Drain that update
+      // and force a full redraw so the offscreen cache includes every label.
+      RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+      host.layoutSubtreeIfNeeded()
+      host.display()
+      container.display()
 
       let sourceRepresentation = try #require(
         container.bitmapImageRepForCachingDisplay(in: container.bounds)
@@ -1663,13 +1884,13 @@ import Testing
           String(format: "%.1f...%.1f", $0.lowerBound, $0.upperBound)
         }.joined(separator: "|") ?? "unavailable"
       var lines = [
-        "source=full RuntimeSettingsRoot in attached offscreen NSWindow with synthetic profile and snapshot",
+        "source=RuntimeSettingsRoot or its actual compact SettingsAuxiliarySheet content in attached offscreen NSWindow",
         "synthetic-settings-host=true",
         "fixture=\(fixture.name)",
         "language=\(fixture.languageCode)",
         "viewport=\(Int(size.width))x\(Int(size.height))",
         "variant=\(fixture.variant.rawValue)",
-        "settings-tab=\(fixture.selectedTab == .profiles ? "profiles" : "system")",
+        "settings-tab=\(fixture.selectedTab)",
         "display-mode=\(fixture.displayMode.rawValue)",
         "state=\(fixture.state.rawValue)",
         "image-format=png",
@@ -1678,14 +1899,15 @@ import Testing
         "bright-sample-ratio=\(imageStatistics.brightRatio)",
         "dynamic-type=\(fixture.dynamicTypeName)",
         "sidebar-primary-action=\(fixture.isProfileSurface ? appLocalizedRuntime("New Profile") : "not-applicable")",
-        "sidebar-secondary-menu=\(fixture.isProfileSurface ? appLocalizedRuntime("More Profile Actions") : "not-applicable")",
+        "sidebar-secondary-actions=\(fixture.isProfileSurface ? "duplicate,delete,moveUp,moveDown,import,export" : "not-applicable")",
         "sidebar-action-background-runs=\(sidebarRuns)",
-        "per-setting-inclusion-controls=checkboxes-and-section-switches",
-        "profile-section-layout=\(fixture.isProfileSurface ? "vertical" : "not-applicable")",
-        "profile-section-order=\(fixture.isProfileSurface ? "sound-output,sound-input,keyboard" : "not-applicable")",
+        "per-setting-inclusion-controls=add-menu-and-row-removal",
+        "profile-setting-layout=\(fixture.isProfileSurface ? "included-item-list" : "not-applicable")",
+        "profile-setting-order=\(fixture.isProfileSurface ? ProfileSettingList.order.map(\.rawValue).joined(separator: ",") : "not-applicable")",
         "login-item-details-visible=false",
         "login-status-refresh-placement=mismatch-only",
-        "declared-dirty-export-notice=\(fixture.state == .dirtyDraft ? appLocalizedRuntime(ProfileExportScopePolicy.unsavedDraftNotice) : "none")",
+        "export-notice-placement=export-dialog-and-help",
+        "export-action-scope-notice=\(appLocalizedRuntime(ProfileExportScopePolicy.unsavedDraftNotice))",
         "export-source=persisted-document-only",
         "storage-error-card-visible=\(fixture.state == .storageError)",
         "storage-error-action-count=\(fixture.state == .storageError ? 1 : 0)",
@@ -1709,6 +1931,8 @@ import Testing
         png: png,
         accessibility: lines.joined(separator: "\n") + "\n",
         layoutFrames: layoutRecorder.frames,
+        includedSettings: ProfileSettingList.includedItems(
+          in: editor.draft?.settings ?? model.profiles.first?.settings ?? .init()),
         sidebarActionGeometry: sidebarActionGeometry,
         footerDarkPixelCount: footerDarkPixelCount,
         storageErrorAccentPixelCount: storageErrorAccentPixelCount,
@@ -2028,9 +2252,16 @@ import Testing
       host.layoutSubtreeIfNeeded()
       host.displayIfNeeded()
 
+      // Use a fixed backing scale: ink-count checks must not depend on the
+      // contributor's current display being Retina or 1x. Thresholds stay intact.
       let sourceRepresentation = try #require(
-        host.bitmapImageRepForCachingDisplay(in: host.bounds)
-      )
+        NSBitmapImageRep(
+          bitmapDataPlanes: nil,
+          pixelsWide: Int(ceil(viewport.width * 2)),
+          pixelsHigh: Int(ceil(viewport.height * 2)),
+          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+      sourceRepresentation.size = viewport
       host.cacheDisplay(in: host.bounds, to: sourceRepresentation)
       let representation = try opaqueRepresentation(
         from: sourceRepresentation,
@@ -2075,16 +2306,16 @@ import Testing
       let primaryAction =
         captureAffordancePlacement.showsEmptyStatePrimary ? actionCopy.captureLabel : "none"
       let iconLabels = [
-        captureAffordancePlacement.showsCompactHeader ? actionCopy.captureLabel : nil,
+        captureAffordancePlacement.showsCompactFooter ? actionCopy.captureLabel : nil,
         actionCopy.settingsLabel,
         actionCopy.quitLabel,
       ].compactMap { $0 }.joined(separator: " | ")
-      let profileActionLayout = "inline"
+      let profileActionLayout = "direct-icons-and-review"
       let partialProfileActions =
         fixture.usesPartialProfileOnly
         ? [
           appLocalizedRuntime(
-            TrayProfileCardPolicy.applyLabelKey, languageCode: fixture.languageCode),
+            "Review Available Settings", languageCode: fixture.languageCode),
           appLocalizedRuntime(
             TrayProfileCardPolicy.editLabelKey, languageCode: fixture.languageCode),
           appLocalizedRuntime("Delete Profile", languageCode: fixture.languageCode),

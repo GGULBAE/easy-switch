@@ -109,7 +109,8 @@ public struct PrimaryApplyActionState: Equatable, Sendable {
     isRefreshing: Bool = false,
     hasUsableCachedReadiness: Bool = false,
     isTransactionLocked: Bool = false,
-    isSafetyConfirmationPending: Bool = false
+    isSafetyConfirmationPending: Bool = false,
+    canReviewUnavailableAudio: Bool = false
   ) {
     let kind: PrimaryApplyActionKind = readiness == .partial ? .availableItems : .normal
     let usesCache = isRefreshing && hasUsableCachedReadiness
@@ -148,6 +149,12 @@ public struct PrimaryApplyActionState: Equatable, Sendable {
     }
     guard hasIncludedSettings else {
       self = disabled(.noIncludedSettings)
+      return
+    }
+
+    if canReviewUnavailableAudio {
+      self = Self(
+        kind: .availableItems, isEnabled: true, usesCachedReadinessWhileRefreshing: usesCache)
       return
     }
 

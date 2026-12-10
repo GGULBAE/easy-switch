@@ -4,6 +4,18 @@
 
 Easy Switch saves selected sound and keyboard settings as local profiles. Nothing is applied automatically. The normal flow is **Capture → Edit → Review & Apply**.
 
+## Edit settings inside each profile
+
+1. Select or create a profile in **Profiles**. Use **Add Setting** to add only the items this profile should change.
+2. Edit values directly. Each row's minus button can exclude the item while retaining its saved value. Save or press `Command-S`; **Revert Changes** restores the saved profile.
+3. Existing profiles created with shared settings open in this same editor with their current values. Saving one makes its values independent; other profiles are unaffected. New profiles, captures and duplicates are also independent.
+4. Saving a profile does not change the Mac. Use **Review & Apply** and the separate confirmation to apply it.
+
+Older linked settings stay in the file when you open a profile. Keep a pre-upgrade export or backup if you need to return to an app that reads schema 1.
+
+
+**Manage Profiles** is the main screen. Use its top-right gear for **App Settings** or the info icon for **About**. Each opens a compact sheet; Close or Escape returns to the profile draft underneath. The main window keeps its size and draft. The sidebar exposes individual actions in three groups: create/duplicate/delete, reorder, and import/export. Export help and its save dialog explain that only saved profiles are exported; unsaved edits are not exported or automatically saved.
+
 ## Before you install
 
 There is no supported public download yet. Repository and ordinary CI-generated DMGs are development evidence, not approved end-user releases. The planned public beta will deliberately use the same free, Developer ID-unsigned packaging class, but only the exact DMG and checksum attached to the approved versioned GitHub Release will be supported.
@@ -37,40 +49,41 @@ Registration is requested only when you turn the switch on or choose **Retry Reg
 
 1. **Capture:** Open the menu-bar item and choose **Capture Current Settings**. Capture reads the Mac and creates a new reviewable profile; it does not apply a change.
 2. **Edit:** Choose **Edit** on the tray card, name the profile, review **Output**, **Input**, and **Keyboard**, then save.
-3. **Review & Apply:** Choose **Apply** on the tray card. Check every change and omission. Nothing changes until you explicitly choose **Apply Profile** or **Apply Available Settings** in the preview.
+3. **Review & Apply:** Choose **Review** on the tray card. Check every change and omission. Nothing changes until you explicitly choose **Apply Profile** or **Apply Available Settings** in the preview.
 
 There is no timer, condition, or background rule that applies a profile automatically.
 
 ## 1. Capture
 
-Open the menu-bar item and choose **Capture Current Settings**. On an empty first run, this is the single main action in the body. When profiles already exist, Capture is in the header.
+Open the menu-bar item and choose **Capture Current Settings**. On an empty first run, this is the single main action in the body. When profiles already exist, the single capture button is below the list.
 
 Capture stores only the seven current settings when readable and applicable: output device/volume/mute, input device/volume, key repeat speed, and repeat delay. It does not capture display, network, or keyboard-brightness settings and does not require Location or Input Monitoring access. Older imported values outside this scope remain stored with inclusion off for compatibility and may appear in exported JSON.
 
 ## 2. Edit
 
-Choose **Edit** on a tray profile to open **Settings → Profiles**. The trash icon on the same row opens inline deletion confirmation directly; Cancel/Escape leaves the profile unchanged.
+Choose **Edit** on a tray profile or the top stack icon (**Manage Profiles**) to open the profile editor. The trash icon on the same row opens inline deletion confirmation directly; Cancel/Escape leaves the profile unchanged.
 
 - Give the profile a recognizable name and icon.
-- Scroll through **Output**, **Input**, and **Keyboard** together on one page; there is no internal side rail or segmented section selector.
-- **Sound Output**, **Sound Input**, and **Keyboard** each have an On/Off switch. Off keeps the saved values and leaves that section unchanged during Apply. On selects the section’s populated settings; use the checkboxes to exclude individual fields. Recapture keeps your choices.
-- Output and Input show device and volume controls, with mute on Output. **Keyboard** has exactly **Key repeat speed** and **Repeat delay**, shown as discrete **Slow → Fast** and **Long → Short** sliders instead of raw numbers. The speed slider covers enabled steps only; macOS's separate repeat **Off** state is not yet captured or applied and the slowest step is not labeled Off. There is no Display, Advanced, or Network section. Only checked fields in enabled sections are applied. A new Capture includes readable current repeat values; explicitly changing a Keyboard field opts it in. Missing values are never invented. Legacy display values, keyboard brightness, pointer speed, natural scrolling, standard-function-key behavior, old color, and network values remain dormant and are never applied.
+- **Settings this profile changes** lists only included items. Choose **Add Setting**, then edit its value. The row’s minus icon (**Remove from Profile**) excludes the item without erasing its saved value. Adding it again reuses that value. Items absent from the list stay unchanged. Existing selections survive recapture; there are no section switches or inclusion checkboxes.
+- The available items are output device/volume/mute, input device/volume, and the two keyboard settings. **Keyboard** has exactly **Key repeat speed** and **Repeat delay**, shown as discrete **Slow → Fast** and **Long → Short** sliders instead of raw numbers. The speed slider starts at **Off**, followed by seven enabled steps. Off capture and apply are experimental on macOS 27.2.x. An Off profile keeps the configured delay and skips changing it for that apply. The editor groups sound controls by **Output** and **Input**. Output mute is a checkbox and can be configured separately from output volume. There is no Display, Advanced, or Network section. Only listed items are applied. A new Capture includes readable current repeat values; adding a Keyboard item opts it in. Missing values are never invented. Legacy display values, keyboard brightness, pointer speed, natural scrolling, standard-function-key behavior, old color, and network values remain dormant and are never applied.
 - Key repeat speed and repeat delay are experimental because their macOS preference keys are undocumented.
-- If a value is invalid, Save scrolls to the owning section before focusing it.
+- If a value is invalid, Save scrolls to the owning item before focusing it.
 - The editor contains profile settings only. Itemized application results remain available after Apply.
 - Save the profile. `⌘S` saves a valid dirty draft.
 
-An unavailable saved target remains visible with a warning when possible. Reconnect the device, choose another available device, or review the available-settings plan before applying. Unsupported saved values stay visible when possible; they are not silently erased. Do not infer support from a value that is absent: the app hides choices that cannot complete its capture/apply/verify/rollback contract on the current snapshot.
+An unavailable saved target remains visible with a warning when possible. Reconnect the device, choose another available device, or review the available-settings plan before applying. Unsupported saved values stay visible when possible; they are not silently erased. Do not infer support from a value that is absent: unavailable new items are labeled in the Add Setting menu. Included saved items retain their warning and removal action even when unavailable.
 
 If you switch profiles, import, apply, or quit with unsaved changes, the app asks you to save, discard, or cancel. A failed save keeps the draft intact. Capture creates a separate profile and does not silently replace an open draft.
 
 ## 3. Review & Apply
 
-Each tray card shows **Apply / Edit / trash** on one line. Apply opens a state-aware, read-only review:
+Tray keyboard summaries show saved target times, such as **Key repeat 400 ms · Repeat delay 500 ms**, using the same experimental 60Hz conversion as the adapter. They are targets, not measurements of the current Mac. Custom values retain their own rounded times; excluded items are omitted. Hover over a truncated summary to read it in full.
+
+The tray groups **Matches Current Mac** first, using a checkmark and text; multiple profiles may match. Other rows show included-setting summaries and **Review / Review Available Settings**. Pencil/trash icons expose Edit/Delete beside each profile name, with deletion confirmation. The stack/power icons open Manage Profiles/Quit at the top; the single read-only capture action is labeled below the list. Review opens a state-aware, read-only preview:
 
 - **Ready:** all included applicable settings can be prepared when changes exist.
 - **Partial:** some executable settings exist but other items will be omitted, blocked, unsupported, or unavailable.
-- A matched or unavailable profile keeps Apply disabled. The status text and symbol remain, but passive explanation sentences leave a blank line; hover the disabled button for its reason.
+- A matched profile needs no Apply action. Unavailable profiles retain status text/symbols and disabled review; actionable safety/progress reasons remain visible.
 
 The review is read-only. Start with the summary counts, then scan each compact current → target card. Standard-width previews place the cards in two columns; narrow windows and accessibility text use one column. **Review details** groups omissions, validation issues, and rejected items; open it before applying an available-items plan. A blocking plan opens those details automatically.
 
@@ -102,7 +115,7 @@ See the [privacy policy](../PRIVACY.md) for the full local-data boundary.
 
 ## Import and export
 
-Open **Settings → Profiles**, then open **More Profile Actions**.
+Open **Settings → Profiles**. The icons below the profile list are New, Duplicate, Delete, Move Up, Move Down, Import and Export Saved Profiles, from left to right. Hover an icon to read its action name. Import uses the downward arrow; export uses the upward arrow.
 
 ### Export
 

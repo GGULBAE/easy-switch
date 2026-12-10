@@ -290,7 +290,7 @@ import Testing
       #expect(edited.isIncluded)
       #expect(edited.value == 45)
 
-      #expect(ProfileEditorKeyboardOptionPolicy.keyRepeatSteps == [120, 90, 60, 30, 12, 5, 2])
+      #expect(ProfileEditorKeyboardOptionPolicy.keyRepeatSteps == [0, 120, 90, 60, 30, 12, 5, 2])
       #expect(ProfileEditorKeyboardOptionPolicy.repeatDelaySteps == [120, 94, 68, 30, 25, 15])
 
       for (index, rawValue) in ProfileEditorKeyboardOptionPolicy.keyRepeatSteps.enumerated() {
@@ -330,7 +330,7 @@ import Testing
         ProfileEditorKeyboardOptionPolicy.sliderValue(
           fromStoredValue: 120,
           scale: .keyRepeatSpeed
-        ) == 1
+        ) == 2
       )
       // A custom imported value is represented by its nearest step without
       // changing the stored value until the user moves the slider.
@@ -338,7 +338,7 @@ import Testing
         ProfileEditorKeyboardOptionPolicy.sliderValue(
           fromStoredValue: 45,
           scale: .keyRepeatSpeed
-        ) == 3
+        ) == 4
       )
       #expect(dormant.value == 12)
       #expect(!dormant.isIncluded)
@@ -695,8 +695,8 @@ import Testing
 
       #expect(window.styleMask.contains(.resizable))
       #expect(window.contentMinSize == CGSize(width: 680, height: 480))
-      #expect(window.contentView?.bounds.width == 900)
-      #expect(window.contentView?.bounds.height == 700)
+      #expect(window.contentView?.bounds.width == 780)
+      #expect(window.contentView?.bounds.height == 560)
       let minimumFrameSize = window.frameRect(
         forContentRect: NSRect(origin: .zero, size: window.contentMinSize)
       ).size
@@ -977,13 +977,13 @@ import Testing
       #expect(hostingController.sizingOptions.isEmpty)
       #expect(
         window.contentRect(forFrameRect: initialFrame).size
-          == CGSize(width: 900, height: 700)
+          == CGSize(width: 780, height: 560)
       )
 
       probe.phase = .workflow
       settleDynamicHostingLayout(window)
       #expect(window.frame == initialFrame)
-      #expect(window.contentView?.bounds.size == CGSize(width: 900, height: 700))
+      #expect(window.contentView?.bounds.size == CGSize(width: 780, height: 560))
 
       let userContentSize = CGSize(width: 760, height: 520)
       window.setContentSize(userContentSize)

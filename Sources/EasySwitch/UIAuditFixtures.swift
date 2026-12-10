@@ -154,7 +154,7 @@ extension View {
     static func makeModel(configuration: UIAuditConfiguration) -> ApplicationModel {
       let isolatedStoreURL = FileManager.default.temporaryDirectory
         .appendingPathComponent(
-          "EasySwitch-UIAudit-\(ProcessInfo.processInfo.processIdentifier)",
+          "DeskSetupSwitcher-UIAudit-\(ProcessInfo.processInfo.processIdentifier)",
           isDirectory: true
         )
       let model = ApplicationModel(

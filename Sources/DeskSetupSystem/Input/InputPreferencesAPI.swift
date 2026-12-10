@@ -26,10 +26,15 @@ public enum InputPreferenceValue: Codable, Hashable, Sendable {
 }
 
 public protocol InputPreferencesAPI: Sendable {
+  var supportsRepeatOff: Bool { get }
   func value(for key: InputPreferenceKey) -> InputPreferenceValue?
   func setValue(_ value: InputPreferenceValue?, for key: InputPreferenceKey) throws
   func runtimeNanoseconds(for key: InputPreferenceKey) -> Int64?
   func setRuntimeNanoseconds(_ value: Int64, for key: InputPreferenceKey) throws
+}
+
+extension InputPreferencesAPI {
+  public var supportsRepeatOff: Bool { false }
 }
 
 public enum InputPreferencesAPIError: LocalizedError, Sendable {
@@ -50,6 +55,12 @@ public enum InputPreferencesAPIError: LocalizedError, Sendable {
 /// is not documented by Apple. The adapter therefore reports these controls as experimental.
 public struct CFPreferencesInputPreferencesAPI: InputPreferencesAPI {
   public init() {}
+
+  public var supportsRepeatOff: Bool {
+    let version = ProcessInfo.processInfo.operatingSystemVersion
+    // Verified against System Settings on macOS 27.2. The threshold convention is undocumented.
+    return version.majorVersion == 27 && version.minorVersion == 2
+  }
 
   public func value(for key: InputPreferenceKey) -> InputPreferenceValue? {
     guard
@@ -111,7 +122,7 @@ public struct CFPreferencesInputPreferencesAPI: InputPreferencesAPI {
         let number = result as? NSNumber,
         number.doubleValue.isFinite,
         number.doubleValue.rounded(.towardZero) == number.doubleValue,
-        number.doubleValue > 0,
+        number.doubleValue > 0 || isRepeatOffThreshold(number.doubleValue, for: key),
         number.doubleValue < Double(Int64.max)
       else { throw InputPreferencesAPIError.runtimeUnavailable }
       return number.int64Value
@@ -119,11 +130,17 @@ public struct CFPreferencesInputPreferencesAPI: InputPreferencesAPI {
   }
 
   public func setRuntimeNanoseconds(_ value: Int64, for key: InputPreferenceKey) throws {
-    guard value > 0 else { throw InputPreferencesAPIError.runtimeUnavailable }
+    guard value > 0 || isRepeatOffThreshold(Double(value), for: key) else {
+      throw InputPreferencesAPIError.runtimeUnavailable
+    }
     try withRuntimeConnection(for: key) { connection, runtimeKey in
       guard IOHIDSetCFTypeParameter(connection, runtimeKey, NSNumber(value: value)) == KERN_SUCCESS
       else { throw InputPreferencesAPIError.runtimeUnavailable }
     }
+  }
+
+  private func isRepeatOffThreshold(_ value: Double, for key: InputPreferenceKey) -> Bool {
+    supportsRepeatOff && key == .initialKeyRepeatDelay && value == 0
   }
 
   private func withRuntimeConnection<T>(

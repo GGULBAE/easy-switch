@@ -69,8 +69,15 @@ final class ProfileValidationTests: XCTestCase {
   }
 
   func testRejectsUnsupportedSchema() {
-    let issues = issues(in: ProfileDocument(schemaVersion: 2))
-    XCTAssertEqual(issues, [.unsupportedSchema(found: 2, expected: 1)])
+    let issues = issues(
+      in: ProfileDocument(schemaVersion: ProfileDocument.currentSchemaVersion + 1))
+    XCTAssertEqual(
+      issues,
+      [
+        .unsupportedSchema(
+          found: ProfileDocument.currentSchemaVersion + 1,
+          expected: ProfileDocument.currentSchemaVersion)
+      ])
   }
 
   func testRejectsBlankProfileNameAndSymbol() {
@@ -137,6 +144,21 @@ final class ProfileValidationTests: XCTestCase {
       pathSuffix: ".displays[1].mode.refreshRate",
       reason: .outOfRange
     )
+  }
+
+  func testRepeatOffRoundTripsInAProfile() throws {
+    let profile = DeskProfile(
+      name: "Synthetic Repeat Off",
+      settings: .init(
+        input: .init(
+          value: .init(
+            keyRepeatInterval: .init(value: KeyRepeatSpeed.off),
+            initialKeyRepeatDelay: .init(value: 15)))))
+    let codec = ProfileJSONCodec()
+    let decoded = try codec.decode(codec.encode(ProfileDocument(profiles: [profile])))
+    let input = try XCTUnwrap(decoded.document.profiles.first?.settings.input.value)
+    XCTAssertEqual(input.keyRepeatInterval, .init(value: KeyRepeatSpeed.off))
+    XCTAssertEqual(input.initialKeyRepeatDelay, .init(value: 15))
   }
 
   func testRejectsMissingIncludedDisplayColorProfile() throws {

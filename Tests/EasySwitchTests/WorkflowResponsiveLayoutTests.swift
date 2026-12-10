@@ -24,6 +24,7 @@ import Testing
       case about
       case safetyConfirmation = "safety-confirmation"
       case applyResult = "apply-result"
+      case applyResultWithUndo = "apply-result-with-undo"
       case workflowError = "workflow-error"
       case diagnostics
       case settingsAbout = "settings-about"
@@ -260,6 +261,22 @@ import Testing
           dynamicTypeSize: .large,
           dynamicTypeName: "large"
         ),
+        AuxiliaryFixture(
+          name: "35-result-undo-ko-620x440-default-light",
+          state: .applyResultWithUndo,
+          size: CGSize(width: 620, height: 440),
+          colorScheme: .light,
+          expectedKeyboardFocus: "close",
+          dynamicTypeSize: .large,
+          dynamicTypeName: "large"
+        ),
+        AuxiliaryFixture(
+          name: "36-result-undo-ko-520x360-accessibility3-light",
+          state: .applyResultWithUndo,
+          size: CGSize(width: 520, height: 360),
+          colorScheme: .light,
+          expectedKeyboardFocus: "close"
+        ),
       ]
       let selectedFixture = ProcessInfo.processInfo.environment[
         "DESK_SETUP_P2_AUXILIARY_FIXTURE"
@@ -437,13 +454,15 @@ import Testing
           )
           .environmentObject(model)
         )
-      case .applyResult:
-        let evidence = makeLongKoreanApplyResult()
+      case .applyResult, .applyResultWithUndo:
+        let offersUndo = state == .applyResultWithUndo
+        let evidence = makeApplyResult(offersUndo: offersUndo)
         return AnyView(
           ApplyResultDetailsView(
             summary: evidence.summary,
             result: evidence.result,
-            verification: nil
+            verification: nil,
+            onUndo: offersUndo ? {} : nil
           )
         )
       case .workflowError:
@@ -456,36 +475,33 @@ import Testing
       case .diagnostics:
         return AnyView(AdvancedDiagnosticsSheet().environmentObject(model))
       case .settingsAbout:
-        let navigation = SettingsNavigationModel(selectedTab: .about)
         return AnyView(
-          RuntimeSettingsRoot(
-            navigation: navigation,
-            uiAuditConfiguration: .disabled
-          )
-          .environmentObject(model)
-          .environmentObject(
-            LocationPermissionController(
-              allowsSystemRequests: false,
-              syntheticAuthorizationStatus: .denied
+          SettingsAuxiliarySheet(tab: .about, onClose: {})
+            .environmentObject(model)
+            .environmentObject(
+              LocationPermissionController(
+                allowsSystemRequests: false,
+                syntheticAuthorizationStatus: .denied
+              )
             )
-          )
-          .environmentObject(ProfileEditorModel())
+            .environmentObject(ProfileEditorModel())
         )
       }
     }
 
-    private func makeLongKoreanApplyResult() -> (
+    private func makeApplyResult(offersUndo: Bool) -> (
       summary: ApplyResultSummary,
       result: ApplyExecutionResult
     ) {
       let profileID = UIAuditFixtures.readyProfileID
       let completedAt = Date(timeIntervalSince1970: 1_700_000_000)
-      let failedOperationID = UUID(uuidString: "40000000-0000-0000-0000-000000000001")!
+      let operationID = UUID(uuidString: "40000000-0000-0000-0000-000000000001")!
+      let groups: [SettingGroup] = offersUndo ? [.audio] : [.display, .network]
       let preparation = ApplyPreparation(
         profileID: profileID,
         mode: .normal,
         preparedAt: completedAt,
-        includedGroups: [.display, .network],
+        includedGroups: groups,
         capabilities: [],
         snapshots: [],
         validationIssues: [],
@@ -493,45 +509,57 @@ import Testing
         omissions: [],
         readiness: ReadinessEvaluation(
           status: .ready,
-          applicableGroups: [.display, .network],
+          applicableGroups: groups,
           unavailableGroups: [],
           reasons: []
         ),
         rejectionReasons: []
       )
-      let itemResults = [
-        ApplicationItemSummary(
-          id: failedOperationID,
-          group: .display,
-          key: "display.atomic-configuration",
-          status: .failed,
-          message:
-            "요청한 디스플레이 구성을 안전하게 확인할 수 없어 변경을 완료하지 않았습니다."
-        )
-      ]
-      let rollbackResults = [
-        ApplicationItemSummary(
-          id: failedOperationID,
-          group: .display,
-          key: "display.atomic-configuration",
-          status: .rollbackFailed,
-          message:
-            "이전 구성이 완전히 복원되었는지 확인할 수 없습니다. macOS 디스플레이 설정을 확인하세요."
-        )
-      ]
+      let itemResults: [ApplicationItemSummary]
+      let rollbackResults: [ApplicationItemSummary]
+      if offersUndo {
+        itemResults = [
+          ApplicationItemSummary(
+            id: operationID, group: .audio, key: "outputVolume", status: .succeeded,
+            message: "오디오 설정을 적용했습니다."
+          )
+        ]
+        rollbackResults = []
+      } else {
+        itemResults = [
+          ApplicationItemSummary(
+            id: operationID,
+            group: .display,
+            key: "display.atomic-configuration",
+            status: .failed,
+            message:
+              "요청한 디스플레이 구성을 안전하게 확인할 수 없어 변경을 완료하지 않았습니다."
+          )
+        ]
+        rollbackResults = [
+          ApplicationItemSummary(
+            id: operationID,
+            group: .display,
+            key: "display.atomic-configuration",
+            status: .rollbackFailed,
+            message:
+              "이전 구성이 완전히 복원되었는지 확인할 수 없습니다. macOS 디스플레이 설정을 확인하세요."
+          )
+        ]
+      }
       let result = ApplyExecutionResult(
         preparation: preparation,
         didExecute: true,
         completedAt: completedAt,
-        status: .failed,
+        status: offersUndo ? .applied : .failed,
         itemResults: itemResults,
         rollbackResults: rollbackResults,
-        fatalOperationID: failedOperationID
+        fatalOperationID: offersUndo ? nil : operationID
       )
       return (
         ApplyResultSummary(
           profileID: profileID,
-          profileName: "집중 업무용 디스플레이·오디오·네트워크 설정을 포함하는 매우 긴 프로필 이름",
+          profileName: offersUndo ? "업무용 오디오" : "집중 업무용 디스플레이·오디오·네트워크 설정을 포함하는 매우 긴 프로필 이름",
           appliedAt: completedAt,
           itemResults: itemResults,
           rollbackResults: rollbackResults

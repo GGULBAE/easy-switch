@@ -740,7 +740,6 @@ public actor ProfileStore {
   private var hasLoaded = false
 
   public static var defaultDirectoryURL: URL {
-    // Keep reading the same profiles and backups after the app is renamed.
     FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("Desk Setup Switcher", isDirectory: true)
   }
@@ -872,7 +871,7 @@ public actor ProfileStore {
     }
     candidate.updatedAt = timestamp
     try replaceCurrent(with: candidate)
-    return created
+    return document.profiles.first { $0.id == created.id } ?? created
   }
 
   @discardableResult
@@ -890,14 +889,15 @@ public actor ProfileStore {
     candidate.profiles[index] = updated
     candidate.updatedAt = timestamp
     try replaceCurrent(with: candidate)
-    return updated
+    return document.profiles.first { $0.id == updated.id } ?? updated
   }
 
   @discardableResult
   public func duplicateProfile(
     id: UUID,
     newID: UUID = UUID(),
-    name: String? = nil
+    name: String? = nil,
+    independentSettings: Bool = false
   ) throws -> DeskProfile {
     try ensureLoaded()
     guard let index = document.profiles.firstIndex(where: { $0.id == id }) else {
@@ -908,6 +908,7 @@ public actor ProfileStore {
     }
     let timestamp = now()
     var duplicate = normalizer.normalize(document.profiles[index])
+    if independentSettings { duplicate.settingPresetIDs = nil }
     duplicate.id = newID
     duplicate.name = name ?? "\(duplicate.name) Copy"
     duplicate.createdAt = timestamp
@@ -977,7 +978,8 @@ public actor ProfileStore {
   }
 
   private func replaceCurrent(with candidate: ProfileDocument) throws {
-    let normalized = normalizer.normalize(candidate)
+    try ProfileDocumentValidator().validate(candidate)
+    let normalized = normalizer.normalize(try ProfileComposition.resolving(candidate))
     try persist(normalized)
     document = normalized
   }

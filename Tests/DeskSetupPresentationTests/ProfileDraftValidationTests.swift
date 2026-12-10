@@ -120,7 +120,7 @@ struct ProfileDraftValidationTests {
       input: .init(
         value: .init(
           pointerSpeed: .init(value: -.infinity),
-          keyRepeatInterval: .init(value: 0),
+          keyRepeatInterval: .init(value: 0.5),
           initialKeyRepeatDelay: .init(value: 301),
           keyboardBrightness: .init(value: .infinity)
         )

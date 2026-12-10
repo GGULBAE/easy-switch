@@ -48,6 +48,12 @@ The beta candidate can change only the items you select for the current apply. I
 
 Profiles and backups stay on the Mac. Capture is read-only, and Apply requires explicit confirmation. Keyboard repeat controls are experimental. See the [privacy policy](docs/PRIVACY.md) and [support matrix](docs/SUPPORT-MATRIX.md).
 
+## Local beta candidate
+
+The v0.1.0 build 2 source matches the app behavior used for the December 10 local installation. The menu bar panel grows or shrinks with its contents and scrolls within the available screen height. The profile editor groups Sound controls under Output and Input and includes an experimental key repeat Off option. In the apply result window, **Undo Last Apply** is on the left and **Close** is on the right.
+
+The local installation preserved existing profiles and preferences. See the [support matrix](docs/SUPPORT-MATRIX.md) for hardware verification and the [release checks](docs/DISTRIBUTION.md) for public distribution.
+
 ## Help and support
 
 - [User guide](docs/guides/USER-GUIDE.md) · [한국어 가이드](docs/guides/USER-GUIDE.ko.md)

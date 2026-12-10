@@ -34,11 +34,38 @@ enum TrayContentMeasurement {
   }
 }
 
+struct TrayContentHeight: Equatable, Sendable {
+  var generation: UInt64?
+  var header: CGFloat?
+  var body: CGFloat?
+  var minimumHeight: CGFloat = 0
+
+  var fittedHeight: CGFloat? {
+    guard let header, header > 0, header.isFinite,
+      let body, body > 0, body.isFinite
+    else { return nil }
+    return max(
+      minimumHeight,
+      header + body + TrayGeometry.sectionGap + 2 * TrayGeometry.outerPadding
+    )
+  }
+}
+
+struct TrayContentHeightPreference: PreferenceKey {
+  static let defaultValue = TrayContentHeight()
+
+  static func reduce(value: inout TrayContentHeight, nextValue: () -> TrayContentHeight) {
+    let next = nextValue()
+    value.header = next.header ?? value.header
+    value.body = next.body ?? value.body
+  }
+}
+
 enum TrayAccessibilityCopy {
   static let captureLabel = "Capture Current Settings"
   static let captureHelp = "Reads current settings without changing the Mac and creates a profile."
-  static let settingsLabel = "Settings"
-  static let settingsHelp = "Opens persistent Easy Switch settings."
+  static let settingsLabel = "Manage Profiles"
+  static let settingsHelp = "Opens the profile editor without changing the Mac."
   static let quitLabel = "Quit Easy Switch"
   static let quitHelp = "Quit Easy Switch"
 }
@@ -67,21 +94,21 @@ enum TrayAdaptiveLayoutPolicy {
 }
 
 enum TrayCaptureAffordancePlacement: String, Equatable, Sendable {
-  case compactHeader = "compact-header"
+  case compactFooter = "compact-footer"
   case emptyStatePrimary = "empty-state-primary"
 
-  var showsCompactHeader: Bool { self == .compactHeader }
+  var showsCompactFooter: Bool { self == .compactFooter }
   var showsEmptyStatePrimary: Bool { self == .emptyStatePrimary }
 
   /// Every state owns exactly one Capture affordance. Keeping this derived
   /// count here makes a future accidental header/body duplication testable.
   var visibleActionCount: Int {
-    [showsCompactHeader, showsEmptyStatePrimary].filter { $0 }.count
+    [showsCompactFooter, showsEmptyStatePrimary].filter { $0 }.count
   }
 
   var focusTarget: TrayFocusTarget {
     switch self {
-    case .compactHeader:
+    case .compactFooter:
       .capture
     case .emptyStatePrimary:
       .emptyState
@@ -99,12 +126,12 @@ enum TrayCaptureAffordancePolicy {
     guard profileCount == 0,
       !hasCaptureSummary,
       !hasHandoffError
-    else { return .compactHeader }
+    else { return .compactFooter }
 
     if case .idle = capturePhase {
       return .emptyStatePrimary
     }
-    return .compactHeader
+    return .compactFooter
   }
 }
 
@@ -156,12 +183,17 @@ struct TrayRootView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: TrayGeometry.sectionGap) {
-      header
-      Divider()
+      VStack(alignment: .leading, spacing: TrayGeometry.sectionGap) {
+        header
+        Divider()
+      }
+      .background { measureHeight(\.header) }
       if measuresContent {
         bodyContent
       } else if usesStaticEmptyBody {
         profileContent
+          .fixedSize(horizontal: false, vertical: true)
+          .background { measureHeight(\.body) }
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
       } else {
         scrollableBody
@@ -172,9 +204,33 @@ struct TrayRootView: View {
       maxWidth: .infinity, maxHeight: measuresContent ? nil : .infinity,
       alignment: .topLeading
     )
+    .transformPreference(TrayContentHeightPreference.self) { value in
+      value.generation = presentation.activeSessionGeneration
+      value.minimumHeight = usesStaticEmptyBody ? TrayGeometry.compactHeight : 0
+    }
     .onExitCommand {
       presentation.requestEscape()
     }
+  }
+
+  @ViewBuilder
+  private func measureHeight(_ section: WritableKeyPath<TrayContentHeight, CGFloat?>) -> some View {
+    if !measuresContent {
+      GeometryReader { proxy in
+        Color.clear.preference(
+          key: TrayContentHeightPreference.self,
+          value: measuredHeight(proxy.size.height, section: section)
+        )
+      }
+    }
+  }
+
+  private func measuredHeight(
+    _ height: CGFloat, section: WritableKeyPath<TrayContentHeight, CGFloat?>
+  ) -> TrayContentHeight {
+    var measurement = TrayContentHeight()
+    measurement[keyPath: section] = height
+    return measurement
   }
 
   @ViewBuilder
@@ -210,43 +266,37 @@ struct TrayRootView: View {
       .accessibilityAddTraits(.isHeader)
   }
 
-  @ViewBuilder
   private var headerActions: some View {
-    if captureAffordancePlacement.showsCompactHeader {
+    HStack(spacing: 6) {
       Button {
-        route(presentation.captureAction)
+        route(.openSettings)
       } label: {
-        Label(appLocalized("Capture"), systemImage: "camera.metering.center.weighted")
-          .labelStyle(.iconOnly)
-          .frame(width: 20, height: 20)
+        Label(
+          appLocalizedRuntime(TrayAccessibilityCopy.settingsLabel), systemImage: "rectangle.stack"
+        )
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
       }
-      .buttonStyle(.bordered)
-      .controlSize(.regular)
-      .frame(minWidth: 32, minHeight: 32)
-      .disabled(isCaptureDisabled)
-      .focused($focusedControl, equals: captureAffordancePlacement.focusTarget)
-      .accessibilityLabel(appLocalizedRuntime(TrayAccessibilityCopy.captureLabel))
-      .help(appLocalizedRuntime(TrayAccessibilityCopy.captureHelp))
+      .keyboardShortcut(",", modifiers: .command)
+      .help(appLocalizedRuntime(TrayAccessibilityCopy.settingsHelp))
+      .uiAuditLayoutAnchor("tray.header.settings")
+      Button {
+        route(.quit)
+      } label: {
+        Label(
+          appLocalizedRuntime(TrayAccessibilityCopy.quitLabel),
+          systemImage: TrayHeaderIconPolicy.quitSystemImage
+        )
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
+      }
+      .keyboardShortcut("q", modifiers: .command)
+      .help(appLocalizedRuntime(TrayAccessibilityCopy.quitHelp))
+      .uiAuditLayoutAnchor("tray.header.quit")
     }
-
-    iconButton(
-      action: .openSettings,
-      title: TrayAccessibilityCopy.settingsLabel,
-      help: TrayAccessibilityCopy.settingsHelp,
-      systemImage: "gearshape"
-    )
-    .keyboardShortcut(",")
-
-    iconButton(
-      action: .quit,
-      title: TrayAccessibilityCopy.quitLabel,
-      help: model.isProfileMutationLocked
-        ? "Quit becomes available after the current apply transaction is safely recorded."
-        : TrayAccessibilityCopy.quitHelp,
-      systemImage: TrayHeaderIconPolicy.quitSystemImage,
-      isDisabled: model.isProfileMutationLocked
-    )
-    .keyboardShortcut("q")
+    .buttonStyle(.borderless)
+    .foregroundStyle(.primary)
+    .fixedSize()
   }
 
   private var captureAffordancePlacement: TrayCaptureAffordancePlacement {
@@ -277,6 +327,7 @@ struct TrayRootView: View {
     ScrollViewReader { proxy in
       ScrollView {
         bodyContent
+          .background { measureHeight(\.body) }
       }
       .id(presentation.activeSessionGeneration)
       .defaultScrollAnchor(.top)
@@ -310,6 +361,24 @@ struct TrayRootView: View {
         .id(TrayScrollAnchor.top)
       captureStatus
       captureSummary
+      if captureAffordancePlacement.showsCompactFooter {
+        Button {
+          route(presentation.captureAction)
+        } label: {
+          Label(appLocalized("Create Profile from Current Settings"), systemImage: "plus")
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(.bordered)
+        .disabled(isCaptureDisabled)
+        .focused($focusedControl, equals: .capture)
+        .accessibilityLabel(appLocalizedRuntime(TrayAccessibilityCopy.captureLabel))
+        .help(appLocalizedRuntime(TrayAccessibilityCopy.captureHelp))
+        .uiAuditLayoutAnchor("tray.capture.button")
+        Text(appLocalized("Review changes before applying."))
+          .font(.caption).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .padding(.bottom, 2)

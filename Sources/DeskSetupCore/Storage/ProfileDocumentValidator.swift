@@ -47,6 +47,27 @@ public struct ProfileDocumentValidator: Sendable {
         ))
     }
 
+    if document.settingPresets.count > limits.maximumProfiles * 3 {
+      invalid("savedSettings", .outOfRange, issues: &issues)
+    }
+    var presetIDs = Set<UUID>()
+    for preset in document.settingPresets {
+      if !presetIDs.insert(preset.id).inserted {
+        invalid("savedSettings.id", .duplicateIdentifier, issues: &issues)
+      }
+      checkLength(preset.name, at: "savedSettings.name", issues: &issues)
+      requireNonBlank(preset.name, at: "savedSettings.name", issues: &issues)
+      if preset.settings != preset.kind.extracting(preset.settings) {
+        invalid("savedSettings.settings", .outOfRange, issues: &issues)
+      }
+      validate(DeskProfile(name: preset.name, settings: preset.settings), issues: &issues)
+    }
+    for profile in document.profiles {
+      do { _ = try ProfileComposition.resolve(profile, presets: document.settingPresets) } catch {
+        invalid("profiles.settingPresetIDs", .outOfRange, issues: &issues)
+      }
+    }
+
     var profileIDs = Set<UUID>()
     for profile in document.profiles {
       if !profileIDs.insert(profile.id).inserted {
@@ -381,12 +402,14 @@ public struct ProfileDocumentValidator: Sendable {
       at: "\(base).naturalScrolling",
       issues: &issues
     )
-    validateIncludedNumber(
-      settings.keyRepeatInterval,
-      range: 1...120,
-      at: "\(base).keyRepeatInterval",
-      issues: &issues
-    )
+    if settings.keyRepeatInterval.value != KeyRepeatSpeed.off {
+      validateIncludedNumber(
+        settings.keyRepeatInterval,
+        range: KeyRepeatSpeed.enabledRange,
+        at: "\(base).keyRepeatInterval",
+        issues: &issues
+      )
+    }
     validateIncludedNumber(
       settings.initialKeyRepeatDelay,
       range: 1...300,

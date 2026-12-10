@@ -497,6 +497,12 @@ public struct NetworkProfileSettings: Codable, Hashable, Sendable {
   }
 }
 
+public enum KeyRepeatSpeed {
+  /// Profile value for disabled repetition. The system adapter maps this to the active threshold.
+  public static let off: Double = 0
+  public static let enabledRange: ClosedRange<Double> = 1...120
+}
+
 public struct InputProfileSettings: Codable, Hashable, Sendable {
   public var pointerSpeed: SettingOption<Double?>
   public var naturalScrolling: SettingOption<Bool?>

@@ -4,7 +4,7 @@ import Foundation
   import DeskSetupCore
 #endif
 
-public struct CoreAudioAdapter: SystemSettingsAdapter {
+public struct CoreAudioAdapter: ApplyUndoSupporting {
   public let group: SettingGroup = .audio
 
   private let api: any AudioSystemAPI
@@ -182,7 +182,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         )
       } else {
         issues.append(
-          fatalIssue(
+          unavailableIssue(
             key: "inputVolume",
             message: "The input device for volume is unavailable."
           )
@@ -224,7 +224,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       else {
         if settings.outputVolume.isIncluded {
           issues.append(
-            fatalIssue(
+            unavailableIssue(
               key: "outputVolume",
               message: "The output device for volume is unavailable."
             )
@@ -232,7 +232,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         }
         if settings.outputMuted.isIncluded {
           issues.append(
-            fatalIssue(
+            unavailableIssue(
               key: "outputMute",
               message: "The output device for mute is unavailable."
             )
@@ -286,34 +286,31 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     var operations: [PlannedOperation] = []
     var omissions: [PlanOmission] = []
 
-    try planDefaultDevice(
+    let inputUID = try planDefaultDevice(
       settings.defaultInputUID,
       role: .input,
       devices: devices,
+      isRequiredForControls: settings.inputVolume.isIncluded,
       operations: &operations,
       omissions: &omissions
     )
-    try planDefaultDevice(
+    let outputUID = try planDefaultDevice(
       settings.defaultOutputUID,
       role: .output,
       devices: devices,
+      isRequiredForControls: settings.outputVolume.isIncluded || settings.outputMuted.isIncluded,
       operations: &operations,
       omissions: &omissions
     )
-    try planDefaultDevice(
+    _ = try planDefaultDevice(
       settings.systemOutputUID,
       role: .systemOutput,
       devices: devices,
+      isRequiredForControls: false,
       operations: &operations,
       omissions: &omissions
     )
 
-    let inputUID: String?
-    if settings.defaultInputUID.isIncluded {
-      inputUID = settings.defaultInputUID.value
-    } else {
-      inputUID = try? api.defaultDeviceUID(for: .input)
-    }
     planInputVolume(
       settings.inputVolume,
       deviceUID: inputUID,
@@ -322,12 +319,6 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       omissions: &omissions
     )
 
-    let outputUID: String?
-    if settings.defaultOutputUID.isIncluded {
-      outputUID = settings.defaultOutputUID.value
-    } else {
-      outputUID = try? api.defaultDeviceUID(for: .output)
-    }
     planVolume(
       settings.outputVolume,
       deviceUID: outputUID,
@@ -359,11 +350,12 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       )
     }
     do {
-      try performAndVerify(decode(operation.payload))
+      let confirmed = try performAndVerify(decode(operation.payload))
       return OperationResult(
         operationID: operation.id,
         status: .succeeded,
-        message: "The audio setting was applied."
+        message: "The audio setting was applied.",
+        undoEvidence: try? encode(confirmed)
       )
     } catch {
       return OperationResult(
@@ -383,7 +375,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       )
     }
     do {
-      try performAndVerify(decode(rollbackPayload))
+      _ = try performAndVerify(decode(rollbackPayload))
       return OperationResult(
         operationID: operation.id,
         status: .rolledBack,
@@ -395,6 +387,67 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         status: .rollbackFailed,
         message: "Core Audio could not restore the previous setting."
       )
+    }
+  }
+
+  public func observeForUndo(_ operation: PlannedOperation) async -> ApplyUndoObservation {
+    guard operation.group == group, let oldData = operation.rollbackPayload else {
+      return .unavailable
+    }
+    do {
+      let target = try decode(operation.payload)
+      let old = try decode(oldData)
+      let locator = undoLocator(target)
+      let previous = undoLocator(old)
+      guard locator.key == operation.key, previous.key == locator.key,
+        locator.role != .systemOutput
+      else { return .unavailable }
+      let devices = try api.devices()
+      for uid in Set([locator.uid, previous.uid]) {
+        let matches = devices.filter { $0.uid == uid }
+        guard matches.count == 1, let device = matches.first,
+          locator.role == .input ? device.supportsInput : device.supportsOutput
+        else { return .unavailable }
+      }
+      guard let currentDefault = try api.defaultDeviceUID(for: locator.role) else {
+        return .unavailable
+      }
+
+      if case .setDefaultDevice = target {
+        return .state(try encode(.setDefaultDevice(role: locator.role, uid: currentDefault)))
+      }
+      guard locator.uid == previous.uid, currentDefault == locator.uid else { return .changed }
+      let current: AudioOperationCommand
+      switch target {
+      case .setDefaultDevice:
+        return .unavailable
+      case .setInputVolume(let uid, _):
+        guard case .available(let actual, true) = try api.inputVolume(forDeviceUID: uid)
+        else { return .unavailable }
+        current = .setInputVolume(deviceUID: uid, value: actual)
+      case .setOutputVolume(let uid, _):
+        guard case .available(let actual, true) = try api.outputVolume(forDeviceUID: uid)
+        else { return .unavailable }
+        current = .setOutputVolume(deviceUID: uid, value: actual)
+      case .setOutputMute(let uid, _):
+        guard case .available(let actual, true) = try api.outputMute(forDeviceUID: uid)
+        else { return .unavailable }
+        current = .setOutputMute(deviceUID: uid, value: actual)
+      }
+      return .state(try encode(current))
+    } catch {
+      return .unavailable
+    }
+  }
+
+  private func undoLocator(_ command: AudioOperationCommand)
+    -> (key: String, role: AudioDefaultDeviceRole, uid: String)
+  {
+    switch command {
+    case .setDefaultDevice(let role, let uid): return (role.settingKey, role, uid)
+    case .setInputVolume(let uid, _): return ("inputVolume", .input, uid)
+    case .setOutputVolume(let uid, _): return ("outputVolume", .output, uid)
+    case .setOutputMute(let uid, _): return ("outputMute", .output, uid)
     }
   }
 
@@ -676,14 +729,15 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     }
     guard let device = devices.first(where: { $0.uid == uid }) else {
       issues.append(
-        fatalIssue(key: role.settingKey, message: "The saved \(role.displayName) device is absent.")
+        unavailableIssue(
+          key: role.settingKey, message: "The saved \(role.displayName) device is absent.")
       )
       return
     }
     let supportsRole = role == .input ? device.supportsInput : device.supportsOutput
     if !supportsRole {
       issues.append(
-        fatalIssue(
+        unavailableIssue(
           key: role.settingKey,
           message: "The saved device does not support the \(role.displayName) scope."
         )
@@ -720,10 +774,13 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     _ option: SettingOption<String?>,
     role: AudioDefaultDeviceRole,
     devices: [AudioDeviceDescriptor],
+    isRequiredForControls: Bool,
     operations: inout [PlannedOperation],
     omissions: inout [PlanOmission]
-  ) throws {
-    guard option.isIncluded else { return }
+  ) throws -> String? {
+    guard option.isIncluded else {
+      return isRequiredForControls ? try? api.defaultDeviceUID(for: role) : nil
+    }
     guard let desiredUID = option.value,
       let descriptor = devices.first(where: { $0.uid == desiredUID }),
       role == .input ? descriptor.supportsInput : descriptor.supportsOutput
@@ -734,7 +791,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
           reason: "The saved \(role.displayName) device is unavailable or has the wrong scope."
         )
       )
-      return
+      return nil
     }
     let currentUID: String?
     do {
@@ -746,19 +803,23 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
           reason: "The current \(role.displayName) device could not be read."
         )
       )
-      return
+      return nil
     }
-    guard let currentUID else {
+    guard let currentUID,
+      devices.contains(where: {
+        $0.uid == currentUID && (role == .input ? $0.supportsInput : $0.supportsOutput)
+      })
+    else {
       omissions.append(
         unsupportedOmission(
           key: role.settingKey,
           reason: "The current \(role.displayName) device could not be backed up."
         )
       )
-      return
+      return nil
     }
     guard currentUID != desiredUID else {
-      return
+      return desiredUID
     }
 
     operations.append(
@@ -767,12 +828,14 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
         summary: "Change the \(role.displayName) device",
         desired: .setDefaultDevice(role: role, uid: desiredUID),
         rollback: .setDefaultDevice(role: role, uid: currentUID),
+        isFatalOnFailure: isRequiredForControls,
         preview: OperationPreview(
           previousValue: previewDevice(currentUID, among: devices),
           desiredValue: previewDevice(desiredUID, among: devices)
         )
       )
     )
+    return desiredUID
   }
 
   private func planVolume(
@@ -998,6 +1061,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     summary: String,
     desired: AudioOperationCommand,
     rollback: AudioOperationCommand,
+    isFatalOnFailure: Bool = false,
     preview: OperationPreview
   ) throws -> PlannedOperation {
     PlannedOperation(
@@ -1005,7 +1069,7 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
       key: key,
       summary: summary,
       risk: .low,
-      isFatalOnFailure: false,
+      isFatalOnFailure: isFatalOnFailure,
       preview: preview,
       payload: try encode(desired),
       rollbackPayload: try encode(rollback)
@@ -1039,31 +1103,35 @@ public struct CoreAudioAdapter: SystemSettingsAdapter {
     }
   }
 
-  private func performAndVerify(_ command: AudioOperationCommand) throws {
+  private func performAndVerify(_ command: AudioOperationCommand) throws -> AudioOperationCommand {
     try perform(command)
     switch command {
     case .setDefaultDevice(let role, let uid):
       guard try api.defaultDeviceUID(for: role) == uid else {
         throw AudioSystemError.malformedProperty("default device read-back")
       }
+      return command
     case .setOutputVolume(let deviceUID, let value):
       guard case .available(let actual, _) = try api.outputVolume(forDeviceUID: deviceUID),
         abs(actual - value) <= 0.01
       else {
         throw AudioSystemError.malformedProperty("output volume read-back")
       }
+      return .setOutputVolume(deviceUID: deviceUID, value: actual)
     case .setInputVolume(let deviceUID, let value):
       guard case .available(let actual, _) = try api.inputVolume(forDeviceUID: deviceUID),
         abs(actual - value) <= 0.01
       else {
         throw AudioSystemError.malformedProperty("input volume read-back")
       }
+      return .setInputVolume(deviceUID: deviceUID, value: actual)
     case .setOutputMute(let deviceUID, let value):
       guard case .available(let actual, _) = try api.outputMute(forDeviceUID: deviceUID),
         actual == value
       else {
         throw AudioSystemError.malformedProperty("output mute read-back")
       }
+      return command
     }
   }
 

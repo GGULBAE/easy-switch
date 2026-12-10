@@ -103,6 +103,15 @@ import Testing
             == TrayScrollResetRequest(sessionGeneration: generation, anchor: .top)
         )
         #expect(presentation.viewport == viewport)
+        let resized = CGSize(width: viewport.width, height: 420)
+        let scroll = presentation.scrollResetRequest
+        let focus = presentation.focusRequest
+        presentation.trayDidResize(sessionGeneration: generation &- 1, viewport: resized)
+        #expect(presentation.viewport == viewport)
+        presentation.trayDidResize(sessionGeneration: generation, viewport: resized)
+        #expect(presentation.viewport == resized)
+        #expect(presentation.scrollResetRequest == scroll)
+        #expect(presentation.focusRequest == focus)
         presentation.trayDidClose(sessionGeneration: generation)
       }
     }
@@ -219,8 +228,9 @@ import Testing
     func accessibilityCopyIsExplicit() {
       #expect(TrayAccessibilityCopy.captureLabel == "Capture Current Settings")
       #expect(TrayAccessibilityCopy.captureHelp.contains("without changing"))
-      #expect(TrayAccessibilityCopy.settingsLabel == "Settings")
-      #expect(TrayAccessibilityCopy.settingsHelp.contains("persistent"))
+      #expect(TrayAccessibilityCopy.settingsLabel == "Manage Profiles")
+      #expect(TrayAccessibilityCopy.settingsHelp.contains("profile editor"))
+      #expect(TrayAccessibilityCopy.settingsHelp.contains("without changing"))
       #expect(TrayAccessibilityCopy.quitLabel == "Quit Easy Switch")
     }
 

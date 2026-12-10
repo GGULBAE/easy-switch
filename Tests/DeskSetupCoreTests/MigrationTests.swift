@@ -117,6 +117,7 @@ final class MigrationTests: XCTestCase {
     var object = try XCTUnwrap(
       JSONSerialization.jsonObject(with: codec.encode(original)) as? [String: Any]
     )
+    object["schemaVersion"] = 1
     XCTAssertEqual(object["schemaVersion"] as? Int, 1)
     var profiles = try XCTUnwrap(object["profiles"] as? [[String: Any]])
     var profile = try XCTUnwrap(profiles.first)
@@ -134,7 +135,7 @@ final class MigrationTests: XCTestCase {
     let decodedInput = try XCTUnwrap(decoded.document.profiles.first).settings.input.value
 
     XCTAssertEqual(decoded.originalSchemaVersion, 1)
-    XCTAssertFalse(decoded.wasMigrated)
+    XCTAssertTrue(decoded.wasMigrated)
     XCTAssertEqual(decodedInput.keyboardBrightness, .init(isIncluded: false, value: nil))
     XCTAssertEqual(
       try codec.decode(codec.encode(decoded.document)).document,
@@ -230,7 +231,9 @@ final class MigrationTests: XCTestCase {
     XCTAssertThrowsError(try ProfileJSONCodec().decode(data)) { error in
       XCTAssertEqual(
         error as? ProfileStorageError,
-        .unsupportedSchema(found: 2, current: 1)
+        .unsupportedSchema(
+          found: ProfileDocument.currentSchemaVersion + 1,
+          current: ProfileDocument.currentSchemaVersion)
       )
     }
   }

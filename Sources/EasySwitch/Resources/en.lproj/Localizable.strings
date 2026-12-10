@@ -43,6 +43,32 @@
 "No readiness conditions." = "No readiness conditions.";
 "Planned changes" = "Planned changes";
 "%lld changes" = "%lld changes";
+"Apply Selected Changes" = "Apply Selected Changes";
+"Changes to apply this time" = "Changes to apply this time";
+"Select at least one available change." = "Select at least one available change.";
+"Not selected for this apply." = "Not selected for this apply.";
+"Select %@ to apply this setting." = "Select %@ to apply this setting.";
+"Changes selection for this apply only." = "Changes selection for this apply only.";
+"Updating the change plan…" = "Updating the change plan…";
+"%lld selected" = "%lld selected";
+"Undo Last Apply" = "Undo Last Apply";
+"Reviews what can be restored before making changes." = "Reviews what can be restored before making changes.";
+"Checking what can be restored…" = "Checking what can be restored…";
+"Restoring the reviewed changes…" = "Restoring the reviewed changes…";
+"Settings changed. Review the updated restore plan." = "Settings changed. Review the updated restore plan.";
+"There are no changes that can be safely restored." = "There are no changes that can be safely restored.";
+"Restore to" = "Restore to";
+"Check the affected values in macOS System Settings." = "Check the affected values in macOS System Settings.";
+"Restored and verified" = "Restored and verified";
+"Restore failed" = "Restore failed";
+"Restore could not be confirmed" = "Restore could not be confirmed";
+"Undo Result" = "Undo Result";
+"Review Last Apply Undo" = "Review Last Apply Undo";
+"Restore Changes" = "Restore Changes";
+"Excluded because the applied change was not verified." = "Excluded because the applied change was not verified.";
+"Excluded because the setting changed after applying." = "Excluded because the setting changed after applying.";
+"Excluded because the device or setting is unavailable." = "Excluded because the device or setting is unavailable.";
+"Excluded because a related setting could not be restored safely." = "Excluded because a related setting could not be restored safely.";
 "%lld to review" = "%lld to review";
 "Review details" = "Review details";
 "No setting needs to change." = "No setting needs to change.";
@@ -289,6 +315,11 @@
 "Key repeat" = "Key repeat";
 "Initial key repeat delay" = "Initial key repeat delay";
 "Key repeat speed" = "Key repeat speed";
+"Key repeat off" = "Key repeat off";
+"Set key repeat speed or turn it off" = "Set key repeat speed or turn it off";
+"Turning key repeat off is unavailable on this version of macOS." = "Turning key repeat off is unavailable on this version of macOS.";
+"Repeat delay is skipped while key repeat is off." = "Repeat delay is skipped while key repeat is off.";
+"Choose a repeat delay to turn key repeat back on." = "Choose a repeat delay to turn key repeat back on.";
 "Repeat delay" = "Repeat delay";
 "Fast" = "Fast";
 "Slow" = "Slow";
@@ -1331,6 +1362,7 @@
 "Not applied. Saved values are kept." = "Not applied. Saved values are kept.";
 
 "Only enabled settings change when applying this profile." = "Only enabled settings change when applying this profile.";
+"Checked settings change when you apply this profile." = "Checked settings change when you apply this profile.";
 
 "No settings available on this Mac." = "No settings available on this Mac.";
 
@@ -1339,3 +1371,88 @@
 "The previous saved and active keyboard repeat values could not both be restored." = "The previous saved and active keyboard repeat values could not both be restored.";
 "The saved keyboard repeat preference differs from the active setting." = "The saved keyboard repeat preference differs from the active setting.";
 "The active keyboard repeat setting could not be accessed." = "The active keyboard repeat setting could not be accessed.";
+
+"Settings this profile changes" = "Settings this profile changes";
+"Settings not listed here stay unchanged." = "Settings not listed here stay unchanged.";
+"No settings added. Add only what you want this profile to change." = "No settings added. Add only what you want this profile to change.";
+"Add Setting" = "Add Setting";
+"Add a setting to change when this profile is applied" = "Add a setting to change when this profile is applied";
+"Remove from Profile" = "Remove from Profile";
+"Setting actions" = "Setting actions";
+"Remove this setting from the profile while keeping its saved value" = "Remove this setting from the profile while keeping its saved value";
+
+"Matches Current Mac" = "Matches Current Mac";
+"Other Profiles" = "Other Profiles";
+"Review Available Settings" = "Review Available Settings";
+"Profile actions: %@" = "Profile actions: %@";
+"More App Actions" = "More App Actions";
+"Create Profile from Current Settings" = "Create Profile from Current Settings";
+"Review changes before applying." = "Review changes before applying.";
+"Saved output device" = "Saved output device";
+"Saved input device" = "Saved input device";
+"Output volume %lld%%" = "Output volume %lld%%";
+"Input volume %lld%%" = "Input volume %lld%%";
+"Output muted" = "Output muted";
+"Output unmuted" = "Output unmuted";
+"No settings added" = "No settings added";
+
+"Synthetic Gaming Setting" = "Synthetic Gaming Setting";
+
+"Synthetic Gaming Profile" = "Synthetic Gaming Profile";
+
+"Save or revert before importing profiles." = "Save or revert before importing profiles.";
+
+"Save" = "Save";
+
+"Revert" = "Revert";
+
+"Items in this saved setting" = "Items in this saved setting";
+
+"Remove from Saved Setting" = "Remove from Saved Setting";
+
+"Exclude this item while retaining its saved value" = "Exclude this item while retaining its saved value";
+
+"Replace all local profiles and saved settings?" = "Replace all local profiles and saved settings?";
+
+"Saved settings are also replaced by the imported library. Older files contain no saved settings." = "Saved settings are also replaced by the imported library. Older files contain no saved settings.";
+
+"Review available settings for %@" = "Review available settings for %@";
+
+"Review profile: %@" = "Review profile: %@";
+
+"tray.profile.action.review" = "Review";
+"Back to Profiles" = "Back to Profiles";
+
+"Opens the profile editor without changing the Mac." = "Opens the profile editor without changing the Mac.";
+
+"Profile settings" = "Profile settings";
+
+"Sound and Keyboard" = "Sound and Keyboard";
+
+"Other compatibility information" = "Other compatibility information";
+
+"Key repeat %lld ms" = "Key repeat %lld ms";
+
+"Repeat delay %lld ms" = "Repeat delay %lld ms";
+
+"The temporary audio device could not be confirmed. No settings were changed. Review the refreshed plan and press %@ to apply." = "The temporary audio device could not be confirmed. No settings were changed. Review the refreshed plan and press %@ to apply.";
+"Check the saved input device" = "Check the saved input device";
+"Check the saved output device" = "Check the saved output device";
+"Review the saved audio devices before applying." = "Review the saved audio devices before applying.";
+"Checking audio devices…" = "Checking audio devices…";
+"Selected audio device" = "Selected audio device";
+"This time only" = "This time only";
+"Could not confirm the saved device." = "Could not confirm the saved device.";
+"Change This Device" = "Change This Device";
+"Change Input Device for This Apply" = "Change Input Device for This Apply";
+"Change Output Device for This Apply" = "Change Output Device for This Apply";
+"Review with Saved Device" = "Review with Saved Device";
+"Review Again" = "Review Again";
+"Choose Input for This Apply" = "Choose Input for This Apply";
+"Choose Output for This Apply" = "Choose Output for This Apply";
+"Connect an audio device, then review again." = "Connect an audio device, then review again.";
+"%@ (current device)" = "%@ (current device)";
+"Your choice applies to this review only." = "Your choice applies to this review only.";
+"Review with This Device" = "Review with This Device";
+"Review This Profile Again" = "Review This Profile Again";
+"Saved device is unavailable for this role." = "Saved device is unavailable for this role.";

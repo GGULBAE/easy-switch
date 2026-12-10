@@ -133,7 +133,7 @@ func presentApplicationSettings(
 }
 
 enum RuntimeSettingsWindowLayoutPolicy {
-  static let initialContentSize = CGSize(width: 900, height: 700)
+  static let initialContentSize = CGSize(width: 780, height: 560)
   static let minimumContentSize = CGSize(width: 680, height: 480)
 }
 
@@ -495,10 +495,12 @@ final class WindowPresentationAwaiter {
   }
 }
 
-enum SettingsTab: Hashable {
+enum SettingsTab: Hashable, Identifiable {
   case profiles
   case system
   case about
+
+  var id: Self { self }
 }
 
 @MainActor
@@ -546,45 +548,126 @@ struct RuntimeSettingsRoot: View {
   }
 }
 
+enum SettingsAuxiliaryLayoutPolicy {
+  static func contentSize(for tab: SettingsTab, usesAccessibilityText: Bool) -> CGSize {
+    switch tab {
+    case .profiles: RuntimeSettingsWindowLayoutPolicy.initialContentSize
+    case .system: CGSize(width: 520, height: usesAccessibilityText ? 420 : 360)
+    case .about: CGSize(width: 440, height: usesAccessibilityText ? 400 : 340)
+    }
+  }
+}
+
 struct SettingsView: View {
   @EnvironmentObject private var model: ApplicationModel
   @Binding var selectedTab: SettingsTab
   let presentationGeneration: UInt64
+  @State private var presentedTab: SettingsTab?
+  @State private var presentedGeneration: UInt64 = 0
+  @FocusState private var focusedAuxiliaryButton: SettingsTab?
+  @AccessibilityFocusState private var accessibilityAuxiliaryButton: SettingsTab?
 
-  init(
-    selectedTab: Binding<SettingsTab>,
-    presentationGeneration: UInt64 = 0
-  ) {
+  init(selectedTab: Binding<SettingsTab>, presentationGeneration: UInt64 = 0) {
     _selectedTab = selectedTab
     self.presentationGeneration = presentationGeneration
   }
 
   var body: some View {
     VStack(spacing: 0) {
-      Picker(appLocalized("Settings"), selection: $selectedTab) {
-        Text(appLocalized("Profiles")).tag(SettingsTab.profiles)
-        Text(appLocalized("App Settings")).tag(SettingsTab.system)
-        Text(appLocalized("About")).tag(SettingsTab.about)
+      HStack(spacing: 8) {
+        Text(appLocalized("Manage Profiles"))
+          .font(.headline)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 8)
+        auxiliaryButton(.system, title: "App Settings", symbol: "gearshape")
+        auxiliaryButton(.about, title: "About", symbol: "info.circle")
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .frame(width: 420)
-      .padding(.bottom, 16)
-      .accessibilityLabel(appLocalized("Settings"))
+      .buttonStyle(.borderless)
+      .foregroundStyle(.primary)
+      .padding(.bottom, 8)
+      ProfilesSettingsView(presentationGeneration: presentationGeneration)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .padding(16)
+    .sheet(item: auxiliarySelection, onDismiss: restoreAuxiliaryFocus) { tab in
+      SettingsAuxiliarySheet(tab: tab) { selectedTab = .profiles }
+        .environmentObject(model)
+    }
+    .onChange(of: selectedTab, initial: true) { _, tab in
+      if tab != .profiles {
+        presentedTab = tab
+        presentedGeneration = presentationGeneration
+      }
+    }
+  }
 
-      Group {
-        switch selectedTab {
-        case .profiles:
-          ProfilesSettingsView(presentationGeneration: presentationGeneration)
-        case .system:
-          AppSettingsView().environmentObject(model)
-        case .about:
-          AboutSettingsView()
+  private var auxiliarySelection: Binding<SettingsTab?> {
+    Binding(
+      get: { selectedTab == .profiles ? nil : selectedTab },
+      set: { selectedTab = $0 ?? .profiles }
+    )
+  }
+
+  private func auxiliaryButton(_ tab: SettingsTab, title: String, symbol: String) -> some View {
+    Button {
+      selectedTab = tab
+    } label: {
+      Label(appLocalizedRuntime(title), systemImage: symbol)
+        .labelStyle(.iconOnly)
+        .frame(width: 28, height: 28)
+        .contentShape(Rectangle())
+    }
+    .help(appLocalizedRuntime(title))
+    .focused($focusedAuxiliaryButton, equals: tab)
+    .accessibilityFocused($accessibilityAuxiliaryButton, equals: tab)
+    .accessibilityIdentifier(tab == .system ? "settings.open-system" : "settings.open-about")
+    .uiAuditLayoutAnchor(tab == .system ? "settings.open-system" : "settings.open-about")
+  }
+
+  private func restoreAuxiliaryFocus() {
+    guard presentedGeneration == presentationGeneration, selectedTab == .profiles else { return }
+    focusedAuxiliaryButton = presentedTab
+    accessibilityAuxiliaryButton = presentedTab
+  }
+}
+
+struct SettingsAuxiliarySheet: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  let tab: SettingsTab
+  var onClose: () -> Void
+
+  var body: some View {
+    let size = SettingsAuxiliaryLayoutPolicy.contentSize(
+      for: tab, usesAccessibilityText: dynamicTypeSize.isAccessibilitySize)
+    VStack(spacing: 12) {
+      HStack {
+        Text(appLocalized(tab == .system ? "App Settings" : "About"))
+          .font(.headline)
+          .accessibilityAddTraits(.isHeader)
+          .uiAuditLayoutAnchor("settings.auxiliary.heading")
+        Spacer()
+        Button(action: onClose) {
+          Label(appLocalized("Close"), systemImage: "xmark")
+            .labelStyle(.iconOnly)
+            .frame(width: 28, height: 28)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.borderless)
+        .keyboardShortcut(.cancelAction)
+        .help(appLocalized("Close"))
+        .uiAuditLayoutAnchor("settings.auxiliary.close")
+      }
+      .foregroundStyle(.primary)
+      Divider()
+      Group {
+        if tab == .system { AppSettingsView() } else { AboutSettingsView() }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .uiAuditLayoutAnchor("settings.auxiliary.content")
     }
-    .padding(20)
+    .padding(16)
+    .frame(width: size.width, height: size.height)
+    .onExitCommand(perform: onClose)
   }
 }
 
@@ -595,53 +678,61 @@ private struct AppSettingsView: View {
   @State private var showsDiagnostics = false
 
   var body: some View {
-    Form {
-      Section(appLocalized("App behavior")) {
-        Toggle(
-          appLocalized("Launch Easy Switch at login"),
-          isOn: Binding(
-            get: { model.launchAtLoginDesired },
-            set: { model.setLaunchAtLogin($0) }
-          )
-        )
-        .accessibilityHint(appLocalized("Start the menu-bar app when you sign in to your Mac"))
-
-        if loginItemStatesDiffer || model.canRetryLoginItemRegistration {
-          Label(model.loginItemStatus, systemImage: "exclamationmark.triangle")
+    ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        GroupBox {
+          VStack(alignment: .leading, spacing: 10) {
+            Toggle(
+              isOn: Binding(
+                get: { model.launchAtLoginDesired },
+                set: { model.setLaunchAtLogin($0) }
+              )
+            ) {
+              Text(appLocalized("Launch Easy Switch at login"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch)
+            .accessibilityHint(appLocalized("Start the menu-bar app when you sign in to your Mac"))
+            if loginItemStatesDiffer || model.canRetryLoginItemRegistration {
+              Label(model.loginItemStatus, systemImage: "exclamationmark.triangle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(appLocalized("Login item status: \(model.loginItemStatus)"))
+              Button(appLocalized("Refresh Status")) { model.refreshLoginItemStatusFromSystem() }
+            }
+            if model.canRetryLoginItemRegistration {
+              Button(appLocalized("Retry Registration")) { model.retryLaunchAtLoginRegistration() }
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(6)
+        } label: {
+          Text(appLocalized("App behavior")).font(.headline).accessibilityAddTraits(.isHeader)
+        }
+        GroupBox {
+          VStack(alignment: .leading, spacing: 10) {
+            Text(
+              appLocalized(
+                "Diagnostics are only needed when a capture or apply does not behave as expected. They contain redacted local status and no telemetry."
+              )
+            )
             .font(.caption)
             .foregroundStyle(.secondary)
-            .accessibilityLabel(appLocalized("Login item status: \(model.loginItemStatus)"))
-
-          Button(appLocalized("Refresh Status")) {
-            model.refreshLoginItemStatusFromSystem()
+            Button(appLocalized("Open Diagnostics…")) { showsDiagnostics = true }
+              .accessibilityHint(
+                appLocalized("Shows redacted local status, snapshot details, and recent events")
+              )
+              .uiAuditLayoutAnchor("settings.open-diagnostics")
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(6)
+        } label: {
+          Text(appLocalized("Troubleshooting")).font(.headline).accessibilityAddTraits(.isHeader)
         }
-
-        if model.canRetryLoginItemRegistration {
-          Button(appLocalized("Retry Registration")) {
-            model.retryLaunchAtLoginRegistration()
-          }
-        }
-
       }
-
-      Section(appLocalized("Troubleshooting")) {
-        Text(
-          appLocalized(
-            "Diagnostics are only needed when a capture or apply does not behave as expected. They contain redacted local status and no telemetry."
-          )
-        )
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        Button(appLocalized("Open Diagnostics…")) {
-          showsDiagnostics = true
-        }
-        .accessibilityHint(
-          appLocalized("Shows redacted local status, snapshot details, and recent events")
-        )
-      }
+      .padding(2)
     }
-    .formStyle(.grouped)
+    .scrollBounceBehavior(.basedOnSize)
     .sheet(isPresented: $showsDiagnostics) {
       AdvancedDiagnosticsSheet()
         .environmentObject(model)
@@ -757,19 +848,7 @@ struct DiagnosticsSettingsView: View {
           }
         }
 
-        LabeledContent(
-          appLocalized("Connected displays"),
-          value: appLocalized("\(model.lastConditionContext.displays.count) detected")
-        )
-        LabeledContent(
-          appLocalized("Wi-Fi SSID"),
-          value: model.lastConditionContext.wifiSSID ?? appLocalized("Unavailable")
-        )
-        LabeledContent(
-          appLocalized("Ethernet"),
-          value: model.lastConditionContext.ethernetConnected
-            ? appLocalized("Connected") : appLocalized("Not connected")
-        )
+        LabeledContent(appLocalized("Profile settings"), value: appLocalized("Sound and Keyboard"))
         factList(
           id: "audio-input-uids",
           title: appLocalized("Audio input UIDs"),
@@ -780,16 +859,35 @@ struct DiagnosticsSettingsView: View {
           title: appLocalized("Audio output UIDs"),
           values: model.lastConditionContext.audioOutputUIDs.sorted()
         )
-        factList(
-          id: "usb-hardware-identifiers",
-          title: appLocalized("USB hardware identifiers"),
-          values: model.lastConditionContext.hardwareIdentifiers.sorted()
-        )
-        factList(
-          id: "local-ip-addresses",
-          title: appLocalized("Local IP addresses"),
-          values: model.lastConditionContext.ipAddresses.sorted()
-        )
+        AccessibleDisclosureGroup(
+          appLocalized("Other compatibility information"),
+          accessibilityIdentifier: "diagnostics.compatibility",
+          isExpanded: expansionBinding(for: "compatibility")
+        ) {
+          LabeledContent(
+            appLocalized("Connected displays"),
+            value: appLocalized("\(model.lastConditionContext.displays.count) detected")
+          )
+          LabeledContent(
+            appLocalized("Wi-Fi SSID"),
+            value: model.lastConditionContext.wifiSSID ?? appLocalized("Unavailable")
+          )
+          LabeledContent(
+            appLocalized("Ethernet"),
+            value: model.lastConditionContext.ethernetConnected
+              ? appLocalized("Connected") : appLocalized("Not connected")
+          )
+          factList(
+            id: "usb-hardware-identifiers",
+            title: appLocalized("USB hardware identifiers"),
+            values: model.lastConditionContext.hardwareIdentifiers.sorted()
+          )
+          factList(
+            id: "local-ip-addresses",
+            title: appLocalized("Local IP addresses"),
+            values: model.lastConditionContext.ipAddresses.sorted()
+          )
+        }
       }
       if let snapshot = model.lastSnapshot {
         Section(appLocalized("Snapshot details")) {
@@ -1032,9 +1130,9 @@ struct AboutSettingsView: View {
   var body: some View {
     GeometryReader { geometry in
       ScrollView {
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
           Image(systemName: "switch.2")
-            .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 42 : 56))
+            .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 36 : 40))
             .accessibilityHidden(true)
           Text(appLocalized("Easy Switch"))
             .font(.title2.bold())
@@ -1055,7 +1153,7 @@ struct AboutSettingsView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
         .frame(minHeight: geometry.size.height, alignment: .center)
       }
@@ -1149,10 +1247,10 @@ struct AboutSettingsView: View {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
   }
 
-  private let repositoryURL = URL(string: "https://github.com/GGULBAE/easy-switch")!
-  private let issuesURL = URL(string: "https://github.com/GGULBAE/easy-switch/issues")!
+  private let repositoryURL = URL(string: "https://github.com/GGULBAE/desk-setup-switcher")!
+  private let issuesURL = URL(string: "https://github.com/GGULBAE/desk-setup-switcher/issues")!
   private let licenseURL = URL(
-    string: "https://github.com/GGULBAE/easy-switch/blob/master/LICENSE")!
+    string: "https://github.com/GGULBAE/desk-setup-switcher/blob/master/LICENSE")!
   private let privacyURL = URL(
-    string: "https://github.com/GGULBAE/easy-switch/blob/master/docs/PRIVACY.md")!
+    string: "https://github.com/GGULBAE/desk-setup-switcher/blob/master/docs/PRIVACY.md")!
 }

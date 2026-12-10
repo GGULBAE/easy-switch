@@ -1,5 +1,11 @@
 # Completion criteria and evidence ledger
 
+## Installed development baseline — 2026-12-10
+
+The source baseline combines the installed Easy Switch 0.1.0 build 2 app behavior with the canonical project name and repository links. The result footer places **Undo Last Apply** at the lower left and omits the date. Synthetic renders covered the default result, a small window with accessibility text sizes, and a failure result without an undo action.
+
+The installed app and preserved build bundle were compared directly. The installation record confirmed startup and byte-identical primary and backup profiles and preferences. Actual hardware Apply/rollback, installed VoiceOver interaction and Sonoma lifecycle verification remain open.
+
 ## Easy Switch branding — 2026-12-04
 
 Verify the renamed native app and unsigned DMG, compatible local profile
@@ -10,6 +16,20 @@ The default profile-store regression checks the original primary and backup
 locations. Local DMG inspection confirmed `Easy Switch.app`, the existing
 bundle identifier, and arm64 and x86_64 slices. The Pages export and Chromium
 checks verified both languages at 1440px and 390px.
+
+## Menu bar panel height — 2026-12-04
+
+The local candidate fits actual attached content during the open session. The size policy covers growth, shrink, overflow, and unchanged sizes. The controller tests cover stale generations, and presentation tests verify that resizing keeps existing focus and scroll requests. A native popover with synthetic data grows and shrinks as a status banner and profile rows change. The branded candidate passed `make test` with 420 Swift Testing cases reported, including two opt-in skips, and the isolated native popover test.
+
+On Apple Silicon macOS 27.2.1, the universal Easy Switch 0.1.0 build 2 local DMG matches the installed bundle. The previous version quit normally and the replacement started from the same application path. The primary and backup profile files and app preferences were byte-identical before and after replacement. The previous bundle and recovery copies were retained locally. No public release gate is claimed from this local installation.
+
+## Profile editor and experimental repeat Off
+
+The local candidate adds separate Output/Input sections, the repeat-speed Off value and a guarded mode transition. Pending hardware confirmation includes enable, disable, read-back and undo on the candidate app. Keep the public release gates unchanged.
+
+## v0.1.0 source candidate — 2026-12-03
+
+Candidate scope is direct editing of included settings, a current-match menu bar list, auxiliary sheets, and schema-2 profile compatibility. Keep the [public beta checklist](DISTRIBUTION.md) open for exact-candidate Sonoma install/upgrade/recovery, private reporting, approval, and verified public publication. Local tests and a local DMG are separate evidence from these checks.
 
 ## Public-history audit overlap and approval preservation — 2026-11-15
 
@@ -484,3 +504,22 @@ This P2 ledger does not certify full-app VoiceOver/rotor behavior, complete keyb
 ## Manual hardware evidence format
 
 Use the shared and group-specific procedures in [SUPPORT-MATRIX.md](SUPPORT-MATRIX.md). Record date, macOS version, app commit, redacted hardware class, exact procedure, expected result, actual result, rollback result, sanitized diagnostic event IDs, and tester. A mock test, successful read-only snapshot, cross-architecture build, or successful apply without restore is not hardware-mutation evidence.
+
+## One-time audio device review
+
+- [ ] Verify the installed flow with supported Apple Silicon hardware using the approved audio snapshot and rollback procedure. Confirm that reconnecting the saved device and choosing an alternate both produce fresh reviews, and that losing the alternate before confirmation performs no writes.
+
+Mock tests cover the read-only review, role filtering, cancellation, scoped substitution, changed-device preflight, result re-review, and profile persistence. Hardware evidence is recorded separately.
+
+## One-time apply selection
+
+Deterministic coverage includes microphone-only operations and rollback, tied output controls and independent current-device controls, empty selection, retry after stale preflight, cancellation, and unchanged saved values and inclusion flags in the primary file, backup and export. The existing application result history records the outcome.
+
+- [ ] Verify the installed selection flow, keyboard traversal and VoiceOver on the target Mac. Confirm device dependencies, empty selection and the scoped result using the approved procedure before any hardware write.
+
+## Last apply undo and primary display
+
+Mock coverage includes read-only undo review and cancellation, a second review after external changes, paired keyboard verification, audio device and control dependencies, failed or unavailable restoration, and consumption of the session record.
+
+- [ ] Locate **Undo Last Apply** at the bottom left of the installed result window and exercise it with an approved hardware snapshot and rollback procedure.
+- [ ] Establish the two-extended-display Apple Silicon Sonoma baseline for primary display selection. On 2026-12-03, the development Mac reported one online display on macOS 27.2.1 in a read-only check.

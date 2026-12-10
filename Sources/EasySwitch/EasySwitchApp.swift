@@ -10,7 +10,7 @@ import SwiftUI
 #endif
 
 @MainActor
-private final class EasySwitchAppDelegate: NSObject, NSApplicationDelegate {
+private final class DeskSetupSwitcherAppDelegate: NSObject, NSApplicationDelegate {
   weak var model: ApplicationModel?
   weak var profileEditor: ProfileEditorModel?
   private var terminationObservation: AnyCancellable?
@@ -97,8 +97,8 @@ private final class EasySwitchAppDelegate: NSObject, NSApplicationDelegate {
 
 @main
 @MainActor
-struct EasySwitchApp: App {
-  @NSApplicationDelegateAdaptor(EasySwitchAppDelegate.self) private var appDelegate
+struct DeskSetupSwitcherApp: App {
+  @NSApplicationDelegateAdaptor(DeskSetupSwitcherAppDelegate.self) private var appDelegate
   @StateObject private var model: ApplicationModel
   @StateObject private var locationPermission: LocationPermissionController
   @StateObject private var profileEditor: ProfileEditorModel

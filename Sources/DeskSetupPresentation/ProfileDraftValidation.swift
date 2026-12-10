@@ -472,13 +472,15 @@ public struct ProfileDraftValidator: Equatable, Sendable {
     _ group: SettingGroupConfiguration<InputProfileSettings>,
     issues: inout [DraftValidationIssue]
   ) {
-    validateIncludedNumber(
-      group.value.keyRepeatInterval,
-      range: 1...120,
-      field: .input(.keyRepeatInterval),
-      group: .input,
-      issues: &issues
-    )
+    if group.value.keyRepeatInterval.value != KeyRepeatSpeed.off {
+      validateIncludedNumber(
+        group.value.keyRepeatInterval,
+        range: KeyRepeatSpeed.enabledRange,
+        field: .input(.keyRepeatInterval),
+        group: .input,
+        issues: &issues
+      )
+    }
     validateIncludedNumber(
       group.value.initialKeyRepeatDelay,
       range: 1...300,

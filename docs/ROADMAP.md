@@ -1,10 +1,42 @@
 # Roadmap
 
+## Local development baseline — 2026-12-10
+
+Use the behavior from the installed 0.1.0 build 2 as the local development baseline, including selected changes for one apply, audio device recovery, experimental repeat Off, popover resizing and the updated undo footer. The public beta gates remain open in the [distribution checklist](DISTRIBUTION.md).
+
 ## Easy Switch branding — 2026-12-04
 
 Use Easy Switch in the app, its build products, and the bilingual README and
 landing page. The update keeps the existing bundle identifier, settings
 domain, and local profile directory so it can open data from earlier builds.
+
+## Menu bar panel height — 2026-12-04
+
+Fit the attached popover to its header and scroll content after layout. An open panel can grow and shrink as profiles, status messages, or inline confirmations change. Keep the same width, menu bar anchor, and scroll and focus requests. Cap the height to the available screen space.
+
+## Profile editor and repeat Off
+
+The candidate editor groups Output and Input and preserves item-level selection. The repeat-speed slider adds an Off profile value. macOS 27.2.x capture and apply use the observed active threshold convention. Native read-only observation, simulated transitions and coupled undo are separate from hardware write verification.
+
+## v0.1.0 beta candidate — 2026-12-03
+
+Prepare the unsigned free beta with direct per-profile editing, a current-match menu bar list, and compact App Settings and About sheets. Keep compatibility with schema-2 profiles from earlier development builds and migrate schemas 0 and 1. Use the [distribution checklist](DISTRIBUTION.md) for the exact artifact and Apple Silicon/Sonoma lifecycle before public release.
+
+## Audio device selection in apply review
+
+An unavailable saved input or output can now open an apply review even without an executable operation. The user can choose a connected temporary device, reconnect and review again, or reopen the profile from a partial audio result. Confirmation rechecks the device and its plan. Keep temporary choices in the review request and reuse the stored profile for the next review.
+
+## One-time selection in apply review
+
+Applicable changes start selected. Checkboxes recalculate the plan and count for this review, with a reason for device-dependent controls omitted when a device change is unchecked. An empty selection cannot apply, and a changed preflight requires fresh confirmation. Cancellation or a new review starts from the saved configuration. Mock tests exercise the scoped planner, result read-back, persistence and export. Installed interaction and hardware remain separate checks.
+
+## Last apply undo
+
+In the result window, **Undo Last Apply** is at the bottom left and **Close** is on the right. The footer shows actions only.
+
+The result window offers a read-only undo review for the most recent eligible apply in the app session. It restores only confirmed changes with a known prior value. It rechecks the current device or preference state, groups device switches with their dependent controls, and reports the outcome of each item. The undo record is consumed by the next apply or by executing the restore.
+
+Primary display selection has a separate prerequisite. The first supported configuration calls for two extended displays and an Apple Silicon Sonoma hardware test of temporary application, confirmation, and restoration. The current Mac reports one active display on macOS 27.2.1, so the prerequisite is open.
 
 ## Parallel public-history audit with unchanged approvals — 2026-11-15
 

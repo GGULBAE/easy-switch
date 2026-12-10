@@ -400,12 +400,16 @@ enum WorkflowErrorActionPolicy {
 enum ApplyPreviewActionCopy {
   static func actionTitle(
     for mode: ApplyMode,
+    hasExclusions: Bool = false,
     languageCode: String? = nil
   ) -> String {
-    localized(
-      mode == .force ? "Apply Available Settings" : "Apply Profile",
-      languageCode: languageCode
-    )
+    let key =
+      if hasExclusions {
+        "Apply Selected Changes"
+      } else {
+        mode == .force ? "Apply Available Settings" : "Apply Profile"
+      }
+    return localized(key, languageCode: languageCode)
   }
 
   static func reviewNotice(
@@ -415,10 +419,12 @@ enum ApplyPreviewActionCopy {
   ) -> String {
     let key =
       switch reason {
-      case .initial:
+      case .initial, .selectionChanged:
         "This is a review. No setting changes until you press %@ below."
       case .refreshedSystemState:
         "The Mac changed after this preview opened. Nothing was applied; review the refreshed plan and press %@ again."
+      case .audioDeviceUnavailable:
+        "The temporary audio device could not be confirmed. No settings were changed. Review the refreshed plan and press %@ to apply."
       }
     let format = localized(key, languageCode: languageCode)
     let locale = languageCode.map(Locale.init(identifier:)) ?? .current
@@ -666,6 +672,11 @@ struct ApplyPreviewView: View {
   @AccessibilityFocusState private var isHeadingAccessibilityFocused: Bool
   @State private var expandedTechnicalOperationIDs: Set<UUID> = []
   @State private var showsReviewDetails = false
+  @State private var audioPickerRole: AudioDeviceReviewRole?
+  @FocusState private var focusedAudioRole: AudioDeviceReviewRole?
+  @State private var returningAudioFocus: AudioDeviceReviewRole?
+  @FocusState private var focusedSetting: VisibleSettingKind?
+  @State private var returningSettingFocus: VisibleSettingKind?
   let request: PendingApplyRequest
   let initialScrollAnchor: UnitPoint
   let onCancel: () -> Void
@@ -697,7 +708,22 @@ struct ApplyPreviewView: View {
   #endif
 
   private var applyActionTitle: String {
-    ApplyPreviewActionCopy.actionTitle(for: request.preparation.mode)
+    ApplyPreviewActionCopy.actionTitle(
+      for: request.preparation.mode, hasExclusions: !request.settingExclusions.isEmpty)
+  }
+
+  private var isRefreshingReview: Bool {
+    model.isPreparingApply(for: request.profile)
+  }
+
+  private var reviewRejectionReasons: [ApplyRejectionReason] {
+    let reasons = request.preparation.rejectionReasons
+    guard !request.settingExclusions.isEmpty, request.preparation.operations.isEmpty else {
+      return reasons
+    }
+    // The selection prompt explains the empty plan without implying that the
+    // saved profile itself has no settings.
+    return reasons.filter { $0 != .noIncludedSettings && $0 != .noOperations }
   }
 
   var body: some View {
@@ -705,7 +731,16 @@ struct ApplyPreviewView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           previewHeader
+          audioReviewSection
           previewSummary
+          if isRefreshingReview {
+            HStack(spacing: 8) {
+              ProgressView().controlSize(.small).accessibilityHidden(true)
+              Text(appLocalized("Updating the change plan…"))
+            }
+            .font(.caption)
+            .accessibilityElement(children: .combine)
+          }
 
           reviewSection(
             ApplyPreviewReviewOrderPolicy.primarySection,
@@ -724,19 +759,51 @@ struct ApplyPreviewView: View {
         )
         .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .id(request.id)
+      .id(request.reviewID)
       .defaultScrollAnchor(initialScrollAnchor)
       .scrollBounceBehavior(.basedOnSize)
     }
     .padding(WorkflowSurfaceMetrics.contentInset)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .sheet(
+      item: $audioPickerRole,
+      onDismiss: {
+        if !isRefreshingReview {
+          focusedAudioRole = returningAudioFocus
+        }
+        returningAudioFocus = nil
+      }
+    ) { role in
+      if let review = request.audioReviews.first(where: { $0.role == role }) {
+        AudioDeviceReviewSheet(
+          review: review,
+          onCancel: { audioPickerRole = nil },
+          onRefresh: {
+            model.refreshAudioReview(request)
+            audioPickerRole = nil
+          },
+          onChoose: { uid in
+            model.chooseAudioDevice(uid, role: role, in: request)
+            audioPickerRole = nil
+          }
+        )
+      }
+    }
     .task(id: request.id) {
       await Task.yield()
-      isHeadingAccessibilityFocused = true
+      if request.reviewReason != .selectionChanged {
+        isHeadingAccessibilityFocused = true
+      }
       if ApplyPreviewSummaryPolicy.expandsDetailsInitially(
         canExecute: request.preparation.canExecute
-      ) {
+      ) || (!request.audioReviews.isEmpty && !request.preparation.omissions.isEmpty) {
         showsReviewDetails = true
+      }
+    }
+    .onChange(of: isRefreshingReview) { _, refreshing in
+      if !refreshing, let setting = returningSettingFocus {
+        focusedSetting = setting
+        returningSettingFocus = nil
       }
     }
   }
@@ -758,8 +825,8 @@ struct ApplyPreviewView: View {
             "Executes the reviewed operations and then shows itemized results."),
           shortcut: ApplyPreviewDecisionPolicy.primaryActionShortcut,
           isDisabled: ApplyPreviewDecisionPolicy.isPrimaryActionDisabled(
-            canExecute: request.preparation.canExecute,
-            isProfileMutationLocked: model.isProfileMutationLocked
+            canExecute: request.preparation.canExecute && !request.preparation.operations.isEmpty,
+            isProfileMutationLocked: model.isProfileMutationLocked || isRefreshingReview
           ),
           isProminent: true,
           perform: onConfirm
@@ -771,26 +838,126 @@ struct ApplyPreviewView: View {
   }
 
   @ViewBuilder
+  private var audioReviewSection: some View {
+    let reviews = request.audioReviews
+    if request.reviewReason == .audioDeviceUnavailable {
+      Label(
+        ApplyPreviewActionCopy.reviewNotice(
+          for: request.reviewReason, actionTitle: applyActionTitle),
+        systemImage: "exclamationmark.triangle"
+      )
+      .font(.callout)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    if !reviews.isEmpty {
+      VStack(alignment: .leading, spacing: 10) {
+        ForEach(reviews, id: \.role) { review in
+          audioReviewRow(review)
+        }
+      }
+      .disabled(isRefreshingReview || model.isProfileMutationLocked)
+    }
+  }
+
+  private func audioReviewRow(_ review: AudioDeviceReview) -> some View {
+    let role = review.role
+    let substitution = request.audioSubstitutions[role]
+    let labels = AudioDeviceReviewSheet.labels(for: review)
+    return VStack(alignment: .leading, spacing: 7) {
+      Label(
+        AudioDeviceReviewSheet.title(for: role),
+        systemImage: substitution == nil ? "exclamationmark.circle" : "clock"
+      )
+      .font(.callout.bold())
+      if let substitution {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(labels[substitution.replacementUID] ?? appLocalized("Selected audio device"))
+          Text(appLocalized("This time only"))
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+        }
+      } else {
+        Text(
+          appLocalized(
+            review.deviceCatalogIsKnown
+              ? "Saved device is unavailable for this role." : "Could not confirm the saved device."
+          )
+        )
+        .foregroundStyle(.secondary)
+      }
+
+      ViewThatFits(in: .horizontal) {
+        HStack { audioReviewActions(role, hasSubstitution: substitution != nil) }
+        VStack(alignment: .leading) {
+          audioReviewActions(role, hasSubstitution: substitution != nil)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(10)
+    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .contain)
+  }
+
+  @ViewBuilder
+  private func audioReviewActions(_ role: AudioDeviceReviewRole, hasSubstitution: Bool) -> some View
+  {
+    Button(appLocalized("Change This Device")) {
+      returningAudioFocus = role
+      audioPickerRole = role
+    }
+    .focused($focusedAudioRole, equals: role)
+    .accessibilityLabel(
+      appLocalized(
+        role == .input
+          ? "Change Input Device for This Apply" : "Change Output Device for This Apply"))
+    if hasSubstitution {
+      Button(appLocalized("Review with Saved Device")) {
+        model.restoreSavedAudioDevice(role, in: request)
+      }
+    }
+    Button(appLocalized("Review Again")) { model.refreshAudioReview(request) }
+  }
+
+  @ViewBuilder
   private func reviewSection(
     _ section: ApplyPreviewReviewSection,
     availableWidth: CGFloat = 0
   ) -> some View {
     switch section {
     case .plannedChanges:
+      let exclusions = request.settingExclusions
       previewSection(
-        appLocalized("Planned changes"),
+        appLocalized("Changes to apply this time"),
         systemImage: "arrow.triangle.2.circlepath"
       ) {
         if request.preparation.operations.isEmpty {
-          Text(appLocalized("No setting needs to change."))
-            .foregroundStyle(.secondary)
-        } else {
+          Text(
+            appLocalized(
+              exclusions.isEmpty
+                ? "No setting needs to change." : "Select at least one available change."
+            )
+          )
+          .foregroundStyle(.secondary)
+        }
+        if !request.preparation.operations.isEmpty || !exclusions.isEmpty {
+          let operations = request.preparation.operations
           LazyVGrid(
             columns: plannedOperationColumns(for: availableWidth),
             alignment: .leading,
             spacing: ApplyPreviewOperationGridPolicy.spacing
           ) {
-            ForEach(request.preparation.operations) { operation in
+            ForEach(ProfileSettingList.order, id: \.self) { setting in
+              let settingOperations = operations.filter {
+                VisibleSettingKind(operation: $0) == setting
+              }
+              if !settingOperations.isEmpty || exclusions[setting] != nil {
+                settingRow(setting, operations: settingOperations, exclusion: exclusions[setting])
+              }
+            }
+            ForEach(operations.filter { VisibleSettingKind(operation: $0) == nil }) { operation in
               operationRow(operation)
             }
           }
@@ -822,14 +989,66 @@ struct ApplyPreviewView: View {
         }
       }
     case .rejections:
-      if !request.preparation.rejectionReasons.isEmpty {
+      if !reviewRejectionReasons.isEmpty {
         previewSection(appLocalized("Cannot apply"), systemImage: "hand.raised") {
-          ForEach(request.preparation.rejectionReasons, id: \.self) { reason in
+          ForEach(reviewRejectionReasons, id: \.self) { reason in
             Text(rejectionText(reason))
           }
         }
       }
     }
+  }
+
+  private func settingRow(
+    _ setting: VisibleSettingKind,
+    operations: [PlannedOperation],
+    exclusion: ApplySettingSelection.Exclusion?
+  ) -> some View {
+    let binding = Binding(
+      get: { exclusion == nil },
+      set: { includesChange in
+        returningSettingFocus = focusedSetting
+        model.setApplySetting(setting, includesChange: includesChange, in: request)
+      }
+    )
+    return VStack(alignment: .leading, spacing: 7) {
+      Toggle(isOn: binding) {
+        Text(appProfileSettingTitle(setting))
+          .font(.callout.weight(.semibold))
+      }
+      .toggleStyle(.checkbox)
+      .focused($focusedSetting, equals: setting)
+      .disabled(
+        isRefreshingReview || model.isProfileMutationLocked
+          || (exclusion != nil && exclusion != .user)
+      )
+      .accessibilityIdentifier("apply-preview.setting.\(setting.rawValue)")
+      .accessibilityHint(appLocalized("Changes selection for this apply only."))
+
+      switch exclusion {
+      case .user:
+        Text(appLocalized("Not selected for this apply."))
+          .foregroundStyle(.secondary)
+      case .requiredDevice(let device):
+        Text(appLocalized("Select \(appProfileSettingTitle(device)) to apply this setting."))
+          .foregroundStyle(.secondary)
+      case nil:
+        ForEach(operations) { operation in
+          if operation.risk != .low {
+            Text(riskTitle(operation.risk))
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
+          if let preview = presentationBuilder.operationPreview(for: operation) {
+            operationPreview(preview, operation: operation)
+          }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(10)
+    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .contain)
   }
 
   @ViewBuilder
@@ -976,7 +1195,7 @@ struct ApplyPreviewView: View {
     var items = [
       ApplyPreviewSummaryItem(
         id: "changes",
-        title: appLocalized("\(counts.changes) changes"),
+        title: appLocalized("\(counts.changes) selected"),
         systemImage: "arrow.right.circle"
       )
     ]
@@ -1004,7 +1223,7 @@ struct ApplyPreviewView: View {
       changes: request.preparation.operations.count,
       skipped: request.preparation.omissions.count,
       validationIssues: request.preparation.validationIssues.count,
-      rejections: request.preparation.rejectionReasons.count
+      rejections: reviewRejectionReasons.count
     )
   }
 
@@ -1057,7 +1276,7 @@ struct ApplyPreviewView: View {
     case .validation:
       request.preparation.validationIssues.isEmpty
     case .rejections:
-      request.preparation.rejectionReasons.isEmpty
+      reviewRejectionReasons.isEmpty
     }
   }
 
@@ -1236,6 +1455,100 @@ struct ApplyPreviewView: View {
   }
 }
 
+private struct AudioDeviceReviewSheet: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @AccessibilityFocusState private var headingFocused: Bool
+  @State private var selectedUID: String?
+
+  let review: AudioDeviceReview
+  let onCancel: () -> Void
+  let onRefresh: () -> Void
+  let onChoose: (String) -> Void
+
+  static func title(for role: AudioDeviceReviewRole) -> String {
+    appLocalized(role == .input ? "Input device" : "Output device")
+  }
+
+  static func labels(for review: AudioDeviceReview) -> [String: String] {
+    FriendlyNameDisambiguator().labels(for: review.candidates.map { ($0.uid, $0.name) })
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(
+        appLocalized(
+          review.role == .input ? "Choose Input for This Apply" : "Choose Output for This Apply")
+      )
+      .font(.title2.bold())
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityFocused($headingFocused)
+      if review.candidates.isEmpty {
+        Label(
+          appLocalized("Connect an audio device, then review again."),
+          systemImage: "exclamationmark.circle")
+      } else {
+        ScrollView {
+          let names = Self.labels(for: review)
+          VStack(alignment: .leading, spacing: 8) {
+            ForEach(review.candidates, id: \.uid) { device in
+              let name = names[device.uid] ?? device.name
+              let label =
+                device.uid == review.currentUID
+                ? appLocalized("\(name) (current device)") : name
+              let isSelected = selectedUID == device.uid
+              Button {
+                selectedUID = device.uid
+              } label: {
+                Label(label, systemImage: isSelected ? "largecircle.fill.circle" : "circle")
+                  .frame(maxWidth: .infinity, alignment: .leading)
+              }
+              .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+          }
+          .accessibilityElement(children: .contain)
+          .accessibilityLabel(Self.title(for: review.role))
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: 220)
+        .scrollBounceBehavior(.basedOnSize)
+        Text(appLocalized("Your choice applies to this review only."))
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+      Divider()
+      AdaptiveWorkflowActionBar(
+        cancelAction: WorkflowFooterAction(
+          id: "cancel-device-choice", title: appLocalized("Cancel"), role: .cancel,
+          shortcut: .cancel, perform: onCancel),
+        trailingActions: [
+          WorkflowFooterAction(
+            id: "review-device-choice",
+            title:
+              review.candidates.isEmpty
+              ? appLocalized("Review Again") : appLocalized("Review with This Device"),
+            isDisabled: !review.candidates.isEmpty && selectedUID == nil,
+            isProminent: true
+          ) {
+            if let selectedUID {
+              onChoose(selectedUID)
+            } else if review.candidates.isEmpty {
+              onRefresh()
+            }
+          }
+        ],
+        focusRequestID: review.role.operationKey,
+        focusesCancelOnAppear: true
+      )
+    }
+    .padding(20)
+    .frame(idealWidth: dynamicTypeSize.isAccessibilitySize ? 490 : 430)
+    .task {
+      await Task.yield()
+      headingFocused = true
+    }
+  }
+}
+
 struct ApplyResultDetailsView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @AccessibilityFocusState private var isHeadingAccessibilityFocused: Bool
@@ -1243,17 +1556,23 @@ struct ApplyResultDetailsView: View {
   let summary: ApplyResultSummary
   let result: ApplyExecutionResult
   let verification: PostApplyVerificationResult?
+  let onReviewAgain: (() -> Void)?
+  let onUndo: (() -> Void)?
   let onClose: () -> Void
 
   init(
     summary: ApplyResultSummary,
     result: ApplyExecutionResult,
     verification: PostApplyVerificationResult?,
+    onReviewAgain: (() -> Void)? = nil,
+    onUndo: (() -> Void)? = nil,
     onClose: @escaping () -> Void = {}
   ) {
     self.summary = summary
     self.result = result
     self.verification = verification
+    self.onReviewAgain = onReviewAgain
+    self.onUndo = onUndo
     self.onClose = onClose
   }
 
@@ -1348,32 +1667,38 @@ struct ApplyResultDetailsView: View {
 
   @ViewBuilder
   private var resultFooter: some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: 8) {
-        appliedAtText
-        HStack {
+    ViewThatFits(in: .horizontal) {
+      if !dynamicTypeSize.isAccessibilitySize {
+        HStack(spacing: WorkflowActionBarLayoutPolicy.horizontalItemSpacing) {
+          undoButton
           Spacer(minLength: 0)
-          closeButton
+          resultTrailingActions
         }
       }
-      .focusSection()
-    } else {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) {
-          appliedAtText
-          Spacer(minLength: 0)
-          closeButton
-            .fixedSize(horizontal: true, vertical: false)
-        }
-        VStack(alignment: .leading, spacing: 8) {
-          appliedAtText
-          HStack {
-            Spacer(minLength: 0)
-            closeButton
-          }
-        }
+      VStack(alignment: .trailing, spacing: WorkflowActionBarLayoutPolicy.verticalSpacing) {
+        undoButton
+        resultTrailingActions
       }
-      .focusSection()
+      .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+    .focusSection()
+  }
+
+  @ViewBuilder
+  private var undoButton: some View {
+    if let onUndo {
+      Button(appLocalized("Undo Last Apply"), action: onUndo)
+        .accessibilityHint(appLocalized("Reviews what can be restored before making changes."))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  @ViewBuilder
+  private var resultTrailingActions: some View {
+    closeButton
+    if let onReviewAgain {
+      Button(appLocalized("Review This Profile Again"), action: onReviewAgain)
+        .buttonStyle(.borderedProminent)
     }
   }
 
@@ -1412,12 +1737,6 @@ struct ApplyResultDetailsView: View {
       .font(.title2.bold())
       .accessibilityAddTraits(.isHeader)
       .accessibilityFocused($isHeadingAccessibilityFocused)
-  }
-
-  private var appliedAtText: some View {
-    Text(summary.appliedAt.formatted())
-      .font(.caption)
-      .foregroundStyle(.secondary)
   }
 
   private var closeButton: some View {
@@ -1475,6 +1794,17 @@ struct ApplyResultDetailsView: View {
           resultItemTitle(item)
           resultItemStatus(item, isNotVerified: isNotVerified)
         }
+      }
+      if item.status == .succeeded,
+        verification != nil, !isNotVerified, !rollbackOperationIDs.contains(item.id),
+        item.group == .audio,
+        AudioDeviceReviewRole.allCases.contains(where: { $0.operationKey == item.key }),
+        let plannedDevice = result.preparation.operations.first(where: { $0.id == item.id }),
+        let preview = ProfilePresentationBuilder().operationPreview(for: plannedDevice)
+      {
+        Text(preview.desiredValue.primaryText)
+          .font(.caption)
+          .foregroundStyle(.secondary)
       }
       Text(
         isNotVerified
@@ -1568,6 +1898,147 @@ struct ApplyResultDetailsView: View {
     case .unsupported: "nosign"
     case .rolledBack: "arrow.uturn.backward.circle"
     case .rollbackFailed: "exclamationmark.arrow.triangle.2.circlepath"
+    }
+  }
+}
+
+private struct LastApplyUndoView: View {
+  @AccessibilityFocusState private var headingFocused: Bool
+  let phase: ApplyUndoPresentation
+  let onCancel: () -> Void
+  let onConfirm: (ApplyUndoPlan) -> Void
+  let onClose: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+          Label(title, systemImage: "arrow.uturn.backward")
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($headingFocused)
+
+          switch phase {
+          case .checking:
+            ProgressView(appLocalized("Checking what can be restored…"))
+          case .restoring:
+            ProgressView(appLocalized("Restoring the reviewed changes…"))
+          case .review(let plan, let refreshed):
+            if refreshed {
+              Label(
+                appLocalized("Settings changed. Review the updated restore plan."),
+                systemImage: "exclamationmark.triangle")
+            }
+            if !plan.canExecute {
+              Text(appLocalized("There are no changes that can be safely restored."))
+            }
+            ForEach(plan.items) { item in
+              itemRow(item.operation) {
+                if let exclusion = item.exclusion {
+                  Label(exclusionText(exclusion), systemImage: "minus.circle")
+                } else if let preview = ProfilePresentationBuilder().operationPreview(
+                  for: item.operation)
+                {
+                  LabeledContent(appLocalized("Current")) {
+                    Text(
+                      appOperationPreviewValue(
+                        preview.desiredValue.compactText, operation: item.operation,
+                        isPreviousValue: false))
+                  }
+                  LabeledContent(appLocalized("Restore to")) {
+                    Text(
+                      appOperationPreviewValue(
+                        preview.previousValue.compactText, operation: item.operation,
+                        isPreviousValue: true))
+                  }
+                }
+              }
+            }
+          case .result(let items):
+            if items.contains(where: { $0.outcome == .failed || $0.outcome == .unconfirmed }) {
+              Label(
+                appLocalized("Check the affected values in macOS System Settings."),
+                systemImage: "exclamationmark.triangle")
+            }
+            ForEach(items) { item in
+              itemRow(item.operation) {
+                switch item.outcome {
+                case .restored:
+                  Label(appLocalized("Restored and verified"), systemImage: "checkmark.circle")
+                case .excluded(let reason):
+                  Label(exclusionText(reason), systemImage: "minus.circle")
+                case .failed:
+                  Label(appLocalized("Restore failed"), systemImage: "xmark.circle")
+                case .unconfirmed:
+                  Label(
+                    appLocalized("Restore could not be confirmed"),
+                    systemImage: "questionmark.circle")
+                }
+              }
+            }
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+
+      switch phase {
+      case .checking:
+        Button(appLocalized("Cancel"), role: .cancel, action: onCancel)
+          .keyboardShortcut(.cancelAction)
+      case .review(let plan, let refreshed):
+        AdaptiveWorkflowActionBar(
+          cancelAction: WorkflowFooterAction(
+            id: "cancel-undo", title: appLocalized("Cancel"), role: .cancel,
+            shortcut: .cancel, perform: onCancel),
+          trailingActions: [
+            WorkflowFooterAction(
+              id: "confirm-undo", title: appLocalized("Restore Changes"),
+              shortcut: .none, isDisabled: !plan.canExecute, isProminent: true,
+              perform: { onConfirm(plan) })
+          ],
+          focusRequestID: "\(plan.recordID.uuidString)-\(refreshed)")
+      case .restoring:
+        EmptyView()
+      case .result:
+        Button(appLocalized("Close"), action: onClose)
+          .keyboardShortcut(.cancelAction)
+      }
+    }
+    .padding(WorkflowSurfaceMetrics.contentInset)
+    .task(id: title) {
+      await Task.yield()
+      headingFocused = true
+    }
+  }
+
+  private var title: String {
+    if case .result = phase { return appLocalized("Undo Result") }
+    return appLocalized("Review Last Apply Undo")
+  }
+
+  private func itemRow<Content: View>(
+    _ operation: PlannedOperation, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(appApplicationItemTitle(operation.key))
+        .font(.headline)
+      content()
+        .font(.callout)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(10)
+    .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+    .accessibilityElement(children: .contain)
+  }
+
+  private func exclusionText(_ reason: ApplyUndoExclusion) -> String {
+    switch reason {
+    case .unverified: appLocalized("Excluded because the applied change was not verified.")
+    case .changed: appLocalized("Excluded because the setting changed after applying.")
+    case .unavailable: appLocalized("Excluded because the device or setting is unavailable.")
+    case .relatedChange:
+      appLocalized("Excluded because a related setting could not be restored safely.")
     }
   }
 }
@@ -2202,7 +2673,7 @@ struct TrayWorkflowRootView: View {
         }
       )
       .environmentObject(model)
-    } else if model.isApplyTransactionInProgress
+    } else if (model.isApplyTransactionInProgress && model.applyUndoPresentation == nil)
       || model.profiles.first(where: { $0.id == profileID }).map(model.isPreparingApply) == true
     {
       VStack(spacing: 14) {
@@ -2217,12 +2688,7 @@ struct TrayWorkflowRootView: View {
       summary.profileID == profileID,
       let result = model.lastApplyResult
     {
-      ApplyResultDetailsView(
-        summary: summary,
-        result: result,
-        verification: model.lastApplyVerification,
-        onClose: { onClose() }
-      )
+      applyResultContent(summary, result: result)
     } else {
       VStack(spacing: 14) {
         ProgressView()
@@ -2235,15 +2701,15 @@ struct TrayWorkflowRootView: View {
     }
   }
 
+  private func reviewAgainAction(for result: ApplyExecutionResult) -> (() -> Void)? {
+    guard presentation.canReviewAudioResult(result) else { return nil }
+    return { presentation.reviewAudioResultAgain(result) }
+  }
+
   private var resultDetails: some View {
     Group {
       if let summary = model.lastApplySummary, let result = model.lastApplyResult {
-        ApplyResultDetailsView(
-          summary: summary,
-          result: result,
-          verification: model.lastApplyVerification,
-          onClose: { onClose() }
-        )
+        applyResultContent(summary, result: result)
       } else {
         ContentUnavailableView(
           "No Apply Result",
@@ -2253,6 +2719,26 @@ struct TrayWorkflowRootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityFocused($accessibilityFocusTarget, equals: .noResult)
       }
+    }
+  }
+
+  @ViewBuilder
+  private func applyResultContent(
+    _ summary: ApplyResultSummary, result: ApplyExecutionResult
+  ) -> some View {
+    if let phase = model.applyUndoPresentation {
+      LastApplyUndoView(
+        phase: phase,
+        onCancel: { model.cancelApplyUndoReview() },
+        onConfirm: { model.confirmApplyUndo($0) },
+        onClose: { onClose() })
+    } else {
+      let undoAction: (() -> Void)? =
+        model.lastApplyUndoID == nil ? nil : { model.reviewLastApplyUndo() }
+      ApplyResultDetailsView(
+        summary: summary, result: result, verification: model.lastApplyVerification,
+        onReviewAgain: reviewAgainAction(for: result),
+        onUndo: undoAction, onClose: { onClose() })
     }
   }
 

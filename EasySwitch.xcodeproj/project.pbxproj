@@ -11,12 +11,17 @@
 		53334129529AD9C4335D0785 = { isa = PBXBuildFile; fileRef = 2CF0728D3E4C6E691D30BD4A; };
 		D5AEADAD6AA8D30BCD7D2BD8 = { isa = PBXBuildFile; fileRef = FE01AF5024B8B16C2967D60A; };
 		864775D2B6F42612A840683D = { isa = PBXBuildFile; fileRef = 49D6DE69D068F818CF67DAAE; };
+		B12B064A33D0230145F27F4B = { isa = PBXBuildFile; fileRef = 6F54C0326FAEBBC4B10DE451; };
+		7EDFBB2D1F6EF4F0557398BB = { isa = PBXBuildFile; fileRef = 429D5401AA7DA29CA3685729; };
+		F4AAE6E4316537B6548D93EA = { isa = PBXBuildFile; fileRef = F4A237C4DEFB46F54BF12C7F; };
 		A366D043D5A2B8E007362D49 = { isa = PBXBuildFile; fileRef = C4B2A6427451A9BFF39A2A68; };
 		CF6F8E81577212B5F569B238 = { isa = PBXBuildFile; fileRef = C1C0CDE76AADEDA022A674D1; };
 		77F17759BDFB8ACCA06A3340 = { isa = PBXBuildFile; fileRef = 8F4F613B039CCDF925D39E83; };
 		D6BA2BAE686714FB98EFB2B2 = { isa = PBXBuildFile; fileRef = F43EA553BCEADA173E8AAC71; };
 		A07BBC648E0EC9D04D055279 = { isa = PBXBuildFile; fileRef = E2E10A35868C518643D24330; };
 		B83C650D2283938D93C3EF90 = { isa = PBXBuildFile; fileRef = A0C1B758EF142ACB1375B2E7; };
+		5102A67FFB4D9B2340E4F46D = { isa = PBXBuildFile; fileRef = 9CE40E207CB0E9712A93989C; };
+		758AA1B654D9C30CA180A2FD = { isa = PBXBuildFile; fileRef = 68CEC380237641D385F92CFA; };
 		B2B2C4B117856339B3AB83D1 = { isa = PBXBuildFile; fileRef = C3447FB4204613188A0FB9F8; };
 		3BDFF5EA150D343DB142BAA4 = { isa = PBXBuildFile; fileRef = 74C5595D9AB1B1976210E57E; };
 		F1094329DF4F10773C3AF429 = { isa = PBXBuildFile; fileRef = C9B5ABB26C739AFA1F519ADD; };
@@ -63,6 +68,7 @@
 		797DAC0EA6F3957A619A6748 = { isa = PBXBuildFile; fileRef = 3BB8D1855FAD4FAAFBDBA8DB; };
 		34DDF81515E032C64307E559 = { isa = PBXBuildFile; fileRef = 30DBFB6212AB09FA3C328AE5; };
 		0DA528822ED5E0CB807A7298 = { isa = PBXBuildFile; fileRef = C75D9450986BB8E9774208B8; };
+		84B3E78015971D981DBFD521 = { isa = PBXBuildFile; fileRef = 0137BA654911963188644A66; };
 		C9CB3E094C12CC1A01364ABA = { isa = PBXBuildFile; fileRef = 2F16521478D0720DA1FAEC4D; };
 		0D423EA5C289093384F09339 = { isa = PBXBuildFile; fileRef = 0BEA34B733D35F8F2D539806; };
 		5602D152C74D55E9F1E4450E = { isa = PBXBuildFile; fileRef = C0E0F4EA93D6F6ABE8DA3CF5; };
@@ -102,12 +108,17 @@
 		2CF0728D3E4C6E691D30BD4A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Diagnostics/SensitiveDataRedactor.swift"; sourceTree = "<group>"; };
 		FE01AF5024B8B16C2967D60A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/AdapterRegistry.swift"; sourceTree = "<group>"; };
 		49D6DE69D068F818CF67DAAE = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ApplyEngine.swift"; sourceTree = "<group>"; };
+		6F54C0326FAEBBC4B10DE451 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ApplySettingSelection.swift"; sourceTree = "<group>"; };
+		429D5401AA7DA29CA3685729 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ApplyUndo.swift"; sourceTree = "<group>"; };
+		F4A237C4DEFB46F54BF12C7F = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/AudioDeviceReview.swift"; sourceTree = "<group>"; };
 		C4B2A6427451A9BFF39A2A68 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/MockSystemSettingsAdapter.swift"; sourceTree = "<group>"; };
 		C1C0CDE76AADEDA022A674D1 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/ReadinessEvaluator.swift"; sourceTree = "<group>"; };
 		8F4F613B039CCDF925D39E83 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Engine/SystemSettingsAdapter.swift"; sourceTree = "<group>"; };
 		F43EA553BCEADA173E8AAC71 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/Conditions.swift"; sourceTree = "<group>"; };
 		E2E10A35868C518643D24330 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/Profile.swift"; sourceTree = "<group>"; };
 		A0C1B758EF142ACB1375B2E7 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/ProfileApplicabilityNormalizer.swift"; sourceTree = "<group>"; };
+		9CE40E207CB0E9712A93989C = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/ProfileSettingList.swift"; sourceTree = "<group>"; };
+		68CEC380237641D385F92CFA = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/SettingPreset.swift"; sourceTree = "<group>"; };
 		C3447FB4204613188A0FB9F8 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/Settings.swift"; sourceTree = "<group>"; };
 		74C5595D9AB1B1976210E57E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Models/VisibleSettingRegistry.swift"; sourceTree = "<group>"; };
 		C9B5ABB26C739AFA1F519ADD = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeskSetupCore/Storage/ProfileDocumentMigrator.swift"; sourceTree = "<group>"; };
@@ -154,6 +165,7 @@
 		3BB8D1855FAD4FAAFBDBA8DB = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/LocationPermissionController.swift"; sourceTree = "<group>"; };
 		30DBFB6212AB09FA3C328AE5 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/ProfileEditorModel.swift"; sourceTree = "<group>"; };
 		C75D9450986BB8E9774208B8 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/ProfilesSettingsView.swift"; sourceTree = "<group>"; };
+		0137BA654911963188644A66 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/SettingSummary.swift"; sourceTree = "<group>"; };
 		2F16521478D0720DA1FAEC4D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/Settings/RuntimeSettingsWindowController.swift"; sourceTree = "<group>"; };
 		0BEA34B733D35F8F2D539806 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/Tray/TrayActionRouter.swift"; sourceTree = "<group>"; };
 		C0E0F4EA93D6F6ABE8DA3CF5 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/Tray/TrayGeometry.swift"; sourceTree = "<group>"; };
@@ -230,12 +242,17 @@
 				2CF0728D3E4C6E691D30BD4A,
 				FE01AF5024B8B16C2967D60A,
 				49D6DE69D068F818CF67DAAE,
+				6F54C0326FAEBBC4B10DE451,
+				429D5401AA7DA29CA3685729,
+				F4A237C4DEFB46F54BF12C7F,
 				C4B2A6427451A9BFF39A2A68,
 				C1C0CDE76AADEDA022A674D1,
 				8F4F613B039CCDF925D39E83,
 				F43EA553BCEADA173E8AAC71,
 				E2E10A35868C518643D24330,
 				A0C1B758EF142ACB1375B2E7,
+				9CE40E207CB0E9712A93989C,
+				68CEC380237641D385F92CFA,
 				C3447FB4204613188A0FB9F8,
 				74C5595D9AB1B1976210E57E,
 				C9B5ABB26C739AFA1F519ADD,
@@ -282,6 +299,7 @@
 				3BB8D1855FAD4FAAFBDBA8DB,
 				30DBFB6212AB09FA3C328AE5,
 				C75D9450986BB8E9774208B8,
+				0137BA654911963188644A66,
 				2F16521478D0720DA1FAEC4D,
 				0BEA34B733D35F8F2D539806,
 				C0E0F4EA93D6F6ABE8DA3CF5,
@@ -415,12 +433,17 @@
 				53334129529AD9C4335D0785,
 				D5AEADAD6AA8D30BCD7D2BD8,
 				864775D2B6F42612A840683D,
+				B12B064A33D0230145F27F4B,
+				7EDFBB2D1F6EF4F0557398BB,
+				F4AAE6E4316537B6548D93EA,
 				A366D043D5A2B8E007362D49,
 				CF6F8E81577212B5F569B238,
 				77F17759BDFB8ACCA06A3340,
 				D6BA2BAE686714FB98EFB2B2,
 				A07BBC648E0EC9D04D055279,
 				B83C650D2283938D93C3EF90,
+				5102A67FFB4D9B2340E4F46D,
+				758AA1B654D9C30CA180A2FD,
 				B2B2C4B117856339B3AB83D1,
 				3BDFF5EA150D343DB142BAA4,
 				F1094329DF4F10773C3AF429,
@@ -467,6 +490,7 @@
 				797DAC0EA6F3957A619A6748,
 				34DDF81515E032C64307E559,
 				0DA528822ED5E0CB807A7298,
+				84B3E78015971D981DBFD521,
 				C9CB3E094C12CC1A01364ABA,
 				0D423EA5C289093384F09339,
 				5602D152C74D55E9F1E4450E,
@@ -609,7 +633,7 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = "14.0";
-				MARKETING_VERSION = "0.0.10";
+				MARKETING_VERSION = "0.1.0";
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.ggulae.desk-setup-switcher";
 				PRODUCT_NAME = "Easy Switch";
@@ -630,7 +654,7 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = "14.0";
-				MARKETING_VERSION = "0.0.10";
+				MARKETING_VERSION = "0.1.0";
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.ggulae.desk-setup-switcher";
 				PRODUCT_NAME = "Easy Switch";

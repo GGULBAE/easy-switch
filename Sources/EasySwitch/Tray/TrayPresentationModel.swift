@@ -167,6 +167,7 @@ protocol TraySessionStateUpdating: AnyObject {
   func setStatusItemPresentationHandler(
     _ handler: @escaping @MainActor (TrayStatusItemPresentation) -> Void)
   func trayDidOpen(sessionGeneration: UInt64, viewport: CGSize)
+  func trayDidResize(sessionGeneration: UInt64, viewport: CGSize)
   func trayContentDidAttach(sessionGeneration: UInt64)
   func trayDidClose(sessionGeneration: UInt64)
 }
@@ -189,6 +190,7 @@ extension TraySessionStateUpdating {
   ) {}
 
   func trayContentDidAttach(sessionGeneration: UInt64) {}
+  func trayDidResize(sessionGeneration: UInt64, viewport: CGSize) {}
 }
 
 /// App-lifetime surface state. Profiles and domain results remain authoritative
@@ -444,6 +446,11 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
     }
   }
 
+  func trayDidResize(sessionGeneration: UInt64, viewport: CGSize) {
+    guard activeSessionGeneration == sessionGeneration else { return }
+    self.viewport = viewport
+  }
+
   func trayDidClose(sessionGeneration: UInt64) {
     guard activeSessionGeneration == sessionGeneration else { return }
     isTrayVisible = false
@@ -565,6 +572,7 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
   }
 
   func confirmPendingApply(_ request: PendingApplyRequest) {
+    guard model.pendingApply?.id == request.id else { return }
     let decision = DirtyApplyProtectionDecision.evaluate(
       targetProfileID: request.profile.id,
       openDraftProfileID: profileEditor.selectedProfileID,
@@ -576,9 +584,29 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
       requestApply(request.profile, mode: request.preparation.mode)
       return
     }
-    if case .rejected(let reason) = model.executePendingApply() {
+    if case .rejected(let reason) = model.executePendingApply(expectedRequestID: request.id) {
       applyDraftError = appLocalizedRuntime(reason.defaultMessage)
     }
+  }
+
+  func canReviewAudioResult(_ result: ApplyExecutionResult) -> Bool {
+    result.didExecute
+      && result.preparation.omissions.contains { omission in
+        omission.group == .audio
+          && ["defaultInput", "defaultOutput", "inputVolume", "outputVolume", "outputMute"]
+            .contains(omission.key)
+      }
+      && model.profiles.contains { $0.id == result.preparation.profileID }
+  }
+
+  func reviewAudioResultAgain(_ result: ApplyExecutionResult) {
+    let profileID = result.preparation.profileID
+    guard !model.isProfileMutationLocked, model.lastApplySummary?.profileID == profileID,
+      model.lastApplyResult?.completedAt == result.completedAt, canReviewAudioResult(result)
+    else { return }
+    let mode = result.preparation.mode
+    setWorkflowDestination(.applyPreview(profileID, mode))
+    beginApplyWorkflow(profileID: profileID, mode: mode)
   }
 
   func cancelApplyWorkflow() {
@@ -601,6 +629,7 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
   /// and terminal presentation state are consumed.
   func handleWorkflowWindowClose() {
     cancelInFlightWorkflowTask()
+    model.cancelApplyUndoReview()
     switch workflowDestination {
     case .permission:
       cancelPermissionWorkflow()

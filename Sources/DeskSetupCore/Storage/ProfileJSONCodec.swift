@@ -48,6 +48,8 @@ public struct ProfileJSONCodec: Sendable {
 
   public func encode(_ document: ProfileDocument) throws -> Data {
     try validator.validate(document)
+    let document = try ProfileComposition.resolving(document)
+    try validator.validate(document)
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .custom { date, encoder in
       var container = encoder.singleValueContainer()
@@ -86,7 +88,7 @@ public struct ProfileJSONCodec: Sendable {
       throw ProfileStorageError.invalidJSON(String(describing: error))
     }
     try validator.validate(decodedDocument)
-    let document = normalizer.normalize(decodedDocument)
+    let document = normalizer.normalize(try ProfileComposition.resolving(decodedDocument))
     try validator.validate(document)
     return DecodedProfileDocument(
       document: document,
