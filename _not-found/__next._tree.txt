@@ -1,4 +1,4 @@
-:HL["/desk-setup-switcher/_next/static/chunks/070mqakz7xi-w.css","style"]
+:HL["/easy-switch/_next/static/chunks/070mqakz7xi-w.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"pYff2Q_C_HIdpNKgsEhnZ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"Zv1dZLbngv3nJArGtlmtc","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
