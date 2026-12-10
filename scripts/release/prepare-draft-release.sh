@@ -37,7 +37,7 @@ done
 [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || {
     release_die "Draft release preparation is restricted to GitHub-hosted runners."
 }
-[[ "$GITHUB_REPOSITORY" == GGULBAE/desk-setup-switcher ]] || {
+[[ "$GITHUB_REPOSITORY" == GGULBAE/easy-switch ]] || {
     release_die "Unexpected GitHub repository identity."
 }
 [[ "$RELEASE_TAG" == "v$VERSION" ]] || {
@@ -112,7 +112,7 @@ repository_root="$(git rev-parse --show-toplevel)" || {
 }
 origin_url="$(git remote get-url origin)" || release_die "The origin URL could not be read."
 case "$origin_url" in
-    https://github.com/GGULBAE/desk-setup-switcher|https://github.com/GGULBAE/desk-setup-switcher.git|git@github.com:GGULBAE/desk-setup-switcher.git) ;;
+    https://github.com/GGULBAE/easy-switch|https://github.com/GGULBAE/easy-switch.git|git@github.com:GGULBAE/easy-switch.git) ;;
     *) release_die "The origin URL does not identify the expected repository." ;;
 esac
 git check-ref-format --allow-onelevel "$RELEASE_TAG" >/dev/null || {

@@ -52,7 +52,7 @@ release_require_execution_context() {
     [[ "${RELEASE_PROTECTED_ENVIRONMENT:-}" == "$protected_environment" ]] || {
         release_die "The protected release environment marker is missing or incorrect."
     }
-    [[ "${GITHUB_REPOSITORY:-}" == GGULBAE/desk-setup-switcher ]] || {
+    [[ "${GITHUB_REPOSITORY:-}" == GGULBAE/easy-switch ]] || {
         release_die "Unexpected GitHub repository identity."
     }
     release_require_env RUNNER_TEMP

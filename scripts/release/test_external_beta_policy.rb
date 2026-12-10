@@ -11,7 +11,7 @@ require "tmpdir"
 class ExternalBetaPolicyTestSuite
   SCRIPT = File.expand_path("external_beta_policy.rb", __dir__)
   TEMPLATE_SCRIPT = File.expand_path("external_beta_template_cli.rb", __dir__)
-  REPOSITORY = "GGULBAE/desk-setup-switcher"
+  REPOSITORY = "GGULBAE/easy-switch"
   TAG = "v0.1.0"
   VERSION = "0.1.0"
   COMMIT = "a" * 40

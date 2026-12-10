@@ -2,7 +2,7 @@
 
 ## Purpose and measured baseline
 
-The user requested shorter CI while retaining every existing check. The previous exact-source [CI run 43691766387](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/43691766387), commit `3911c8d3ee03dccfddaba3b93021cbff339d6606`, spent 50m46s in `make verify`, followed by 7m29s in `make audit-public-release`. Its app job ran about 59 minutes. The serial release-tooling stage accounted for about 40m10s; publication, remote-controls collection, and legacy containment were the largest independent suites.
+The user requested shorter CI while retaining every existing check. The previous exact-source [CI run 43691766387](https://github.com/GGULBAE/easy-switch/actions/runs/43691766387), commit `3911c8d3ee03dccfddaba3b93021cbff339d6606`, spent 50m46s in `make verify`, followed by 7m29s in `make audit-public-release`. Its app job ran about 59 minutes. The serial release-tooling stage accounted for about 40m10s; publication, remote-controls collection, and legacy containment were the largest independent suites.
 
 ## Change and execution contract
 
@@ -47,7 +47,7 @@ Local `make verify` for the initial `af8bfaa` implementation completed with exit
 
 ### Longer-running fixture correction
 
-The [first parallel CI](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/43702220145) correctly failed the remote-controls collector's final pre-publication success fixture. That suite took over 15 minutes under concurrent CI load. Three fixture blocks updated `observedAt` but retained the token's earlier `issuedAt`, violating the unchanged production 900-second issuance-capture limit. The same suite passed locally, where it completed sooner.
+The [first parallel CI](https://github.com/GGULBAE/easy-switch/actions/runs/43702220145) correctly failed the remote-controls collector's final pre-publication success fixture. That suite took over 15 minutes under concurrent CI load. Three fixture blocks updated `observedAt` but retained the token's earlier `issuedAt`, violating the unchanged production 900-second issuance-capture limit. The same suite passed locally, where it completed sooner.
 
 The three fresh observations now mint consistent synthetic issuance/expiry metadata, following the existing final-pre-tag fixture pattern. All assertions and production validation remain intact, including intentional backdated-observation and reused-source rejection. A frozen-clock reproduction executes the actual three fixture blocks at 30 minutes after initial issuance: all three old blocks fail and all three corrected blocks pass the same production manual-evidence validator. The unchanged collector-v2 tests also retain the exact 900-second acceptance and 901-second rejection boundaries. Full local verification and exact-source CI are repeated for this correction; failed CI is never used as performance-completion evidence.
 

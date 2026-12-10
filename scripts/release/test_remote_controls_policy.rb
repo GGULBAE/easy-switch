@@ -439,7 +439,7 @@ class RemoteControlsPolicyTestSuite
       "head_sha" => EXPECTED_COMMIT,
       "status" => "completed",
       "conclusion" => "success",
-      "check_run_url" => "https://api.github.com/repos/synthetic-operator/desk-setup-switcher/check-runs/11001"
+      "check_run_url" => "https://api.github.com/repos/synthetic-operator/easy-switch/check-runs/11001"
     }
 
     run("collector enforces paged totals and duplicate names or IDs") do
@@ -465,7 +465,7 @@ class RemoteControlsPolicyTestSuite
         "target" => "branch",
         "enforcement" => "active",
         "source_type" => "Repository",
-        "source" => "synthetic-operator/desk-setup-switcher"
+        "source" => "synthetic-operator/easy-switch"
       }
       assert_collection_unavailable do
         RemoteControlsCollector.ruleset_summaries([summary, summary.dup])
@@ -488,7 +488,7 @@ class RemoteControlsPolicyTestSuite
         "target" => "branch",
         "enforcement" => "active",
         "sourceType" => "Repository",
-        "source" => "synthetic-operator/desk-setup-switcher"
+        "source" => "synthetic-operator/easy-switch"
       }
       detail = {
         "id" => 102,
@@ -496,7 +496,7 @@ class RemoteControlsPolicyTestSuite
         "target" => "branch",
         "enforcement" => "active",
         "source_type" => "Repository",
-        "source" => "synthetic-operator/desk-setup-switcher",
+        "source" => "synthetic-operator/easy-switch",
         "conditions" => {
           "ref_name" => { "include" => ["refs/heads/master"], "exclude" => [] }
         },
@@ -537,18 +537,18 @@ class RemoteControlsPolicyTestSuite
       assert_collection_unavailable do
         RemoteControlsCollector.normalize_workflow_jobs(
           [{ "total_count" => 2, "items" => [workflow_job] }],
-          "synthetic-operator/desk-setup-switcher"
+          "synthetic-operator/easy-switch"
         )
       end
       assert_collection_unavailable do
         RemoteControlsCollector.normalize_workflow_jobs(
           [{ "total_count" => 2, "items" => [workflow_job, workflow_job.dup] }],
-          "synthetic-operator/desk-setup-switcher"
+          "synthetic-operator/easy-switch"
         )
       end
       jobs = RemoteControlsCollector.normalize_workflow_jobs(
         [{ "total_count" => 1, "items" => [workflow_job] }],
-        "synthetic-operator/desk-setup-switcher"
+        "synthetic-operator/easy-switch"
       )
       assert_equal(10_001, jobs.first.fetch("id"))
       assert_equal(11_001, jobs.first.fetch("checkRunId"))

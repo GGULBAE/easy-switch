@@ -150,19 +150,19 @@ emit_failure() {
 }
 
 case "$endpoint" in
-    "/repos/GGULBAE/desk-setup-switcher/actions/runs/$MOCK_ORIGIN_RUN_ID")
+    "/repos/GGULBAE/easy-switch/actions/runs/$MOCK_ORIGIN_RUN_ID")
         [[ "$MOCK_SCENARIO" != run-api-error ]] || emit_failure
         exec /bin/cat "$MOCK_RUN_RESPONSE"
         ;;
-    "/repos/GGULBAE/desk-setup-switcher/actions/artifacts/$MOCK_ARTIFACT_ID")
+    "/repos/GGULBAE/easy-switch/actions/artifacts/$MOCK_ARTIFACT_ID")
         [[ "$MOCK_SCENARIO" != artifact-api-error ]] || emit_failure
         exec /bin/cat "$MOCK_ARTIFACT_RESPONSE"
         ;;
-    "/repos/GGULBAE/desk-setup-switcher/actions/runs/$MOCK_ORIGIN_RUN_ID/attempts/1/jobs?per_page=100")
+    "/repos/GGULBAE/easy-switch/actions/runs/$MOCK_ORIGIN_RUN_ID/attempts/1/jobs?per_page=100")
         [[ "$MOCK_SCENARIO" != jobs-api-error ]] || emit_failure
         exec /bin/cat "$MOCK_JOBS_RESPONSE"
         ;;
-    "/repos/GGULBAE/desk-setup-switcher/actions/artifacts/$MOCK_ARTIFACT_ID/zip")
+    "/repos/GGULBAE/easy-switch/actions/artifacts/$MOCK_ARTIFACT_ID/zip")
         [[ "$MOCK_SCENARIO" != download-api-error ]] || emit_failure
         exec /bin/cat "$MOCK_DOWNLOAD_ARCHIVE"
         ;;
@@ -345,7 +345,7 @@ write_api_fixtures() {
       File.binwrite(jobs_path, JSON.generate({ "total_count" => jobs.length, "jobs" => jobs }) + "\n")
     ' "$scenario" "$case_root/run.json" "$case_root/artifact.json" "$case_root/jobs.json" \
         "$origin_run_id" "$artifact_id" "$repository_id" "$expected_commit" \
-        GGULBAE/desk-setup-switcher "$tag" "$artifact_name" "$case_root/archive.zip" \
+        GGULBAE/easy-switch "$tag" "$artifact_name" "$case_root/archive.zip" \
         "$archive_digest"
 
     if [[ "$scenario" == run-invalid-json ]]; then
@@ -424,7 +424,7 @@ setup_case() {
             }
           }
           File.binwrite(path, JSON.generate(manifest) + "\n")
-        ' "$expected_directory/release-manifest.json" GGULBAE/desk-setup-switcher \
+        ' "$expected_directory/release-manifest.json" GGULBAE/easy-switch \
             0.0.9 v0.0.9 "$predecessor_build" "$expected_commit" "$origin_run_id" \
             "$dmg_name" "$expected_predecessor_dmg_sha256" \
             "$expected_directory/$dmg_name"
@@ -489,7 +489,7 @@ run_target_with_overrides() {
         "GITHUB_REF=refs/tags/$current_tag" \
         "GITHUB_REF_NAME=$current_tag" \
         "RELEASE_PROTECTED_ENVIRONMENT=$protected_environment" \
-        GITHUB_REPOSITORY=GGULBAE/desk-setup-switcher \
+        GITHUB_REPOSITORY=GGULBAE/easy-switch \
         "GITHUB_RUN_ID=$current_id" \
         GITHUB_RUN_ATTEMPT=1 \
         RUNNER_ENVIRONMENT=github-hosted \
@@ -544,7 +544,7 @@ assert_no_credential_leak() {
 }
 
 assert_commands_are_read_only() {
-    if grep -Ev -q '^api --hostname github\.com --method GET -H Accept:\\ application/vnd\.github\+json -H X-GitHub-Api-Version:\\ 2022-11-28 /repos/GGULBAE/desk-setup-switcher/actions/' "$command_log"; then
+    if grep -Ev -q '^api --hostname github\.com --method GET -H Accept:\\ application/vnd\.github\+json -H X-GitHub-Api-Version:\\ 2022-11-28 /repos/GGULBAE/easy-switch/actions/' "$command_log"; then
         fail "Candidate restoration invoked a non-read-only GitHub command."
     fi
     pass

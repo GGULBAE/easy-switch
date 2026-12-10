@@ -5,15 +5,15 @@
   "repository": {
     "id": 424242,
     "nodeId": "R_SYNTHETIC_DESK_SETUP_SWITCHER",
-    "name": "desk-setup-switcher",
-    "fullName": "synthetic-operator/desk-setup-switcher",
+    "name": "easy-switch",
+    "fullName": "synthetic-operator/easy-switch",
     "visibility": "public",
     "defaultBranch": "master",
     "archived": false,
     "disabled": false,
     "hasDiscussions": false,
     "description": "Capture, edit, and safely apply local macOS desk setup profiles.",
-    "homepage": "https://example.invalid/desk-setup-switcher",
+    "homepage": "https://example.invalid/easy-switch",
     "topics": [
       "macos",
       "menu-bar",

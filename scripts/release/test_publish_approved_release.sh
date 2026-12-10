@@ -128,7 +128,7 @@ case "${1:-}" in
         ;;
     remote)
         [[ "$#" == 3 && "$2" == get-url && "$3" == origin ]] || exit 81
-        printf 'https://github.com/GGULBAE/desk-setup-switcher.git\n'
+        printf 'https://github.com/GGULBAE/easy-switch.git\n'
         ;;
     check-ref-format)
         [[ "$#" == 3 && "$2" == --allow-onelevel && "$3" == "$MOCK_TAG" ]] || exit 82
@@ -376,7 +376,7 @@ abort "unsafe gh config directory" unless File.basename(config_dir) == "gh-confi
 remote_dir = ENV.fetch("MOCK_REMOTE_ASSETS")
 scenario = ENV.fetch("MOCK_SCENARIO")
 tag = ENV.fetch("MOCK_TAG")
-repository = "GGULBAE/desk-setup-switcher"
+repository = "GGULBAE/easy-switch"
 release_id = 7001
 names = File.readlines(ENV.fetch("MOCK_EXPECTED_ASSETS"), chomp: true)
 names << "unexpected.bin" if scenario == "extra-asset"
@@ -688,7 +688,7 @@ write_approval_record() {
       value = {
         "schemaVersion" => "desk-setup-switcher.publication-approval/v2",
         "subject" => {
-          "repository" => "GGULBAE/desk-setup-switcher",
+          "repository" => "GGULBAE/easy-switch",
           "tag" => "v0.1.0",
           "commit" => "a" * 40,
           "remoteControlsObservedMasterCommit" => observed_master,
@@ -838,13 +838,13 @@ run_scenario() {
           "version" => "0.1.0",
           "tag" => "v0.1.0",
           "commit" => "a" * 40,
-          "namespace" => "https://github.com/GGULBAE/desk-setup-switcher/release-evidence/v0.1.0/#{dmg_sha}",
+          "namespace" => "https://github.com/GGULBAE/easy-switch/release-evidence/v0.1.0/#{dmg_sha}",
           "created" => created_at.utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
           "buildNumber" => "2",
           "run" => {
             "id" => 8001,
             "attempt" => 1,
-            "url" => "https://github.com/GGULBAE/desk-setup-switcher/actions/runs/8001"
+            "url" => "https://github.com/GGULBAE/easy-switch/actions/runs/8001"
           }
         },
         "toolchain" => {
@@ -923,11 +923,11 @@ run_scenario() {
       release["created"] = (Time.iso8601(now_text) - 12 * 86_400).utc.iso8601
       release["buildNumber"] = "1"
       release["namespace"] =
-        "https://github.com/GGULBAE/desk-setup-switcher/release-evidence/v0.0.9/#{dmg_sha}"
+        "https://github.com/GGULBAE/easy-switch/release-evidence/v0.0.9/#{dmg_sha}"
       release["run"] = {
         "id" => 7999,
         "attempt" => 1,
-        "url" => "https://github.com/GGULBAE/desk-setup-switcher/actions/runs/7999"
+        "url" => "https://github.com/GGULBAE/easy-switch/actions/runs/7999"
       }
       manifest.fetch("lineage").fetch("notary")["archiveFilename"] = File.basename(dmg_path)
       manifest.fetch("lineage")["finalStapledDmg"] = {
@@ -964,7 +964,7 @@ run_scenario() {
       predecessor_manifest_sha = Digest::SHA256.hexdigest(predecessor_manifest_bytes)
       predecessor_provenance_sha = Digest::SHA256.hexdigest(predecessor_provenance_bytes)
       candidate = {
-        "repository" => "GGULBAE/desk-setup-switcher",
+        "repository" => "GGULBAE/easy-switch",
         "tag" => release.fetch("tag"),
         "commit" => release.fetch("commit"),
         "version" => release.fetch("version"),
@@ -1032,7 +1032,7 @@ run_scenario() {
           "desk-setup-switcher.candidate-inventory/v0" :
           "desk-setup-switcher.candidate-inventory/v1",
         "subject" => {
-          "repository" => "GGULBAE/desk-setup-switcher",
+          "repository" => "GGULBAE/easy-switch",
           "workflowPath" => ".github/workflows/signed-release-candidate.yml",
           "operation" => "build-candidate",
           "currentCandidateRunId" => 8001,
@@ -1312,7 +1312,7 @@ run_scenario() {
             {
             "type" => "fine-grained-personal-access-token",
             "resourceOwner" => "GGULBAE",
-            "repositorySelection" => ["GGULBAE/desk-setup-switcher"],
+            "repositorySelection" => ["GGULBAE/easy-switch"],
             "accountPermissions" => [],
             "organizationPermissions" => [],
               "issuedAt" => observed.iso8601,
@@ -1390,7 +1390,7 @@ run_scenario() {
         when Array
           value.map! { |child| rewrite.call(child) }
         when String
-          return "GGULBAE/desk-setup-switcher" if value == "synthetic-operator/desk-setup-switcher"
+          return "GGULBAE/easy-switch" if value == "synthetic-operator/easy-switch"
           return "GGULBAE" if value.casecmp?("synthetic-operator")
           return "release-reviewer" if value.casecmp?("synthetic-reviewer")
           return observed_master if value == "a" * 40
@@ -1423,7 +1423,7 @@ run_scenario() {
         when Array
           value.map! { |child| rewrite_final.call(child) }
         when String
-          return "GGULBAE/desk-setup-switcher" if value == "synthetic-operator/desk-setup-switcher"
+          return "GGULBAE/easy-switch" if value == "synthetic-operator/easy-switch"
           return "GGULBAE" if value.casecmp?("synthetic-operator")
           return "release-reviewer" if value.casecmp?("synthetic-reviewer")
           value
@@ -1662,7 +1662,7 @@ run_scenario() {
         "GITHUB_REF_TYPE=tag"
         "GITHUB_REF=refs/tags/v0.1.0"
         "GITHUB_REF_NAME=v0.1.0"
-        "GITHUB_REPOSITORY=GGULBAE/desk-setup-switcher"
+        "GITHUB_REPOSITORY=GGULBAE/easy-switch"
         "GITHUB_RUN_ID=8101"
         "GITHUB_RUN_ATTEMPT=$publication_attempt"
         "GITHUB_ACTOR=GGULBAE"
@@ -1882,10 +1882,10 @@ run_scenario() {
           raise unless patch_index && patch_index >= 3
           endpoints = calls.map(&:last)
           expected = [
-            "/repos/GGULBAE/desk-setup-switcher/releases?per_page=100",
-            "/repos/GGULBAE/desk-setup-switcher/releases/7001/assets?per_page=100",
-            "/repos/GGULBAE/desk-setup-switcher/releases/7001",
-            "/repos/GGULBAE/desk-setup-switcher/releases/7001"
+            "/repos/GGULBAE/easy-switch/releases?per_page=100",
+            "/repos/GGULBAE/easy-switch/releases/7001/assets?per_page=100",
+            "/repos/GGULBAE/easy-switch/releases/7001",
+            "/repos/GGULBAE/easy-switch/releases/7001"
           ]
           raise unless endpoints[(patch_index - 3)..patch_index] == expected
         ' "$command_log" || {

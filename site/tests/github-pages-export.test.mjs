@@ -47,6 +47,9 @@ async function filesBelow(directory, prefix = "") {
 test("exports the approved indexable holding site under the repository base path", async () => {
   const html = await readFile(new URL("index.html", output), "utf8");
 
+  assert.equal(siteURL, "https://ggulbae.github.io/easy-switch/");
+  assert.match(html, /href="https:\/\/github\.com\/GGULBAE\/easy-switch"/);
+  assert.match(html, /Easy Switch on GitHub/);
   assert.match(html, new RegExp(`<link rel="canonical" href="${siteURL}"`));
   assert.match(html, new RegExp(`<meta property="og:url" content="${siteURL}"`));
   assert.doesNotMatch(html, /<meta name="robots" content="noindex/i);

@@ -1,7 +1,7 @@
 const schemaVersion = "desk-setup-switcher.site-release/v1";
 const version = "0.1.0";
 const tag = "v0.1.0";
-const releaseURL = "https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.1.0";
+const releaseURL = "https://github.com/GGULBAE/easy-switch/releases/tag/v0.1.0";
 const exactKeys = ["releaseURL", "schemaVersion", "state", "tag", "version"];
 
 /**

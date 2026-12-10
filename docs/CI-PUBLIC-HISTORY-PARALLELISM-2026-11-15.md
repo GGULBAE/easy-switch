@@ -2,7 +2,7 @@
 
 ## Goal and baseline
 
-Run the public-history audit alongside app verification while keeping every existing check and approval condition. The preceding successful [CI 43706480020](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/43706480020), source `800757a32903e7dc3b0e02c6e8ff2fa90b266f8e`, took 38m44s: `make verify` used 30m51s and the subsequent public-history audit used 7m37s. New performance claims require a successful exact-source CI comparison.
+Run the public-history audit alongside app verification while keeping every existing check and approval condition. The preceding successful [CI 43706480020](https://github.com/GGULBAE/easy-switch/actions/runs/43706480020), source `800757a32903e7dc3b0e02c6e8ff2fa90b266f8e`, took 38m44s: `make verify` used 30m51s and the subsequent public-history audit used 7m37s. New performance claims require a successful exact-source CI comparison.
 
 ## Execution and approval contract
 
@@ -44,7 +44,7 @@ The earlier local attempt exposed the parent's old serial-step/path expectations
 
 ## Hosted timeout and bounded Git transport — 2026-11-16
 
-Initial [CI 43790382387](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/43790382387), source `4237c94`, timed out at the unchanged 60-minute limit. Its public-site job passed in 3m00s. App verification itself passed in 1,983.39 seconds, including all 4,922 release assertions, 387 Swift tests, builds, analysis, and DMG verification. The audit never returned, and package upload remained blocked. This cancelled run is not a successful performance benchmark.
+Initial [CI 43790382387](https://github.com/GGULBAE/easy-switch/actions/runs/43790382387), source `4237c94`, timed out at the unchanged 60-minute limit. Its public-site job passed in 3m00s. App verification itself passed in 1,983.39 seconds, including all 4,922 release assertions, 387 Swift tests, builds, analysis, and DMG verification. The audit never returned, and package upload remained blocked. This cancelled run is not a successful performance benchmark.
 
 The scanner's two `git cat-file --batch` readers wrote the complete request inventory before reading responses. If the request and response pipes both fill, neither process can advance. Each reader now writes and flushes one object request, validates and drains its complete header/body/separator, then requests the next object. Every object/path/message and every existing validation and rejection remains in the same scan. No scanning rule, reviewed synthetic-blob approval, timeout, publication policy, or workflow approval condition changes.
 

@@ -198,7 +198,7 @@ Its `token` field must also be exactly:
 {
   "type": "fine-grained-personal-access-token",
   "resourceOwner": "GGULBAE",
-  "repositorySelection": ["GGULBAE/desk-setup-switcher"],
+  "repositorySelection": ["GGULBAE/easy-switch"],
   "accountPermissions": [],
   "organizationPermissions": [],
   "issuedAt": "<canonical-token-issuance-UTC-time>",
@@ -277,7 +277,7 @@ has exactly these keys and no duplicates or extensions:
 {
   "schemaVersion": "desk-setup-switcher.publication-approval/v2",
   "subject": {
-    "repository": "GGULBAE/desk-setup-switcher",
+    "repository": "GGULBAE/easy-switch",
     "tag": "v0.1.0",
     "commit": "<exact-tag-commit>",
     "remoteControlsObservedMasterCommit": "<pre-approval-master-commit>",

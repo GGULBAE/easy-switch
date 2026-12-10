@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Support question
-    url: https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml
+    url: https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml
     about: Ask about installation, use, permissions, recovery, or removal without sensitive data.
   - name: Security reporting instructions
-    url: https://github.com/GGULBAE/desk-setup-switcher/security/policy
+    url: https://github.com/GGULBAE/easy-switch/security/policy
     about: Do not use public issues; check the current private-reporting status and safe contact path.

@@ -3,7 +3,7 @@
 Last updated: 2026-12-03
 
 The maintainer has approved publishing the bilingual project landing page at
-<https://ggulbae.github.io/desk-setup-switcher/>. This approval covers the
+<https://ggulbae.github.io/easy-switch/>. This approval covers the
 public **holding** page only. It does not publish an app build, enable a
 download, approve `v0.1.0`, or change `site/release-publication.json` from
 `holding`.
@@ -40,7 +40,7 @@ publishes the already generated static files; `.nojekyll` prevents a Jekyll
 transformation.
 
 The builder strictly reads both publication records, accepts only the approved
-`https://ggulbae.github.io` origin and fixed `/desk-setup-switcher` base path,
+`https://ggulbae.github.io` origin and fixed `/easy-switch` base path,
 and rejects any release state other than `holding` with a null release URL. It
 disables Next.js build telemetry and writes only `site/out`. Before a branch
 update, `npm run test:pages`, the repository public-surface gate, and a clean
@@ -61,7 +61,7 @@ Before treating a run as published:
 
 - `site/site-publication.json` approves only the exact
   `https://ggulbae.github.io` origin, while the Pages builder fixes the base
-  path to `/desk-setup-switcher` and composes the canonical URL above;
+  path to `/easy-switch` and composes the canonical URL above;
 - `site/release-publication.json` remains `holding` with a null release URL;
 - the Pages build and repository public-surface verification pass on the exact
   source commit recorded by the generated branch commit;
@@ -77,17 +77,21 @@ are reviewed. Publishing future download copy requires a separate authorization
 that deliberately changes both the release record and the static builder's
 holding-only guard; a release-record edit by itself cannot make that copy live.
 
+Use the canonical project URL above in public links. GitHub redirects old
+repository links after a rename, but project-site URLs do not receive that
+redirect. Check the new Pages URL before treating a repository rename as live.
+
 ## Initial publication evidence — 2026-09-13 KST
 
 - Source commit `fed2b051ea2951c8a15cc24864379e8ab96dc2f3` passed both
   jobs in [CI run
-  34700713290](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/34700713290)
+  34700713290](https://github.com/GGULBAE/easy-switch/actions/runs/34700713290)
   and was rebuilt from a detached exact-commit worktree with zero dependency
   advisories and all three Pages export tests passing.
 - Generated commit `3da2b91ffee7ab0ad53c5734193e9a0043e5ac34` is the root of
   the public `gh-pages` branch and contains only the static artifact.
 - GitHub's managed [Pages build and deployment run
-  34702502028](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/34702502028)
+  34702502028](https://github.com/GGULBAE/easy-switch/actions/runs/34702502028)
   completed successfully. Pages build `1210879891` reports `built`, HTTPS is
   enforced, and the configured source is the root of `gh-pages`.
 - A fresh HTTPS request returned `200`; canonical and indexability metadata,

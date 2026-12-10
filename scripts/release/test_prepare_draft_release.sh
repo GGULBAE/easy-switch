@@ -119,7 +119,7 @@ case "${1:-}" in
         ;;
     remote)
         [[ "$#" == 3 && "$2" == get-url && "$3" == origin ]] || exit 92
-        printf 'https://github.com/GGULBAE/desk-setup-switcher.git\n'
+        printf 'https://github.com/GGULBAE/easy-switch.git\n'
         ;;
     check-ref-format)
         [[ "$#" == 3 && "$2" == --allow-onelevel && "$3" == "$MOCK_TAG" ]] || exit 93
@@ -196,7 +196,7 @@ case "${1:-} ${2:-}" in
             && "$6" == --paginate && "$7" == --slurp \
             && "$8" == -H && "$9" == "Accept: application/vnd.github+json" \
             && "${10}" == -H && "${11}" == "X-GitHub-Api-Version: 2022-11-28" \
-            && "${12}" == "/repos/GGULBAE/desk-setup-switcher/releases?per_page=100" ]] || exit 81
+            && "${12}" == "/repos/GGULBAE/easy-switch/releases?per_page=100" ]] || exit 81
         if [[ "$MOCK_SCENARIO" == api-failure ]]; then
             printf '{"private_remote_response":"SENSITIVE_REMOTE_MARKER"}\n'
             printf 'SENSITIVE_REMOTE_MARKER\n' >&2
@@ -252,7 +252,7 @@ case "${1:-} ${2:-}" in
         while [[ "$#" -gt 0 ]]; do
             case "$1" in
                 --repo)
-                    [[ "${2:-}" == github.com/GGULBAE/desk-setup-switcher ]] || exit 84
+                    [[ "${2:-}" == github.com/GGULBAE/easy-switch ]] || exit 84
                     repo=true
                     shift 2
                     ;;
@@ -288,7 +288,7 @@ case "${1:-} ${2:-}" in
         while [[ "$#" -gt 0 ]]; do
             case "$1" in
                 --repo)
-                    [[ "${2:-}" == github.com/GGULBAE/desk-setup-switcher ]] || exit 92
+                    [[ "${2:-}" == github.com/GGULBAE/easy-switch ]] || exit 92
                     repo=true
                     shift 2
                     ;;
@@ -332,7 +332,7 @@ case "${1:-} ${2:-}" in
         while [[ "$#" -gt 0 ]]; do
             case "$1" in
                 --repo)
-                    [[ "${2:-}" == github.com/GGULBAE/desk-setup-switcher ]] || exit 102
+                    [[ "${2:-}" == github.com/GGULBAE/easy-switch ]] || exit 102
                     repo=true
                     shift 2
                     ;;
@@ -471,7 +471,7 @@ run_target_with_attempts() {
         "GITHUB_REF=refs/tags/$tag" \
         "GITHUB_REF_NAME=$tag" \
         RELEASE_PROTECTED_ENVIRONMENT=release-candidate \
-        GITHUB_REPOSITORY=GGULBAE/desk-setup-switcher \
+        GITHUB_REPOSITORY=GGULBAE/easy-switch \
         GITHUB_RUN_ID=12345 \
         "GITHUB_RUN_ATTEMPT=$current_attempt" \
         "RELEASE_CANDIDATE_RUN_ID=$candidate_run_id" \

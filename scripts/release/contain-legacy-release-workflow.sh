@@ -29,7 +29,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
 POLICY="$SCRIPT_DIR/legacy_workflow_containment_policy.rb"
 
-ORIGIN="https://github.com/GGULBAE/desk-setup-switcher.git"
+ORIGIN="https://github.com/GGULBAE/easy-switch.git"
 WORKFLOW_ID="311269012"
 API_TIMEOUT_SECONDS=20
 

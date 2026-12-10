@@ -29,7 +29,7 @@ download_directory="$RELEASE_DOWNLOAD_DIR"
 [[ -d "$download_directory" && ! -L "$download_directory" ]] || release_die "Release download directory is invalid."
 [[ "$RELEASE_TAG" == "v$VERSION" ]] || release_die "RELEASE_TAG does not match the bundle version."
 [[ "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || release_die "EXPECTED_COMMIT has an invalid format."
-[[ "$GITHUB_REPOSITORY" == GGULBAE/desk-setup-switcher ]] || release_die "Unexpected GitHub repository identity."
+[[ "$GITHUB_REPOSITORY" == GGULBAE/easy-switch ]] || release_die "Unexpected GitHub repository identity."
 
 dmg_name="Desk-Setup-Switcher-$VERSION.dmg"
 asset_names=(

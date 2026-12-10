@@ -4,8 +4,8 @@
   "repository": {
     "id": 424242,
     "nodeId": "R_SYNTHETIC_DESK_SETUP_SWITCHER",
-    "name": "desk-setup-switcher",
-    "fullName": "synthetic-operator/desk-setup-switcher",
+    "name": "easy-switch",
+    "fullName": "synthetic-operator/easy-switch",
     "owner": {
       "id": 1001,
       "login": "synthetic-operator",
@@ -18,7 +18,7 @@
     "disabled": false,
     "hasDiscussions": false,
     "description": "Capture, edit, and safely apply local macOS desk setup profiles.",
-    "homepage": "https://example.invalid/desk-setup-switcher",
+    "homepage": "https://example.invalid/easy-switch",
     "topics": [
       "macos",
       "menu-bar",
@@ -128,7 +128,7 @@
         "target": "branch",
         "enforcement": "active",
         "sourceType": "Repository",
-        "source": "synthetic-operator/desk-setup-switcher",
+        "source": "synthetic-operator/easy-switch",
         "conditions": {
           "include": [
             "refs/heads/master"
@@ -176,7 +176,7 @@
         "target": "tag",
         "enforcement": "active",
         "sourceType": "Repository",
-        "source": "synthetic-operator/desk-setup-switcher",
+        "source": "synthetic-operator/easy-switch",
         "conditions": {
           "include": [
             "refs/tags/v*"
@@ -205,7 +205,7 @@
         "target": "tag",
         "enforcement": "active",
         "sourceType": "Repository",
-        "source": "synthetic-operator/desk-setup-switcher",
+        "source": "synthetic-operator/easy-switch",
         "conditions": {
           "include": [
             "refs/tags/v*"
@@ -232,7 +232,7 @@
         {
           "rulesetId": 101,
           "sourceType": "Repository",
-          "source": "synthetic-operator/desk-setup-switcher",
+          "source": "synthetic-operator/easy-switch",
           "rule": {
             "type": "deletion"
           }
@@ -240,7 +240,7 @@
         {
           "rulesetId": 101,
           "sourceType": "Repository",
-          "source": "synthetic-operator/desk-setup-switcher",
+          "source": "synthetic-operator/easy-switch",
           "rule": {
             "type": "non_fast_forward"
           }
@@ -248,7 +248,7 @@
         {
           "rulesetId": 101,
           "sourceType": "Repository",
-          "source": "synthetic-operator/desk-setup-switcher",
+          "source": "synthetic-operator/easy-switch",
           "rule": {
             "type": "pull_request",
             "parameters": {
@@ -263,7 +263,7 @@
         {
           "rulesetId": 101,
           "sourceType": "Repository",
-          "source": "synthetic-operator/desk-setup-switcher",
+          "source": "synthetic-operator/easy-switch",
           "rule": {
             "type": "required_status_checks",
             "parameters": {

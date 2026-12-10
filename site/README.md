@@ -3,7 +3,7 @@
 This directory contains the account-free, bilingual, single-page public site for Easy Switch. It has no account, database, object storage, project-set cookies, project analytics, telemetry, advertising, or remotely loaded third-party runtime content.
 
 The maintainer approved the informational **holding** page for public GitHub
-Pages hosting at <https://ggulbae.github.io/desk-setup-switcher/>. That approval
+Pages hosting at <https://ggulbae.github.io/easy-switch/>. That approval
 does not publish the app: `release-publication.json` remains `holding`, so the
 page exposes no supported download or installation instructions. The exact
 unsigned `v0.1.0` release candidate, canonical download URL and SHA-256,
@@ -48,7 +48,7 @@ metadata checks; they still strictly parse the tracked publication record.
 
 `npm run build:pages` is the dedicated public-hosting path. It fixes the clean
 origin to `https://ggulbae.github.io`, the project base path to
-`/desk-setup-switcher`, and emits a static artifact under `out/` with a
+`/easy-switch`, and emits a static artifact under `out/` with a
 top-level `index.html` and `.nojekyll`. Assets, canonical/Open Graph metadata,
 and internal navigation must retain that project path. The command must not
 accept an arbitrary deployment URL from an untrusted workflow input.
@@ -82,7 +82,7 @@ exact three-key `desk-setup-switcher.site-origin/v1` schema permits only
 `holding` with a null `siteURL`, or `approved` with one exact clean public HTTPS
 origin. The strict reader rejects duplicate or extra keys, malformed JSON,
 non-canonical UTF-8, and linked files. The Pages builder additionally fixes and
-validates the `/desk-setup-switcher` project base path before composing the
+validates the `/easy-switch` project base path before composing the
 canonical and Open Graph URL.
 
 The application-authored site code does not persist product or visitor data in

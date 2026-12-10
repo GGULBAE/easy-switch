@@ -11,9 +11,9 @@ class ContainmentPolicyError < StandardError; end
 module LegacyWorkflowContainment
   module_function
 
-  REPOSITORY = "GGULBAE/desk-setup-switcher"
+  REPOSITORY = "GGULBAE/easy-switch"
   BRANCH = "master"
-  ORIGIN = "https://github.com/GGULBAE/desk-setup-switcher.git"
+  ORIGIN = "https://github.com/GGULBAE/easy-switch.git"
   WORKFLOW_ID = 311_269_012
   WORKFLOW_NAME = "Release"
   WORKFLOW_PATH = ".github/workflows/release.yml"
@@ -237,7 +237,7 @@ module LegacyWorkflowContainment
     when "disable-workflow"
       common + [
         "--method", "PUT", "--include",
-        "/repos/GGULBAE/desk-setup-switcher/actions/workflows/311269012/disable"
+        "/repos/GGULBAE/easy-switch/actions/workflows/311269012/disable"
       ]
     else
       fail_policy

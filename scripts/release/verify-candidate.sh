@@ -27,7 +27,7 @@ release_require_env RELEASE_CANDIDATE_RUN_ATTEMPT
 [[ "$RELEASE_TAG" == "v$VERSION" ]] || release_die "RELEASE_TAG does not match the bundle version."
 [[ "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || release_die "EXPECTED_COMMIT has an invalid format."
 [[ "$GITHUB_SERVER_URL" == https://github.com ]] || release_die "Unexpected GitHub server URL."
-[[ "$GITHUB_REPOSITORY" == GGULBAE/desk-setup-switcher ]] || release_die "Unexpected GitHub repository identity."
+[[ "$GITHUB_REPOSITORY" == GGULBAE/easy-switch ]] || release_die "Unexpected GitHub repository identity."
 [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]] || release_die "GITHUB_RUN_ID has an invalid format."
 [[ "$GITHUB_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]] || release_die "GITHUB_RUN_ATTEMPT has an invalid format."
 [[ "$RELEASE_CANDIDATE_RUN_ID" =~ ^[1-9][0-9]*$ ]] || {
@@ -74,7 +74,7 @@ ruby "$RELEASE_SCRIPTS_DIR/release_policy.rb" verify-sbom \
     --commit "$EXPECTED_COMMIT"
 
 created_at="$(ruby -rtime -e 'puts Time.parse(ARGV.fetch(0)).utc.iso8601' "$(git show -s --format=%cI "$EXPECTED_COMMIT")")"
-manifest_namespace="https://github.com/GGULBAE/desk-setup-switcher/release-evidence/$RELEASE_TAG/$expected_checksum"
+manifest_namespace="https://github.com/GGULBAE/easy-switch/release-evidence/$RELEASE_TAG/$expected_checksum"
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RELEASE_CANDIDATE_RUN_ID"
 ruby "$RELEASE_SCRIPTS_DIR/release_policy.rb" verify-release-manifest \
     --manifest "$manifest_path" \

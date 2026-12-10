@@ -86,7 +86,7 @@ done
 [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || {
     release_die "Candidate restoration is restricted to GitHub-hosted runners."
 }
-[[ "$GITHUB_REPOSITORY" == GGULBAE/desk-setup-switcher ]] || {
+[[ "$GITHUB_REPOSITORY" == GGULBAE/easy-switch ]] || {
     release_die "Unexpected GitHub repository identity."
 }
 [[ "$RELEASE_TAG" == "v$VERSION" ]] || {

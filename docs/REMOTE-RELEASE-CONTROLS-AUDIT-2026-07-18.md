@@ -125,14 +125,14 @@ above.
 
 | Boundary | Observed value |
 | --- | --- |
-| Repository | `GGULBAE/desk-setup-switcher`, public |
+| Repository | `GGULBAE/easy-switch`, public |
 | Default branch | `master` |
 | Remote `master` | `1489b7fcb41ffa7e55a43ed65e6befc538838140` |
 | Reviewed local implementation tip | `66094848a0876c9be20094ce06fdec7b9fcbdb61` |
 | Audited implementation ancestry | `6609484` is 16 commits ahead of remote `master`; this audit record follows it only on the local feature branch |
 | Remote release-workflow blob | `0648b71f683fa0bdcc430d02a7e16d32e0ee0c42` |
 | Reviewed local release-workflow blob | `34bdbad52beac8449a23e271de8a689ad6bafc67` |
-| Latest remote `master` CI | [run `29387285414`](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/29387285414), successful for `1489b7f` |
+| Latest remote `master` CI | [run `29387285414`](https://github.com/GGULBAE/easy-switch/actions/runs/29387285414), successful for `1489b7f` |
 | Audit-branch local closure | Non-live `make verify` passed 908 checks/assertions; regenerated ad-hoc DMG SHA-256 `16c8ef3ede9630e15afc9d6627434bcd09d0a2ec4e1c9fc208d5dded9be82de7`; not installed or launched |
 
 The audit refreshed `origin/master`, compared the workflow blobs, and queried

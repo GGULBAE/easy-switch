@@ -110,7 +110,7 @@ ruby -rjson -rtime -e '
     "token" => {
       "type" => "fine-grained-personal-access-token",
       "resourceOwner" => "GGULBAE",
-      "repositorySelection" => ["GGULBAE/desk-setup-switcher"],
+      "repositorySelection" => ["GGULBAE/easy-switch"],
       "accountPermissions" => [],
       "organizationPermissions" => [],
       "issuedAt" => now.iso8601,
@@ -142,7 +142,7 @@ ruby -rjson -e '
   source, output, blob, ci_blob, publication_blob, legacy_blob = ARGV
   policy = JSON.parse(File.read(source))
   repository = policy.fetch("repository")
-  repository["fullName"] = "GGULBAE/desk-setup-switcher"
+  repository["fullName"] = "GGULBAE/easy-switch"
   operator = policy.fetch("actors").fetch("operator")
   operator["login"] = "GGULBAE"
   publisher = policy.fetch("actors").fetch("publisher")
@@ -232,7 +232,7 @@ publication_blob = ENV.fetch("MOCK_PUBLICATION_WORKFLOW_BLOB")
 release_tag_object = ENV.fetch("MOCK_RELEASE_TAG_OBJECT", "8" * 40)
 predecessor_tag_object = ENV.fetch("MOCK_PREDECESSOR_TAG_OBJECT", "7" * 40)
 predecessor_commit = ENV.fetch("MOCK_PREDECESSOR_COMMIT", commit)
-repository = "GGULBAE/desk-setup-switcher"
+repository = "GGULBAE/easy-switch"
 actor = { "id" => 1001, "login" => "GGULBAE", "type" => "User" }
 reviewer = { "id" => 1002, "login" => "synthetic-reviewer", "type" => "User" }
 ci_workflow_id = 7000
@@ -266,7 +266,7 @@ workflow_job = lambda do |id, check_id, name, run_id, attempt, status, conclusio
     "head_sha" => commit,
     "status" => status,
     "conclusion" => conclusion,
-    "check_run_url" => "https://api.github.com/repos/GGULBAE/desk-setup-switcher/check-runs/#{check_id}"
+    "check_run_url" => "https://api.github.com/repos/GGULBAE/easy-switch/check-runs/#{check_id}"
   }
 end
 
@@ -344,11 +344,11 @@ json = lambda { |value| puts JSON.generate(value) }
 case endpoint
 when "/user"
   json.call(actor)
-when "/repos/GGULBAE/desk-setup-switcher"
+when "/repos/GGULBAE/easy-switch"
   json.call(
     "id" => 424_242,
     "node_id" => "R_SYNTHETIC_DESK_SETUP_SWITCHER",
-    "name" => "desk-setup-switcher",
+    "name" => "easy-switch",
     "full_name" => repository,
     "owner" => actor,
     "private" => false,
@@ -358,19 +358,19 @@ when "/repos/GGULBAE/desk-setup-switcher"
     "disabled" => false,
     "has_discussions" => false,
     "description" => "Capture, edit, and safely apply local macOS desk setup profiles.",
-    "homepage" => "https://example.invalid/desk-setup-switcher",
+    "homepage" => "https://example.invalid/easy-switch",
     "topics" => %w[macos menu-bar open-source swift swiftui]
   )
-when "/repos/GGULBAE/desk-setup-switcher/collaborators/GGULBAE/permission"
+when "/repos/GGULBAE/easy-switch/collaborators/GGULBAE/permission"
   json.call("permission" => "admin", "user" => actor)
-when "/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master"
+when "/repos/GGULBAE/easy-switch/git/ref/heads/master"
   observed = if ENV["MOCK_MODE"] == "anchor-drift" && occurrence == 2
                "c" * 40
              else
                commit
              end
   json.call("ref" => "refs/heads/master", "object" => { "type" => "commit", "sha" => observed })
-when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/signed-release-candidate\.yml\?ref=([0-9a-f]{40})\z}
+when %r{\A/repos/GGULBAE/easy-switch/contents/\.github/workflows/signed-release-candidate\.yml\?ref=([0-9a-f]{40})\z}
   anchored_commit = Regexp.last_match(1)
   content = Base64.strict_encode64(File.binread(ENV.fetch("MOCK_WORKFLOW_PATH")))
   json.call(
@@ -381,7 +381,7 @@ when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/signed-
     "encoding" => "base64",
     "content" => content
   )
-when "/repos/GGULBAE/desk-setup-switcher/actions/workflows/signed-release-candidate.yml"
+when "/repos/GGULBAE/easy-switch/actions/workflows/signed-release-candidate.yml"
   state = ENV["MOCK_MODE"] == "workflow-state-drift" && occurrence == 2 ? "disabled_manually" : "active"
   json.call(
     "id" => 7001,
@@ -389,7 +389,7 @@ when "/repos/GGULBAE/desk-setup-switcher/actions/workflows/signed-release-candid
     "path" => ".github/workflows/signed-release-candidate.yml",
     "state" => state
   )
-when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/release\.yml\?ref=([0-9a-f]{40})\z}
+when %r{\A/repos/GGULBAE/easy-switch/contents/\.github/workflows/release\.yml\?ref=([0-9a-f]{40})\z}
   anchored_commit = Regexp.last_match(1)
   content = Base64.strict_encode64(File.binread(ENV.fetch("MOCK_LEGACY_WORKFLOW_PATH")))
   json.call(
@@ -400,14 +400,14 @@ when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/release
     "encoding" => "base64",
     "content" => content
   )
-when "/repos/GGULBAE/desk-setup-switcher/actions/workflows/release.yml"
+when "/repos/GGULBAE/easy-switch/actions/workflows/release.yml"
   json.call(
     "id" => 7003,
     "name" => "Retired legacy release workflow",
     "path" => ".github/workflows/release.yml",
     "state" => "disabled_manually"
   )
-when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/ci\.yml\?ref=([0-9a-f]{40})\z}
+when %r{\A/repos/GGULBAE/easy-switch/contents/\.github/workflows/ci\.yml\?ref=([0-9a-f]{40})\z}
   anchored_commit = Regexp.last_match(1)
   content = Base64.strict_encode64(File.binread(ENV.fetch("MOCK_CI_WORKFLOW_PATH")))
   json.call(
@@ -418,14 +418,14 @@ when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/ci\.yml
     "encoding" => "base64",
     "content" => content
   )
-when "/repos/GGULBAE/desk-setup-switcher/actions/workflows/ci.yml"
+when "/repos/GGULBAE/easy-switch/actions/workflows/ci.yml"
   json.call(
     "id" => ci_workflow_id,
     "name" => "CI",
     "path" => ".github/workflows/ci.yml",
     "state" => "active"
   )
-when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/publish-release\.yml\?ref=([0-9a-f]{40})\z}
+when %r{\A/repos/GGULBAE/easy-switch/contents/\.github/workflows/publish-release\.yml\?ref=([0-9a-f]{40})\z}
   anchored_commit = Regexp.last_match(1)
   content = Base64.strict_encode64(File.binread(ENV.fetch("MOCK_PUBLICATION_WORKFLOW_PATH")))
   json.call(
@@ -436,14 +436,14 @@ when %r{\A/repos/GGULBAE/desk-setup-switcher/contents/\.github/workflows/publish
     "encoding" => "base64",
     "content" => content
   )
-when "/repos/GGULBAE/desk-setup-switcher/actions/workflows/publish-release.yml"
+when "/repos/GGULBAE/easy-switch/actions/workflows/publish-release.yml"
   json.call(
     "id" => publication_workflow_id,
     "name" => "Publish approved signed release",
     "path" => ".github/workflows/publish-release.yml",
     "state" => "active"
   )
-when "/repos/GGULBAE/desk-setup-switcher/rulesets?includes_parents=false&per_page=100"
+when "/repos/GGULBAE/easy-switch/rulesets?includes_parents=false&per_page=100"
   rulesets.values.each do |ruleset|
     summary = ruleset.slice("id", "name", "target", "enforcement", "source_type", "source")
     if ENV["MOCK_MODE"] == "ruleset-list-detail-drift" && summary["id"] == 101
@@ -451,11 +451,11 @@ when "/repos/GGULBAE/desk-setup-switcher/rulesets?includes_parents=false&per_pag
     end
     json.call(summary)
   end
-when %r{\A/repos/GGULBAE/desk-setup-switcher/rulesets/(101|102|103)\?includes_parents=false\z}
+when %r{\A/repos/GGULBAE/easy-switch/rulesets/(101|102|103)\?includes_parents=false\z}
   detail = rulesets.fetch(Regexp.last_match(1).to_i).dup
   detail.delete("bypass_actors") if ENV["MOCK_MODE"] == "missing-bypass" && detail["id"] == 101
   json.call(detail)
-when "/repos/GGULBAE/desk-setup-switcher/rules/branches/master?per_page=30"
+when "/repos/GGULBAE/easy-switch/rules/branches/master?per_page=30"
   master_rules.each do |rule|
     json.call(
       "ruleset_id" => 101,
@@ -464,7 +464,7 @@ when "/repos/GGULBAE/desk-setup-switcher/rules/branches/master?per_page=30"
       "rule" => rule
     )
   end
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-candidate"
+when "/repos/GGULBAE/easy-switch/environments/release-candidate"
   json.call(
     "name" => "release-candidate",
     "protection_rules" => [
@@ -474,7 +474,7 @@ when "/repos/GGULBAE/desk-setup-switcher/environments/release-candidate"
     ],
     "deployment_branch_policy" => { "protected_branches" => false, "custom_branch_policies" => true }
   )
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/deployment-branch-policies?per_page=30"
+when "/repos/GGULBAE/easy-switch/environments/release-candidate/deployment-branch-policies?per_page=30"
   json.call(
     "total_count" => 2,
     "items" => [
@@ -482,17 +482,17 @@ when "/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/deployme
       { "name" => "v0.1.0", "type" => "tag" }
     ]
   )
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/secrets?per_page=30"
+when "/repos/GGULBAE/easy-switch/environments/release-candidate/secrets?per_page=30"
   json.call("total_count" => 3, "names" => ["APPLE_NOTARY_API_KEY_BASE64"])
   json.call("total_count" => 3, "names" => %w[DEVELOPER_ID_CERTIFICATE_BASE64 DEVELOPER_ID_CERTIFICATE_PASSWORD])
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/variables?per_page=30"
+when "/repos/GGULBAE/easy-switch/environments/release-candidate/variables?per_page=30"
   if ARGV.include?("--jq")
     json.call("total_count" => 4, "names" => %w[APPLE_NOTARY_ISSUER_ID APPLE_NOTARY_KEY_ID])
     json.call("total_count" => 4, "names" => %w[APPLE_TEAM_ID DEVELOPER_ID_APPLICATION])
   else
     json.call("variables" => [{ "name" => "LEAK", "value" => ENV.fetch("RAW_VARIABLE_MARKER") }])
   end
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-publication"
+when "/repos/GGULBAE/easy-switch/environments/release-publication"
   json.call(
     "name" => "release-publication",
     "protection_rules" => [
@@ -502,35 +502,35 @@ when "/repos/GGULBAE/desk-setup-switcher/environments/release-publication"
     ],
     "deployment_branch_policy" => { "protected_branches" => false, "custom_branch_policies" => true }
   )
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-publication/deployment-branch-policies?per_page=30"
+when "/repos/GGULBAE/easy-switch/environments/release-publication/deployment-branch-policies?per_page=30"
   json.call("total_count" => 1, "items" => [{ "name" => "v0.1.0", "type" => "tag" }])
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-publication/secrets?per_page=30"
+when "/repos/GGULBAE/easy-switch/environments/release-publication/secrets?per_page=30"
   json.call("total_count" => 1, "names" => ["RELEASE_ADMIN_READ_TOKEN"])
-when "/repos/GGULBAE/desk-setup-switcher/environments/release-publication/variables?per_page=30"
+when "/repos/GGULBAE/easy-switch/environments/release-publication/variables?per_page=30"
   json.call("total_count" => 2, "names" => ["APPLE_TEAM_ID"])
   json.call("total_count" => 2, "names" => ["DEVELOPER_ID_APPLICATION"])
-when "/repos/GGULBAE/desk-setup-switcher/actions/secrets?per_page=30"
+when "/repos/GGULBAE/easy-switch/actions/secrets?per_page=30"
   json.call("total_count" => 0, "names" => [])
-when "/repos/GGULBAE/desk-setup-switcher/actions/variables?per_page=30"
+when "/repos/GGULBAE/easy-switch/actions/variables?per_page=30"
   if ARGV.include?("--jq")
     json.call("total_count" => 0, "names" => [])
   else
     json.call("variables" => [{ "name" => "LEAK", "value" => ENV.fetch("RAW_VARIABLE_MARKER") }])
   end
-when "/repos/GGULBAE/desk-setup-switcher/private-vulnerability-reporting"
+when "/repos/GGULBAE/easy-switch/private-vulnerability-reporting"
   json.call("enabled" => true)
-when "/repos/GGULBAE/desk-setup-switcher/immutable-releases"
+when "/repos/GGULBAE/easy-switch/immutable-releases"
   enabled = !(ENV["MOCK_MODE"] == "mutable-control-drift" && occurrence == 2)
   json.call("enabled" => enabled, "enforced_by_owner" => false)
-when "/repos/GGULBAE/desk-setup-switcher/actions/permissions"
+when "/repos/GGULBAE/easy-switch/actions/permissions"
   json.call("enabled" => true, "allowed_actions" => "selected", "sha_pinning_required" => true)
-when "/repos/GGULBAE/desk-setup-switcher/actions/permissions/selected-actions"
+when "/repos/GGULBAE/easy-switch/actions/permissions/selected-actions"
   json.call("github_owned_allowed" => true, "verified_allowed" => false, "patterns_allowed" => [])
-when "/repos/GGULBAE/desk-setup-switcher/actions/permissions/workflow"
+when "/repos/GGULBAE/easy-switch/actions/permissions/workflow"
   json.call("default_workflow_permissions" => "read", "can_approve_pull_request_reviews" => false)
-when "/repos/GGULBAE/desk-setup-switcher/labels/needs-triage"
+when "/repos/GGULBAE/easy-switch/labels/needs-triage"
   json.call("name" => "needs-triage", "present" => true)
-when "/repos/GGULBAE/desk-setup-switcher/actions/workflows?per_page=100"
+when "/repos/GGULBAE/easy-switch/actions/workflows?per_page=100"
   workflows = [
     { "id" => ci_workflow_id, "name" => "CI", "path" => ".github/workflows/ci.yml", "state" => "active" },
     { "id" => 7001, "name" => "Signed release candidate", "path" => ".github/workflows/signed-release-candidate.yml", "state" => "active" },
@@ -547,7 +547,7 @@ when "/repos/GGULBAE/desk-setup-switcher/actions/workflows?per_page=100"
   total = ENV["MOCK_MODE"] == "workflow-inventory-truncated" ? workflows.length + 1 : workflows.length
   json.call("total_count" => total, "items" => workflows.first(2))
   json.call("total_count" => total, "items" => workflows.drop(2)) unless ENV["MOCK_MODE"] == "workflow-inventory-truncated"
-when "/repos/GGULBAE/desk-setup-switcher/git/matching-refs/tags/v?per_page=100"
+when "/repos/GGULBAE/easy-switch/git/matching-refs/tags/v?per_page=100"
   if %w[final-pre-tag pre-publication].include?(ENV.fetch("MOCK_PHASE"))
     json.call(
       "ref" => "refs/tags/v0.0.9",
@@ -562,11 +562,11 @@ when "/repos/GGULBAE/desk-setup-switcher/git/matching-refs/tags/v?per_page=100"
       "object_sha" => release_tag_object
     )
   end
-when "/repos/GGULBAE/desk-setup-switcher/commits/tags/v0.0.9"
+when "/repos/GGULBAE/easy-switch/commits/tags/v0.0.9"
   abort "predecessor commit requested before the tag exists" if
     ENV.fetch("MOCK_PHASE") == "predecessor-pre-tag"
   json.call("commit_sha" => predecessor_commit)
-when "/repos/GGULBAE/desk-setup-switcher/git/tags/#{predecessor_tag_object}"
+when "/repos/GGULBAE/easy-switch/git/tags/#{predecessor_tag_object}"
   abort "predecessor object requested before the tag exists" if
     ENV.fetch("MOCK_PHASE") == "predecessor-pre-tag"
   json.call(
@@ -575,10 +575,10 @@ when "/repos/GGULBAE/desk-setup-switcher/git/tags/#{predecessor_tag_object}"
     "target_type" => "commit",
     "target_sha" => predecessor_commit
   )
-when "/repos/GGULBAE/desk-setup-switcher/commits/tags/v0.1.0"
+when "/repos/GGULBAE/easy-switch/commits/tags/v0.1.0"
   abort "tag commit requested outside pre-publication" unless ENV.fetch("MOCK_PHASE") == "pre-publication"
   json.call("commit_sha" => ENV.fetch("MOCK_RELEASE_COMMIT"))
-when "/repos/GGULBAE/desk-setup-switcher/git/tags/#{release_tag_object}"
+when "/repos/GGULBAE/easy-switch/git/tags/#{release_tag_object}"
   abort "tag object requested outside pre-publication" unless ENV.fetch("MOCK_PHASE") == "pre-publication"
   json.call(
     "tag_object_sha" => release_tag_object,
@@ -586,7 +586,7 @@ when "/repos/GGULBAE/desk-setup-switcher/git/tags/#{release_tag_object}"
     "target_type" => "commit",
     "target_sha" => ENV.fetch("MOCK_RELEASE_COMMIT")
   )
-when "/repos/GGULBAE/desk-setup-switcher/releases?per_page=100"
+when "/repos/GGULBAE/easy-switch/releases?per_page=100"
   if ENV.fetch("MOCK_PHASE") == "pre-publication"
     release_id = ENV.fetch("MOCK_RELEASE_ID").to_i
     release_id += 1 if ENV["MOCK_MODE"] == "pre-publication-release-drift" && occurrence == 2
@@ -597,7 +597,7 @@ when "/repos/GGULBAE/desk-setup-switcher/releases?per_page=100"
       "prerelease" => true
     )
   end
-when %r{\A/repos/GGULBAE/desk-setup-switcher/commits/[0-9a-f]{40}/check-runs\?app_id=15368&filter=latest&per_page=100\z}
+when %r{\A/repos/GGULBAE/easy-switch/commits/[0-9a-f]{40}/check-runs\?app_id=15368&filter=latest&per_page=100\z}
   primary_failed = ENV["MOCK_MODE"] == "latest-rerun-failed"
   public_failed = ENV["MOCK_MODE"] == "public-check-failed"
   checks = [
@@ -625,7 +625,7 @@ when %r{\A/repos/GGULBAE/desk-setup-switcher/commits/[0-9a-f]{40}/check-runs\?ap
     "total_count" => checks.length,
     "items" => checks
   )
-when %r{\A/repos/GGULBAE/desk-setup-switcher/actions/workflows/(\d+)/runs\?check_suite_id=(\d+)&head_sha=([0-9a-f]{40})&event=push&per_page=100\z}
+when %r{\A/repos/GGULBAE/easy-switch/actions/workflows/(\d+)/runs\?check_suite_id=(\d+)&head_sha=([0-9a-f]{40})&event=push&per_page=100\z}
   observed_workflow_id = Regexp.last_match(1).to_i
   observed_suite_id = Regexp.last_match(2).to_i
   observed_commit = Regexp.last_match(3)
@@ -647,7 +647,7 @@ when %r{\A/repos/GGULBAE/desk-setup-switcher/actions/workflows/(\d+)/runs\?check
     json.call("total_count" => 2, "items" => [workflow_run.call(workflow_run_id, 1, "completed", "success")])
     json.call("total_count" => 2, "items" => [workflow_run.call(workflow_run_id, 2, "completed", latest_conclusion)])
   end
-when %r{\A/repos/GGULBAE/desk-setup-switcher/actions/runs/(\d+)/attempts/(\d+)/jobs\?per_page=100\z}
+when %r{\A/repos/GGULBAE/easy-switch/actions/runs/(\d+)/attempts/(\d+)/jobs\?per_page=100\z}
   observed_run_id = Regexp.last_match(1).to_i
   observed_attempt = Regexp.last_match(2).to_i
   abort "unanchored workflow jobs lookup" unless observed_run_id == workflow_run_id && observed_attempt == 2
@@ -910,7 +910,7 @@ run_wrapper success "$success_stdout" "$success_stderr"
 assert_equal 0 "$last_status" \
     "Complete mock evidence did not pass (status=$last_status, stderr=$(tr -d '\n' <"$success_stderr"))."
 assert_empty "$success_stderr"
-expected_success_pattern="^OK remote-controls phase=final-pre-tag repository=GGULBAE/desk-setup-switcher observed_master=$expected_commit release_workflow_blob=$workflow_blob ci_workflow_blob=$ci_workflow_blob publication_workflow_blob=$publication_workflow_blob legacy_workflow_blob=$legacy_workflow_blob publication_workflow_id=7002 ci_run_id=70001 ci_run_attempt=2 ci_job_id=10001 checks=2 manual_gates=2 evidence_sha256=[0-9a-f]{64} evidence_record=protected-external-output$"
+expected_success_pattern="^OK remote-controls phase=final-pre-tag repository=GGULBAE/easy-switch observed_master=$expected_commit release_workflow_blob=$workflow_blob ci_workflow_blob=$ci_workflow_blob publication_workflow_blob=$publication_workflow_blob legacy_workflow_blob=$legacy_workflow_blob publication_workflow_id=7002 ci_run_id=70001 ci_run_attempt=2 ci_job_id=10001 checks=2 manual_gates=2 evidence_sha256=[0-9a-f]{64} evidence_record=protected-external-output$"
 assert_matches "$expected_success_pattern" "$(tr -d '\n' <"$success_stdout")" \
     "Success summary was not exact."
 final_pre_tag_external_output="$temporary_root/success.final-pre-tag.json"
@@ -990,24 +990,24 @@ ruby -rjson -e '
     headers.each { |header| raise unless call.each_cons(2).any? { |left, right| left == "-H" && right == header } }
   end
   ordered_endpoints = calls.map { |call| call.find { |item| item.start_with?("/") } }
-  raise unless ordered_endpoints.first == "/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master"
+  raise unless ordered_endpoints.first == "/repos/GGULBAE/easy-switch/git/ref/heads/master"
   raise unless ordered_endpoints[1].include?("/contents/.github/workflows/signed-release-candidate.yml?ref=")
-  raise unless ordered_endpoints[2] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/signed-release-candidate.yml"
+  raise unless ordered_endpoints[2] == "/repos/GGULBAE/easy-switch/actions/workflows/signed-release-candidate.yml"
   raise unless ordered_endpoints[3].include?("/contents/.github/workflows/release.yml?ref=")
-  raise unless ordered_endpoints[4] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/release.yml"
+  raise unless ordered_endpoints[4] == "/repos/GGULBAE/easy-switch/actions/workflows/release.yml"
   raise unless ordered_endpoints[5].include?("/contents/.github/workflows/ci.yml?ref=")
-  raise unless ordered_endpoints[6] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/ci.yml"
+  raise unless ordered_endpoints[6] == "/repos/GGULBAE/easy-switch/actions/workflows/ci.yml"
   raise unless ordered_endpoints[7].include?("/contents/.github/workflows/publish-release.yml?ref=")
-  raise unless ordered_endpoints[8] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/publish-release.yml"
-  raise unless ordered_endpoints[-9] == "/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master"
+  raise unless ordered_endpoints[8] == "/repos/GGULBAE/easy-switch/actions/workflows/publish-release.yml"
+  raise unless ordered_endpoints[-9] == "/repos/GGULBAE/easy-switch/git/ref/heads/master"
   raise unless ordered_endpoints[-8].include?("/contents/.github/workflows/signed-release-candidate.yml?ref=")
-  raise unless ordered_endpoints[-7] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/signed-release-candidate.yml"
+  raise unless ordered_endpoints[-7] == "/repos/GGULBAE/easy-switch/actions/workflows/signed-release-candidate.yml"
   raise unless ordered_endpoints[-6].include?("/contents/.github/workflows/release.yml?ref=")
-  raise unless ordered_endpoints[-5] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/release.yml"
+  raise unless ordered_endpoints[-5] == "/repos/GGULBAE/easy-switch/actions/workflows/release.yml"
   raise unless ordered_endpoints[-4].include?("/contents/.github/workflows/ci.yml?ref=")
-  raise unless ordered_endpoints[-3] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/ci.yml"
+  raise unless ordered_endpoints[-3] == "/repos/GGULBAE/easy-switch/actions/workflows/ci.yml"
   raise unless ordered_endpoints[-2].include?("/contents/.github/workflows/publish-release.yml?ref=")
-  raise unless ordered_endpoints[-1] == "/repos/GGULBAE/desk-setup-switcher/actions/workflows/publish-release.yml"
+  raise unless ordered_endpoints[-1] == "/repos/GGULBAE/easy-switch/actions/workflows/publish-release.yml"
   raise unless ordered_endpoints[9, 32] == ordered_endpoints[41, 32]
   counts = ordered_endpoints.tally
   raise unless counts.values.all? { |count| count == 2 }
@@ -1029,7 +1029,7 @@ ruby -rjson -e '
     jq_index = call.index("--jq")
     raise unless call.count("--jq") == 1 && jq_index && call[jq_index + 1] == expected_variable_jq
   end
-  master_calls = calls.select { |call| call.include?("/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master") }
+  master_calls = calls.select { |call| call.include?("/repos/GGULBAE/easy-switch/git/ref/heads/master") }
   content_calls = calls.select do |call|
     call.any? { |item| item.include?("/contents/.github/workflows/") && item.include?("?ref=") }
   end
@@ -1439,7 +1439,7 @@ run_wrapper success "$pre_success_stdout" "$pre_success_stderr" \
 assert_equal 0 "$last_status" \
     "Complete pre-publication evidence did not pass (stderr=$(tr -d '\n' <"$pre_success_stderr"))."
 assert_empty "$pre_success_stderr"
-pre_success_pattern="^OK remote-controls phase=pre-publication repository=GGULBAE/desk-setup-switcher observed_master=$expected_commit release_workflow_blob=$workflow_blob ci_workflow_blob=$ci_workflow_blob publication_workflow_blob=$publication_workflow_blob legacy_workflow_blob=$legacy_workflow_blob publication_workflow_id=7002 ci_run_id=70001 ci_run_attempt=2 ci_job_id=10001 checks=2 manual_gates=2 evidence_sha256=[0-9a-f]{64} evidence_record=docs/evidence/releases/v0.1.0/remote-controls-pre-publication.json$"
+pre_success_pattern="^OK remote-controls phase=pre-publication repository=GGULBAE/easy-switch observed_master=$expected_commit release_workflow_blob=$workflow_blob ci_workflow_blob=$ci_workflow_blob publication_workflow_blob=$publication_workflow_blob legacy_workflow_blob=$legacy_workflow_blob publication_workflow_id=7002 ci_run_id=70001 ci_run_attempt=2 ci_job_id=10001 checks=2 manual_gates=2 evidence_sha256=[0-9a-f]{64} evidence_record=docs/evidence/releases/v0.1.0/remote-controls-pre-publication.json$"
 assert_matches "$pre_success_pattern" "$(tr -d '\n' <"$pre_success_stdout")" \
     "Pre-publication success summary was not exact."
 ruby -rjson -rdigest -e '

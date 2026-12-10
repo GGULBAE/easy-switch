@@ -100,7 +100,7 @@ same_github_login() {
 [[ "$RELEASE_OPERATION" == publish-release ]] || {
     release_die "This helper is restricted to the publish-release operation."
 }
-[[ "$GITHUB_REPOSITORY" == GGULBAE/desk-setup-switcher ]] || {
+[[ "$GITHUB_REPOSITORY" == GGULBAE/easy-switch ]] || {
     release_die "Unexpected GitHub repository identity."
 }
 [[ "$RELEASE_TAG" == "v$VERSION" ]] || {
@@ -213,7 +213,7 @@ repository_root="$(git rev-parse --show-toplevel)" || release_die "The release c
 }
 origin_url="$(git remote get-url origin)" || release_die "The origin URL could not be read."
 case "$origin_url" in
-    https://github.com/GGULBAE/desk-setup-switcher|https://github.com/GGULBAE/desk-setup-switcher.git|git@github.com:GGULBAE/desk-setup-switcher.git) ;;
+    https://github.com/GGULBAE/easy-switch|https://github.com/GGULBAE/easy-switch.git|git@github.com:GGULBAE/easy-switch.git) ;;
     *) release_die "The origin URL does not identify the expected repository." ;;
 esac
 
@@ -588,7 +588,7 @@ verify_approval_commit_ci() {
           job.fetch("head_branch") == "master" && job.fetch("head_sha") == commit
         raise unless job.fetch("status") == "completed" && job.fetch("conclusion") == "success"
         raise unless job.fetch("check_run_url") ==
-          "https://api.github.com/repos/GGULBAE/desk-setup-switcher/check-runs/#{job.fetch("id")}"
+          "https://api.github.com/repos/GGULBAE/easy-switch/check-runs/#{job.fetch("id")}"
       end
     ' "$approval_workflow_jobs" "$workflow_run_id" "$workflow_run_attempt" \
         "$RELEASE_APPROVAL_RECORD_COMMIT" 2>"$parse_error" || {

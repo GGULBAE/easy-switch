@@ -4,9 +4,9 @@ Easy Switch is preparing its first public beta. There is currently no supported 
 
 ## Where to ask
 
-- Use the [support question form](https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml) for installation, Capture → Edit → Review & Apply, permissions, import/export, diagnostics, recovery, or removal questions.
-- Use the [bug report form](https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=bug_report.yml) for reproducible incorrect behavior.
-- Use the [feature request form](https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=feature_request.yml) only for changes that fit the documented local-only and explicit-apply scope.
+- Use the [support question form](https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml) for installation, Capture → Edit → Review & Apply, permissions, import/export, diagnostics, recovery, or removal questions.
+- Use the [bug report form](https://github.com/GGULBAE/easy-switch/issues/new?template=bug_report.yml) for reproducible incorrect behavior.
+- Use the [feature request form](https://github.com/GGULBAE/easy-switch/issues/new?template=feature_request.yml) only for changes that fit the documented local-only and explicit-apply scope.
 - Follow the current [SECURITY.md](SECURITY.md) instructions for vulnerabilities, unsafe mutations, exposed secrets, privacy leaks, or rollback failures. Private vulnerability reporting is currently disabled; request a private channel without including security details in the initial contact, and never use a public issue.
 
 The issue tracker is public. Remove passwords, serial numbers, real SSIDs, exact locations, IP host portions, device UIDs, home-directory paths, and unredacted diagnostics before submitting anything.

@@ -23,27 +23,27 @@ fi
 ruby - "$release_notes" <<'RUBY'
 EXPECTED_RELEASE_LINKS = {
   "distribution gate" => [
-    "https://github.com/GGULBAE/desk-setup-switcher/blob/v0.1.0/docs/DISTRIBUTION.md",
+    "https://github.com/GGULBAE/easy-switch/blob/v0.1.0/docs/DISTRIBUTION.md",
     1
   ],
   "배포 게이트" => [
-    "https://github.com/GGULBAE/desk-setup-switcher/blob/v0.1.0/docs/DISTRIBUTION.md",
+    "https://github.com/GGULBAE/easy-switch/blob/v0.1.0/docs/DISTRIBUTION.md",
     1
   ],
   "public support form" => [
-    "https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml",
+    "https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml",
     1
   ],
   "공개 지원 양식" => [
-    "https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml",
+    "https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml",
     1
   ],
   "private vulnerability report" => [
-    "https://github.com/GGULBAE/desk-setup-switcher/security/advisories/new",
+    "https://github.com/GGULBAE/easy-switch/security/advisories/new",
     1
   ],
   "비공개 취약점 신고" => [
-    "https://github.com/GGULBAE/desk-setup-switcher/security/advisories/new",
+    "https://github.com/GGULBAE/easy-switch/security/advisories/new",
     1
   ]
 }.freeze
@@ -106,20 +106,20 @@ abort errors.join("\n") unless errors.empty?
 
 link_rejection_cases = {
   "repository-relative link" => [
-    "[distribution gate](https://github.com/GGULBAE/desk-setup-switcher/blob/v0.1.0/docs/DISTRIBUTION.md)",
+    "[distribution gate](https://github.com/GGULBAE/easy-switch/blob/v0.1.0/docs/DISTRIBUTION.md)",
     "[distribution gate](../DISTRIBUTION.md)"
   ],
   "mutable branch document" => [
-    "[public support form](https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml)",
-    "[public support form](https://github.com/GGULBAE/desk-setup-switcher/blob/master/SUPPORT.md)"
+    "[public support form](https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml)",
+    "[public support form](https://github.com/GGULBAE/easy-switch/blob/master/SUPPORT.md)"
   ],
   "non-primary security route" => [
-    "[private vulnerability report](https://github.com/GGULBAE/desk-setup-switcher/security/advisories/new)",
-    "[private vulnerability report](https://github.com/GGULBAE/desk-setup-switcher/security/policy)"
+    "[private vulnerability report](https://github.com/GGULBAE/easy-switch/security/advisories/new)",
+    "[private vulnerability report](https://github.com/GGULBAE/easy-switch/security/policy)"
   ],
   "bare mutable branch document" => [
-    "[public support form](https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml)",
-    "[public support form](https://github.com/GGULBAE/desk-setup-switcher/issues/new?template=support_question.yml) https://github.com/GGULBAE/desk-setup-switcher/blob/master/SUPPORT.md"
+    "[public support form](https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml)",
+    "[public support form](https://github.com/GGULBAE/easy-switch/issues/new?template=support_question.yml) https://github.com/GGULBAE/easy-switch/blob/master/SUPPORT.md"
   ]
 }.freeze
 

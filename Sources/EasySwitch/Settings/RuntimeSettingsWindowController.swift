@@ -1149,10 +1149,10 @@ struct AboutSettingsView: View {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
   }
 
-  private let repositoryURL = URL(string: "https://github.com/GGULBAE/desk-setup-switcher")!
-  private let issuesURL = URL(string: "https://github.com/GGULBAE/desk-setup-switcher/issues")!
+  private let repositoryURL = URL(string: "https://github.com/GGULBAE/easy-switch")!
+  private let issuesURL = URL(string: "https://github.com/GGULBAE/easy-switch/issues")!
   private let licenseURL = URL(
-    string: "https://github.com/GGULBAE/desk-setup-switcher/blob/master/LICENSE")!
+    string: "https://github.com/GGULBAE/easy-switch/blob/master/LICENSE")!
   private let privacyURL = URL(
-    string: "https://github.com/GGULBAE/desk-setup-switcher/blob/master/docs/PRIVACY.md")!
+    string: "https://github.com/GGULBAE/easy-switch/blob/master/docs/PRIVACY.md")!
 }

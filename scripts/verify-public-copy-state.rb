@@ -8,8 +8,8 @@ module PublicCopyState
   SCHEMA_VERSION = "desk-setup-switcher.site-release/v1"
   VERSION = "0.1.0"
   TAG = "v0.1.0"
-  RELEASE_URL = "https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.1.0"
-  ADVISORY_URL = "https://github.com/GGULBAE/desk-setup-switcher/security/advisories/new"
+  RELEASE_URL = "https://github.com/GGULBAE/easy-switch/releases/tag/v0.1.0"
+  ADVISORY_URL = "https://github.com/GGULBAE/easy-switch/security/advisories/new"
 
   MANIFEST_PATH = "site/release-publication.json"
   MANIFEST_KEYS = %w[releaseURL schemaVersion state tag version].freeze

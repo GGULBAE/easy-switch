@@ -140,7 +140,7 @@ ruby scripts/release/external_beta_policy.rb verify-set \
   --report docs/evidence/releases/v0.1.0/external-beta-01.json \
   --report docs/evidence/releases/v0.1.0/external-beta-02.json \
   --report docs/evidence/releases/v0.1.0/external-beta-03.json \
-  --repository GGULBAE/desk-setup-switcher \
+  --repository GGULBAE/easy-switch \
   --tag v0.1.0 --commit '<exact-tag-commit>' \
   --candidate-run-id '<origin-run-id>' \
   --candidate-artifact-id '<origin-artifact-id>' \

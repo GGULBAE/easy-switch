@@ -581,7 +581,7 @@ module RemoteControlsCollector
       unavailable! unless resource_owner.casecmp?(actor_login)
       repositories = exact_array(token.fetch("repositorySelection"), length: 1)
       repository = exact_string(repositories.fetch(0), max_bytes: 141)
-      unavailable! unless repository.casecmp?("#{actor_login}/desk-setup-switcher")
+      unavailable! unless repository.casecmp?("#{actor_login}/easy-switch")
       unavailable! unless token.fetch("accountPermissions") == [] &&
                           token.fetch("organizationPermissions") == []
       issued_at = exact_string(token.fetch("issuedAt"), max_bytes: 32)

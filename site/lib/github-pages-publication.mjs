@@ -1,5 +1,5 @@
 export const githubPagesOrigin = "https://ggulbae.github.io";
-export const githubPagesBasePath = "/desk-setup-switcher";
+export const githubPagesBasePath = "/easy-switch";
 export const githubPagesURL = `${githubPagesOrigin}${githubPagesBasePath}/`;
 
 export function validateGitHubPagesPublication(sitePublication, releasePublication) {

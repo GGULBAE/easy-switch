@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const pagesBuild = process.env.DESK_SETUP_GITHUB_PAGES === "1";
-const pagesBasePath = "/desk-setup-switcher";
+const pagesBasePath = "/easy-switch";
 const configuredBasePath = process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? "";
 
 if (pagesBuild && configuredBasePath !== pagesBasePath) {

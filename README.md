@@ -13,14 +13,14 @@
 </p>
 
 <p align="center">
-  <a href="https://ggulbae.github.io/desk-setup-switcher/">Project site</a> ·
+  <a href="https://ggulbae.github.io/easy-switch/">Project site</a> ·
   <a href="docs/guides/USER-GUIDE.md">English guide</a> ·
   <a href="docs/guides/USER-GUIDE.ko.md">한국어 가이드</a> ·
   <a href="docs/SUPPORT-MATRIX.md">Support matrix</a>
 </p>
 
 > [!IMPORTANT]
-> **The free v0.1.0 public beta is in preparation. There is no supported public download yet.** The [v0.0.10 development preview](https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.0.10) is available for development testing. The beta will be listed on [GitHub Releases](https://github.com/GGULBAE/desk-setup-switcher/releases) once the [release checks](docs/DISTRIBUTION.md) pass.
+> **The free v0.1.0 public beta is in preparation. There is no supported public download yet.** The [v0.0.10 development preview](https://github.com/GGULBAE/easy-switch/releases/tag/v0.0.10) is available for development testing. The beta will be listed on [GitHub Releases](https://github.com/GGULBAE/easy-switch/releases) once the [release checks](docs/DISTRIBUTION.md) pass.
 
 ## Switch between home and work
 
@@ -59,7 +59,7 @@ Profiles and backups stay on the Mac. Capture is read-only, and Apply requires e
 Contributors need full Xcode and a Swift 6.1-or-later toolchain.
 
 ```sh
-git clone https://github.com/GGULBAE/desk-setup-switcher.git easy-switch
+git clone https://github.com/GGULBAE/easy-switch.git easy-switch
 cd easy-switch
 make verify
 ```

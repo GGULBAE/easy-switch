@@ -8,7 +8,7 @@ Easy Switch saves selected sound and keyboard settings as local profiles. Nothin
 
 There is no supported public download yet. Repository and ordinary CI-generated DMGs are development evidence, not approved end-user releases. The planned public beta will deliberately use the same free, Developer ID-unsigned packaging class, but only the exact DMG and checksum attached to the approved versioned GitHub Release will be supported.
 
-After `v0.1.0` is approved and published, the canonical download will be the project's [GitHub Releases page](https://github.com/GGULBAE/desk-setup-switcher/releases). The planned initial public-beta target is:
+After `v0.1.0` is approved and published, the canonical download will be the project's [GitHub Releases page](https://github.com/GGULBAE/easy-switch/releases). The planned initial public-beta target is:
 
 - Apple Silicon;
 - a macOS 14 Sonoma deployment target, after the exact candidate passes the Sonoma lifecycle gate; and

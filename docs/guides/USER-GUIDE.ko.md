@@ -8,7 +8,7 @@ Easy Switch는 선택한 소리·키보드 설정을 로컬 프로필로 저장�
 
 아직 지원되는 공개 다운로드가 없습니다. 저장소와 일반 CI에서 만든 DMG는 개발 검증 자료이며 승인된 일반 사용자용 릴리스가 아닙니다. 예정된 public beta도 비용이 들지 않는 Developer ID 미서명 패키징을 사용하지만, 승인된 버전 GitHub Release에 첨부된 정확한 DMG와 checksum만 지원합니다.
 
-`v0.1.0`이 승인되어 공개된 뒤에는 프로젝트의 [GitHub Releases 페이지](https://github.com/GGULBAE/desk-setup-switcher/releases)가 유일한 공식 다운로드 경로가 됩니다. 초기 public beta 예정 환경은 다음과 같습니다.
+`v0.1.0`이 승인되어 공개된 뒤에는 프로젝트의 [GitHub Releases 페이지](https://github.com/GGULBAE/easy-switch/releases)가 유일한 공식 다운로드 경로가 됩니다. 초기 public beta 예정 환경은 다음과 같습니다.
 
 - Apple Silicon
 - exact candidate가 Sonoma 수명주기 검증을 통과한 뒤의 macOS 14 Sonoma deployment target

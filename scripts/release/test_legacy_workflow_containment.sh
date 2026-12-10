@@ -101,7 +101,7 @@ case "${1:-}" in
         if [[ "${MOCK_LOCAL_SCENARIO:-}" == wrong-origin ]]; then
             printf 'https://example.invalid/private-path.git\n'
         else
-            printf 'https://github.com/GGULBAE/desk-setup-switcher.git\n'
+            printf 'https://github.com/GGULBAE/easy-switch.git\n'
         fi
         ;;
     ls-tree)
@@ -254,13 +254,13 @@ rewrite_same_inode() {
 }
 
 if [[ "$scenario" == noclobber-raw &&
-    "$endpoint" == '/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master' &&
+    "$endpoint" == '/repos/GGULBAE/easy-switch/git/ref/heads/master' &&
     ! -f "$state_dir/noclobber-installed" ]]; then
     : >"$state_dir/noclobber-installed"
     install_race_link \
         "$capture_root/plan-1/anchor-start-workflow.json"
 elif [[ "$scenario" == noclobber-page &&
-    "$endpoint" == '/repos/GGULBAE/desk-setup-switcher' &&
+    "$endpoint" == '/repos/GGULBAE/easy-switch' &&
     ! -f "$state_dir/noclobber-installed" ]]; then
     : >"$state_dir/noclobber-installed"
     install_race_link \
@@ -268,7 +268,7 @@ elif [[ "$scenario" == noclobber-page &&
 fi
 
 if [[ "$method" == PUT ]]; then
-    [[ "$endpoint" == '/repos/GGULBAE/desk-setup-switcher/actions/workflows/311269012/disable' ]] \
+    [[ "$endpoint" == '/repos/GGULBAE/easy-switch/actions/workflows/311269012/disable' ]] \
         || exit 85
     [[ "$scenario" != put-failure ]] || exit 86
     : >"$state_dir/disabled"
@@ -309,7 +309,7 @@ if [[ "$scenario" == post-api-failure && -f "$state_dir/disabled" \
 fi
 
 case "$endpoint" in
-    /repos/GGULBAE/desk-setup-switcher/git/ref/heads/master)
+    /repos/GGULBAE/easy-switch/git/ref/heads/master)
         ref_call="$(counter ref-calls)"
         sha=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
         if [[ "$scenario" == anchor-drift && "$ref_call" == 4 ]]; then
@@ -332,7 +332,7 @@ case "$endpoint" in
             chmod 0600 "$capture_path"
         fi
         ;;
-    /repos/GGULBAE/desk-setup-switcher/actions/workflows/311269012)
+    /repos/GGULBAE/easy-switch/actions/workflows/311269012)
         workflow_call="$(counter workflow-calls)"
         state=active
         [[ ! -f "$state_dir/disabled" && "$scenario" != already-disabled ]] \
@@ -345,7 +345,7 @@ case "$endpoint" in
         printf '{"id":311269012,"name":"%s","path":".github/workflows/release.yml","state":"%s"}\n' \
             "$name" "$state"
         ;;
-    /repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/release.yml\?ref=*)
+    /repos/GGULBAE/easy-switch/contents/.github/workflows/release.yml\?ref=*)
         content_call="$(counter content-calls)"
         blob=0648b71f683fa0bdcc430d02a7e16d32e0ee0c42
         if [[ "$scenario" == blob-anchor-drift && "$content_call" == 4 ]]; then
@@ -365,16 +365,16 @@ case "$endpoint" in
             printf '{"id":1002,"login":"synthetic-admin","type":"User"}\n'
         fi
         ;;
-    /repos/GGULBAE/desk-setup-switcher)
+    /repos/GGULBAE/easy-switch)
         private=false
         visibility=public
         admin=true
         [[ "$scenario" != private-repository ]] || { private=true; visibility=private; }
         [[ "$scenario" != insufficient-permission ]] || admin=false
-        printf '{"id":7654321,"node_id":"R_repoNode123","full_name":"GGULBAE/desk-setup-switcher","private":%s,"visibility":"%s","default_branch":"master","archived":false,"disabled":false,"owner":{"id":1001,"login":"GGULBAE","type":"User"},"permissions":{"admin":%s,"push":true}}\n' \
+        printf '{"id":7654321,"node_id":"R_repoNode123","full_name":"GGULBAE/easy-switch","private":%s,"visibility":"%s","default_branch":"master","archived":false,"disabled":false,"owner":{"id":1001,"login":"GGULBAE","type":"User"},"permissions":{"admin":%s,"push":true}}\n' \
             "$private" "$visibility" "$admin"
         ;;
-    /repos/GGULBAE/desk-setup-switcher/git/matching-refs/tags/v)
+    /repos/GGULBAE/easy-switch/git/matching-refs/tags/v)
         expected_jq='if type == "array" then {items: [.[] | {ref: .ref, object: {sha: .object.sha, type: .object.type}}]} else error("unexpected page") end | @json'
         [[ "$jq_expression" == "$expected_jq" ]] || exit 91
         if [[ "$scenario" == zero-output-tags ]]; then
@@ -410,7 +410,7 @@ case "$endpoint" in
             chmod 0600 "$capture_path"
         fi
         ;;
-    /repos/GGULBAE/desk-setup-switcher/releases\?per_page=100)
+    /repos/GGULBAE/easy-switch/releases\?per_page=100)
         expected_jq='if type == "array" then {items: [.[] | {id: .id, tag_name: .tag_name, draft: .draft, prerelease: .prerelease, target_commitish: .target_commitish}]} else error("unexpected page") end | @json'
         [[ "$jq_expression" == "$expected_jq" ]] || exit 92
         if [[ "$scenario" == zero-output-releases ]]; then
@@ -427,7 +427,7 @@ case "$endpoint" in
             printf '{"items":[]}\n'
         fi
         ;;
-    /repos/GGULBAE/desk-setup-switcher/actions/workflows/311269012/runs\?per_page=100)
+    /repos/GGULBAE/easy-switch/actions/workflows/311269012/runs\?per_page=100)
         expected_jq='if type == "object" and (.total_count | type == "number") and (.workflow_runs | type == "array") then {reportedTotalCount: .total_count, runs: [.workflow_runs[] | {id: .id, run_number: .run_number, run_attempt: .run_attempt, status: .status, conclusion: .conclusion, head_sha: .head_sha, event: .event, created_at: .created_at, updated_at: .updated_at}]} else error("unexpected page") end | @json'
         [[ "$jq_expression" == "$expected_jq" ]] || exit 93
         ref_calls=1
@@ -727,7 +727,7 @@ ruby -rjson -e '
   value = JSON.parse(File.binread(ARGV.fetch(0)))
   expected = %w[branch expectedMasterSHA local operation planDigest remote repository schemaVersion]
   abort unless value.keys.sort == expected.sort
-  abort unless value.fetch("repository") == "GGULBAE/desk-setup-switcher"
+  abort unless value.fetch("repository") == "GGULBAE/easy-switch"
   remote = value.fetch("remote")
   abort unless remote.fetch("actor") == {"id" => 1002, "login" => "synthetic-admin", "type" => "User"}
   repo = remote.fetch("repository")
@@ -1230,7 +1230,7 @@ ruby -e '
   abort unless operations == expected_operations
   abort unless remote.scan(/"--method", "PUT"/).length == 1
   abort if remote.match?(/"--method", "(?:POST|PATCH|DELETE)"/)
-  fixed = %q{/repos/GGULBAE/desk-setup-switcher/actions/workflows/311269012/disable}
+  fixed = %q{/repos/GGULBAE/easy-switch/actions/workflows/311269012/disable}
   abort unless remote.scan(fixed).length == 1
   abort if remote.match?(%r{/enable\b|/dispatches\b|/cancel\b})
   put = remote.lines.each_index.find { |index| remote.lines[index].include?(%q{"--method", "PUT"}) }

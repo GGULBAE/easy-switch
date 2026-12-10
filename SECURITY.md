@@ -18,7 +18,7 @@ Do not open a public issue for a suspected vulnerability, exposed secret, unsafe
 
 **Current repository state (rechecked 2026-07-20): GitHub private vulnerability reporting is disabled.** Until a repository administrator enables it, contact [the repository owner](https://github.com/GGULBAE) and request a private reporting channel. Do not include vulnerability details, exploit material, secrets, or unredacted diagnostics in that initial public contact. The issue tracker and support form are public and must not be used for security reports.
 
-Before the first public beta is announced, a repository administrator must enable GitHub private vulnerability reporting, replace the repository's **Security reporting instructions** contact link with the private advisory URL, and verify that it opens a private form. Once enabled, this document should be updated to make `https://github.com/GGULBAE/desk-setup-switcher/security/advisories/new` the primary reporting path.
+Before the first public beta is announced, a repository administrator must enable GitHub private vulnerability reporting, replace the repository's **Security reporting instructions** contact link with the private advisory URL, and verify that it opens a private form. Once enabled, this document should be updated to make `https://github.com/GGULBAE/easy-switch/security/advisories/new` the primary reporting path.
 
 Include affected commit/version, macOS version, impact, reproduction steps using synthetic data, and whether any live setting was changed. Remove credentials, serial numbers, SSIDs, exact locations, IP host portions, home paths, and diagnostics that have not been redacted.
 

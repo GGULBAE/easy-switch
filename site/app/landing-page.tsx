@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { releasePresentation } from "../lib/release-copy.mjs";
 
-const repositoryURL = "https://github.com/GGULBAE/desk-setup-switcher";
+const repositoryURL = "https://github.com/GGULBAE/easy-switch";
 const siteBasePath = process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? "";
 const publicAssetPath = (path: string) => `${siteBasePath}${path}`;
 
@@ -24,7 +24,7 @@ const content = {
     title: "Easy Switch",
     summary: "Switch your Mac settings whenever you need to. Save your settings as profiles and apply them from the menu bar.",
     trustNote: "Profiles stay on your Mac. No account or cloud sync.",
-    github: "View source on GitHub",
+    github: "Easy Switch on GitHub",
     heroAlt: "Example menu bar showing the profile matching the current Mac and other saved profiles",
     scopeTitle: "Sound and keyboard",
     scopeItems: [
@@ -145,7 +145,7 @@ const content = {
     title: "Easy Switch",
     summary: "필요할 때 Mac 설정을 쉽게 바꾸세요. 자주 쓰는 설정을 프로필로 저장하고 메뉴 막대에서 골라 적용할 수 있어요.",
     trustNote: "프로필은 Mac에 저장돼요. 계정이나 클라우드 동기화가 필요 없어요.",
-    github: "GitHub에서 소스 보기",
+    github: "GitHub에서 Easy Switch 보기",
     heroAlt: "현재 Mac과 일치하는 프로필과 다른 저장 프로필을 보여 주는 예시 메뉴 막대",
     scopeTitle: "사운드와 키보드",
     scopeItems: [

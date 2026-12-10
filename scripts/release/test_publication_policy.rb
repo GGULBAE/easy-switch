@@ -11,7 +11,7 @@ require "tmpdir"
 
 class PublicationPolicyTestSuite
   SCRIPT = File.expand_path("publication_policy.rb", __dir__)
-  REPOSITORY = "GGULBAE/desk-setup-switcher"
+  REPOSITORY = "GGULBAE/easy-switch"
   TAG = "v0.1.0"
   COMMIT = "a" * 40
   RELEASE_ID = 7001

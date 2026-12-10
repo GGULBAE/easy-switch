@@ -1,24 +1,24 @@
 # Launch copy and repository metadata
 
-Last reviewed: 2026-09-17
+Last reviewed: 2026-12-10
 
 This document is a copy deck and approval checklist. It does not authorize a GitHub setting change, site deployment, release publication, or community post.
 
-Desk Setup Switcher currently has no supported download. Local and ordinary CI DMGs are ad-hoc-signed development evidence, not approved public artifacts. The planned first supported beta is also Developer ID-unsigned and not notarized, but it becomes supported only when the exact DMG and checksum pass the complete [distribution gate](DISTRIBUTION.md) and a maintainer publishes them on GitHub Releases. Keep every public-download sentence below unpublished until then.
+Easy Switch currently has no supported download. Local and ordinary CI DMGs are ad-hoc-signed development evidence, not approved public artifacts. The planned first supported beta is also Developer ID-unsigned and not notarized, but it becomes supported only when the exact DMG and checksum pass the complete [distribution gate](DISTRIBUTION.md) and a maintainer publishes them on GitHub Releases. Keep every public-download sentence below unpublished until then.
 
 ## Current remote state
 
-Authenticated GitHub and deployed-site read-back on 2026-09-13 confirmed this public-surface state after the approved Pages publication:
+The public repository and its holding page use the following product metadata:
 
 | Field | Current value | Required action |
 | --- | --- | --- |
-| Repository | Public at [GGULBAE/desk-setup-switcher](https://github.com/GGULBAE/desk-setup-switcher) | Keep public |
-| Description | “A local-first macOS menu bar app for saving, reviewing, and deliberately applying display and sound profiles.” | This remote value predates Keyboard and Display retirement. A future separately authorized metadata update should use the proposed current description below |
-| Topics | `appkit`, `audio`, `display-management`, `local-first`, `macos`, `macos-app`, `menu-bar-app`, `open-source`, `privacy-first`, `productivity`, `swift`, `swiftui` | The remote set predates Display retirement; remove `display-management` in a separately authorized metadata update |
-| Homepage | `https://ggulbae.github.io/desk-setup-switcher/` | Keep synchronized with the approved holding-site origin and project base path |
+| Repository | Public at [GGULBAE/easy-switch](https://github.com/GGULBAE/easy-switch) | Keep public |
+| Description | “Easy Switch saves your Mac settings as profiles so you can switch between them from the menu bar.” | Keep the product name and profile workflow visible |
+| Topics | `appkit`, `audio`, `local-first`, `macos`, `macos-app`, `menu-bar-app`, `open-source`, `privacy-first`, `productivity`, `swift`, `swiftui` | Retain topics that describe the current scope |
+| Homepage | `https://ggulbae.github.io/easy-switch/` | Keep synchronized with the approved holding-site origin and project base path |
 | Social preview | Custom `1280×640` current-scope Capture composition | Keep synchronized with the verified `site/public/og.png` asset |
 | Discussions | Disabled | The public support issue form is the current deliberate alternative; do not advertise Discussions while disabled |
-| Public release | None | Do not link a download until the complete distribution gate passes and the maintainer-approved canonical release exists |
+| Public release | v0.0.9 and v0.0.10 development previews | Keep the supported v0.1.0 download on hold until the distribution gate passes |
 
 ## Promotion sequence
 
@@ -39,11 +39,11 @@ Primary references: [GitHub Topics](https://docs.github.com/en/repositories/mana
 
 ### Description
 
-Proposed current description (not yet applied remotely):
+Current description:
 
-> A local-first macOS menu bar app for saving, reviewing, and deliberately applying sound and keyboard profiles.
+> Easy Switch saves your Mac settings as profiles so you can switch between them from the menu bar.
 
-This description is safe before or after release because it does not claim that a supported download exists. Capability and verification detail still belongs in the [support matrix](SUPPORT-MATRIX.md). The applied Topics block below records the current remote state; `display-management` is not part of the proposed current scope.
+Capability and verification detail belongs in the [support matrix](SUPPORT-MATRIX.md).
 
 ### Topics
 
@@ -57,7 +57,6 @@ swiftui
 appkit
 menu-bar-app
 productivity
-display-management
 audio
 local-first
 privacy-first
@@ -69,7 +68,7 @@ Do not add `intel`, `homebrew`, `app-store`, `automatic-switching`, `accessibili
 ### Homepage
 
 - **Before the public holding deployment passes:** leave Homepage blank. Do not use a local URL, owner-only preview, Actions artifact, unsigned DMG, or direct object-storage URL.
-- **Approved site URL:** `https://ggulbae.github.io/desk-setup-switcher/`. The tracked site-origin record contains `https://ggulbae.github.io`; the Pages builder fixes `/desk-setup-switcher` and composes the canonical project URL. The release approval record deliberately grants no site authority.
+- **Approved site URL:** `https://ggulbae.github.io/easy-switch/`. The tracked site-origin record contains `https://ggulbae.github.io`; the Pages builder fixes `/desk-setup-switcher` and composes the canonical project URL. The release approval record deliberately grants no site authority.
 - **After the holding deployment passes:** replace the blank Homepage field with the exact approved project URL only after the bilingual page, canonical/Open Graph metadata, privacy/security links, project-code no-cookie/no-tracking boundary, and no-download release state pass from a clean session.
 - **Current read-back:** the exact approved URL is deployed over enforced HTTPS and is set as the repository Homepage. The release record remains `holding`/null, so this does not advertise or authorize an app download.
 
@@ -79,11 +78,11 @@ Upload only the final sanitized social-preview asset recorded in the release-ass
 
 English alternative text:
 
-> Desk Setup Switcher icon and synthetic Capture screen beside the tagline Bring your desk back, deliberately.
+> Easy Switch icon and synthetic Capture screen beside the tagline Bring your desk back, deliberately.
 
 한국어 대체 텍스트:
 
-> Desk Setup Switcher 아이콘과 합성 Capture 화면 옆에 “Bring your desk back, deliberately.” 문구가 표시된 이미지.
+> Easy Switch 아이콘과 합성 Capture 화면 옆에 “Bring your desk back, deliberately.” 문구가 표시된 이미지.
 
 Use these strings wherever the publishing surface supports alternative text, including the site and announcement images.
 
@@ -104,19 +103,19 @@ The companion `site/public/demo/desk-setup-switcher.mp4` is a pre-Keyboard silen
 
 ### English short
 
-Save available values from seven Sound and Keyboard setting kinds as a local profile, edit them, and review every change before applying it. Desk Setup Switcher is a local-only, open-source macOS menu bar app that never switches profiles automatically.
+Save available values from seven Sound and Keyboard setting kinds as a local profile, edit them, and review every change before applying it. Easy Switch is a local-only, open-source macOS menu bar app that never switches profiles automatically.
 
 ### English full
 
-Desk Setup Switcher is a free, open-source macOS menu bar app for people who move between desk setups. Save available values from seven setting kinds—output device/volume/mute, input device/volume, key repeat speed, and repeat delay—into a local profile, edit them, then review every planned change before explicitly applying it. There are no per-setting inclusion switches. Display settings, keyboard brightness, pointer speed, natural scrolling, standard-function-key behavior, Network, and other legacy fields remain dormant compatibility data. Profiles and redacted diagnostics stay on the Mac: there is no account, cloud sync, telemetry, analytics, automatic switching, or in-app updater. Capture queries Audio and Input and does not request Location or Input Monitoring permission. Repeat values use experimental undocumented preference keys. No live Keyboard mutation is hardware verified. The initial public beta targets Apple Silicon with a macOS 14 deployment target, pending the exact-candidate Sonoma lifecycle gate. Capability claims follow the support matrix; physical Intel support is not claimed.
+Easy Switch is a free, open-source macOS menu bar app for people who move between desk setups. Save available values from seven setting kinds—output device/volume/mute, input device/volume, key repeat speed, and repeat delay—into a local profile, edit them, then review every planned change before explicitly applying it. There are no per-setting inclusion switches. Display settings, keyboard brightness, pointer speed, natural scrolling, standard-function-key behavior, Network, and other legacy fields remain dormant compatibility data. Profiles and redacted diagnostics stay on the Mac: there is no account, cloud sync, telemetry, analytics, automatic switching, or in-app updater. Capture queries Audio and Input and does not request Location or Input Monitoring permission. Repeat values use experimental undocumented preference keys. No live Keyboard mutation is hardware verified. The initial public beta targets Apple Silicon with a macOS 14 deployment target, pending the exact-candidate Sonoma lifecycle gate. Capability claims follow the support matrix; physical Intel support is not claimed.
 
 ### 한국어 짧은 소개
 
-Sound·Keyboard의 일곱 가지 설정 종류에서 사용할 수 있는 값을 로컬 프로필로 저장하고, 편집한 뒤, 모든 변경을 검토하고 적용하세요. Desk Setup Switcher는 프로필을 자동으로 전환하지 않는 로컬 전용 오픈소스 macOS 메뉴 막대 앱입니다.
+Sound·Keyboard의 일곱 가지 설정 종류에서 사용할 수 있는 값을 로컬 프로필로 저장하고, 편집한 뒤, 모든 변경을 검토하고 적용하세요. Easy Switch는 프로필을 자동으로 전환하지 않는 로컬 전용 오픈소스 macOS 메뉴 막대 앱입니다.
 
 ### 한국어 전체 소개
 
-Desk Setup Switcher는 여러 책상 환경을 오가는 사용자를 위한 무료 오픈소스 macOS 메뉴 막대 앱입니다. 출력 기기·음량·음소거, 입력 기기·음량, 키 반복 속도, 반복 지연 시간의 일곱 가지 설정 종류에서 사용할 수 있는 값을 로컬 프로필로 Capture하고, Edit한 뒤, 예정된 변경을 모두 Review하고 명시적으로 Apply합니다. 설정별 포함 스위치는 없습니다. 디스플레이 설정, 키보드 밝기, 포인터 속도, 자연스러운 스크롤, 표준 기능 키 동작, Network와 다른 과거 필드는 비활성 호환 데이터로 남습니다. Capture는 Audio와 Input만 조회하고 위치 또는 입력 모니터링 권한을 요청하지 않습니다. 반복 값은 문서화되지 않은 환경설정 키를 사용하므로 실험적입니다. 실제 키보드 변경은 하드웨어에서 검증하지 않았습니다. 프로필과 민감 정보를 제거한 진단은 Mac 안에만 남으며 계정, 클라우드 동기화, 텔레메트리, 분석, 자동 전환, 앱 내 업데이트가 없습니다. 초기 public beta는 macOS 14 배포 타깃의 Apple Silicon을 대상으로 하며 정확한 후보의 Sonoma 수명주기 검증이 먼저 필요합니다. 기능 주장은 지원표를 따르며 실제 Intel 지원은 주장하지 않습니다.
+Easy Switch는 여러 책상 환경을 오가는 사용자를 위한 무료 오픈소스 macOS 메뉴 막대 앱입니다. 출력 기기·음량·음소거, 입력 기기·음량, 키 반복 속도, 반복 지연 시간의 일곱 가지 설정 종류에서 사용할 수 있는 값을 로컬 프로필로 Capture하고, Edit한 뒤, 예정된 변경을 모두 Review하고 명시적으로 Apply합니다. 설정별 포함 스위치는 없습니다. 디스플레이 설정, 키보드 밝기, 포인터 속도, 자연스러운 스크롤, 표준 기능 키 동작, Network와 다른 과거 필드는 비활성 호환 데이터로 남습니다. Capture는 Audio와 Input만 조회하고 위치 또는 입력 모니터링 권한을 요청하지 않습니다. 반복 값은 문서화되지 않은 환경설정 키를 사용하므로 실험적입니다. 실제 키보드 변경은 하드웨어에서 검증하지 않았습니다. 프로필과 민감 정보를 제거한 진단은 Mac 안에만 남으며 계정, 클라우드 동기화, 텔레메트리, 분석, 자동 전환, 앱 내 업데이트가 없습니다. 초기 public beta는 macOS 14 배포 타깃의 Apple Silicon을 대상으로 하며 정확한 후보의 Sonoma 수명주기 검증이 먼저 필요합니다. 기능 주장은 지원표를 따르며 실제 Intel 지원은 주장하지 않습니다.
 
 ## Pre-release holding copy
 
@@ -125,11 +124,11 @@ the app-release gate passes:
 
 ### English
 
-> Desk Setup Switcher is preparing its first open-source public beta. The source is public, but there is no supported download yet. Local and CI DMGs are development evidence, not approved releases. The planned beta will be Developer ID-unsigned and not notarized; follow the repository for checksum evidence and the approved GitHub Release announcement.
+> Easy Switch is preparing its first open-source public beta. The source is public, but there is no supported download yet. Local and CI DMGs are development evidence, not approved releases. The planned beta will be Developer ID-unsigned and not notarized; follow the repository for checksum evidence and the approved GitHub Release announcement.
 
 ### 한국어
 
-> Desk Setup Switcher의 첫 오픈소스 public beta를 준비하고 있습니다. 소스는 공개되어 있지만 아직 지원되는 다운로드는 없습니다. 로컬·CI DMG는 개발 증거일 뿐 승인된 릴리스가 아닙니다. 계획된 beta는 Developer ID 미서명·미공증이며, checksum 증거와 승인된 GitHub Release 공지는 저장소에서 확인해 주세요.
+> Easy Switch의 첫 오픈소스 public beta를 준비하고 있습니다. 소스는 공개되어 있지만 아직 지원되는 다운로드는 없습니다. 로컬·CI DMG는 개발 증거일 뿐 승인된 릴리스가 아닙니다. 계획된 beta는 Developer ID 미서명·미공증이며, checksum 증거와 승인된 GitHub Release 공지는 저장소에서 확인해 주세요.
 
 Never attach, link, or rename the current ad-hoc DMG in a holding post.
 
@@ -141,11 +140,11 @@ The drafts in this section are locked until `APPROVED_RELEASE_URL`, `APPROVED_SI
 
 Title:
 
-> Desk Setup Switcher v0.1.0 public beta
+> Easy Switch v0.1.0 public beta
 
 Body:
 
-> Desk Setup Switcher is a local-only macOS menu bar app for saving and deliberately applying desk profiles.
+> Easy Switch is a local-only macOS menu bar app for saving and deliberately applying desk profiles.
 >
 > **Capture → Edit → Review & Apply**
 >
@@ -168,7 +167,7 @@ Insert exactly one capability line from the final support matrix:
 
 Suggested Korean summary beneath the English notes:
 
-> Desk Setup Switcher `v0.1.0` public beta는 Sound·Keyboard의 일곱 가지 설정 종류(출력 기기·음량·음소거, 입력 기기·음량, 키 반복 속도, 반복 지연 시간)에서 사용할 수 있는 값을 Capture하고 Edit한 뒤, 모든 변경을 Review하고 명시적으로 Apply하는 로컬 전용 macOS 메뉴 막대 앱입니다. 반복 값은 실험적입니다. 디스플레이 설정, 키보드 밝기와 다른 과거 필드는 비활성 호환 데이터로만 보존하며 캡처하거나 적용하지 않습니다. 실제 키보드 변경은 검증하지 않았습니다. 초기 지원 환경은 Apple Silicon 기반 macOS 14 이상입니다. 계정·클라우드·텔레메트리·자동 전환은 없으며 Intel 실기 지원은 주장하지 않습니다. Assets의 Developer ID 미서명·미공증 DMG와 공개된 SHA-256을 확인한 뒤 안내된 일회성 **그래도 열기** 절차를 따르세요.
+> Easy Switch `v0.1.0` public beta는 Sound·Keyboard의 일곱 가지 설정 종류(출력 기기·음량·음소거, 입력 기기·음량, 키 반복 속도, 반복 지연 시간)에서 사용할 수 있는 값을 Capture하고 Edit한 뒤, 모든 변경을 Review하고 명시적으로 Apply하는 로컬 전용 macOS 메뉴 막대 앱입니다. 반복 값은 실험적입니다. 디스플레이 설정, 키보드 밝기와 다른 과거 필드는 비활성 호환 데이터로만 보존하며 캡처하거나 적용하지 않습니다. 실제 키보드 변경은 검증하지 않았습니다. 초기 지원 환경은 Apple Silicon 기반 macOS 14 이상입니다. 계정·클라우드·텔레메트리·자동 전환은 없으며 Intel 실기 지원은 주장하지 않습니다. Assets의 Developer ID 미서명·미공증 DMG와 공개된 SHA-256을 확인한 뒤 안내된 일회성 **그래도 열기** 절차를 따르세요.
 
 ### English developer-community post
 
@@ -178,11 +177,11 @@ Title:
 
 Body:
 
-> Desk Setup Switcher `v0.1.0` public beta is available for Apple Silicon Macs on macOS 14+. It is a Swift/SwiftUI/AppKit menu-bar app with a deliberately small flow: Capture → Edit → Review & Apply.
+> Easy Switch `v0.1.0` public beta is available for Apple Silicon Macs on macOS 14+. It is a Swift/SwiftUI/AppKit menu-bar app with a deliberately small flow: Capture → Edit → Review & Apply.
 >
 > The safety boundary is the interesting part: adapters follow snapshot → validate → plan → apply → verify → rollback, previews do not mutate, stale plans fail closed, and results are itemized. Profiles and redacted diagnostics stay local; there is no account, cloud, telemetry, analytics, automatic switching, private API, UI automation, or updater.
 >
-> Source and architecture: https://github.com/GGULBAE/desk-setup-switcher
+> Source and architecture: https://github.com/GGULBAE/easy-switch
 >
 > Signed/notarized beta and support boundary: `APPROVED_RELEASE_URL`
 >
@@ -198,11 +197,11 @@ Before posting, replace “is available” with the holding copy if the release 
 
 본문:
 
-> Desk Setup Switcher `v0.1.0` public beta를 공개합니다. Apple Silicon 기반 macOS 14 이상에서 현재 설정을 **Capture → Edit → Review & Apply** 흐름으로 저장하고 명시적으로 적용하는 Swift/SwiftUI/AppKit 메뉴 막대 앱입니다.
+> Easy Switch `v0.1.0` public beta를 공개합니다. Apple Silicon 기반 macOS 14 이상에서 현재 설정을 **Capture → Edit → Review & Apply** 흐름으로 저장하고 명시적으로 적용하는 Swift/SwiftUI/AppKit 메뉴 막대 앱입니다.
 >
 > preview에서는 설정을 바꾸지 않고, adapter는 snapshot → validate → plan → apply → verify → rollback 계약을 따릅니다. 오래된 계획은 변경 전에 중단하며 결과는 항목별로 보여줍니다. 프로필과 민감 정보를 제거한 진단은 Mac 안에만 남고 계정, 클라우드, 텔레메트리, 분석, 자동 전환, private API, UI automation, 앱 내 updater가 없습니다.
 >
-> 소스·구조: https://github.com/GGULBAE/desk-setup-switcher
+> 소스·구조: https://github.com/GGULBAE/easy-switch
 >
 > 서명·공증 beta와 지원 범위: `APPROVED_RELEASE_URL`
 >
@@ -212,11 +211,11 @@ Before posting, replace “is available” with the holding copy if the release 
 
 ### Short social post in English
 
-> Capture a desk setup. Edit only what belongs. Review every change before Apply. Desk Setup Switcher `v0.1.0` is a local-only, open-source macOS menu bar public beta for Apple Silicon on macOS 14+. No account, cloud, telemetry, analytics, or automatic switching. Site: `APPROVED_SITE_URL` · Verification boundary: `APPROVED_RELEASE_URL`
+> Capture a desk setup. Edit only what belongs. Review every change before Apply. Easy Switch `v0.1.0` is a local-only, open-source macOS menu bar public beta for Apple Silicon on macOS 14+. No account, cloud, telemetry, analytics, or automatic switching. Site: `APPROVED_SITE_URL` · Verification boundary: `APPROVED_RELEASE_URL`
 
 ### 한국어 짧은 게시물
 
-> 현재 책상 설정을 Capture하고, 포함할 값만 Edit한 뒤, 모든 변경을 Review하고 Apply하세요. Desk Setup Switcher `v0.1.0`은 Apple Silicon 기반 macOS 14 이상을 위한 로컬 전용 오픈소스 메뉴 막대 public beta입니다. 계정·클라우드·텔레메트리·분석·자동 전환이 없습니다. 사이트: `APPROVED_SITE_URL` · 검증 경계: `APPROVED_RELEASE_URL`
+> 현재 책상 설정을 Capture하고, 포함할 값만 Edit한 뒤, 모든 변경을 Review하고 Apply하세요. Easy Switch `v0.1.0`은 Apple Silicon 기반 macOS 14 이상을 위한 로컬 전용 오픈소스 메뉴 막대 public beta입니다. 계정·클라우드·텔레메트리·분석·자동 전환이 없습니다. 사이트: `APPROVED_SITE_URL` · 검증 경계: `APPROVED_RELEASE_URL`
 
 ## No-tracking launch signals
 
@@ -247,7 +246,7 @@ show the pre-release copy above.
 - [ ] At least one of those reports passes the full exact-candidate lifecycle on macOS 14 Sonoma before any launch copy states macOS 14 support.
 - [ ] A public read-only query and maintainer decision show zero unresolved P0/P1 issues, and the security responder records only a yes/no no-confidential-blocker sign-off.
 - [ ] The final support matrix states the exact evidence for all seven current Sound/Keyboard setting kinds and preserves the explicit mock-only Keyboard limitation; Display, brightness, pointer, scrolling, function-key, Network, and other legacy fields remain clearly dormant.
-- [ ] The canonical [GitHub Releases page](https://github.com/GGULBAE/desk-setup-switcher/releases) contains only the approved versioned unsigned DMG, matching checksum, and curated English/Korean notes.
+- [ ] The canonical [GitHub Releases page](https://github.com/GGULBAE/easy-switch/releases) contains only the approved versioned unsigned DMG, matching checksum, and curated English/Korean notes.
 - [ ] The Release body is self-contained: it links no branch-lifecycle document and permits only the tag-pinned distribution procedure plus the exact public-support and private-advisory action routes.
 - [ ] The GitHub Pages holding-site origin, `/desk-setup-switcher` base path, and branch-source configuration remain the exact separately approved values. The static builder rejects any other origin/base-path pair and any release state other than `holding` with a null release URL.
 - [ ] Before Release publication, prepare and review locally—but do not push or merge—a bounded public-copy finalization patch and record its base commit, tree digest, and file allowlist. It contains no component-code rewrite.
@@ -271,8 +270,8 @@ owner-only internal preview does not authorize any of them.
 
 ## Stable references
 
-- [GitHub repository](https://github.com/GGULBAE/desk-setup-switcher)
-- [GitHub Releases](https://github.com/GGULBAE/desk-setup-switcher/releases)
+- [GitHub repository](https://github.com/GGULBAE/easy-switch)
+- [GitHub Releases](https://github.com/GGULBAE/easy-switch/releases)
 - [User support](../SUPPORT.md)
 - [Security reporting](../SECURITY.md)
 - [Privacy policy](PRIVACY.md)

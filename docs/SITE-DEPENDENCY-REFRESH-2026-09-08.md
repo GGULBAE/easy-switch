@@ -2,7 +2,7 @@
 
 ## Scope and cause
 
-The user requested dependency refresh after the site job in [CI run 34219646963](https://github.com/GGULBAE/desk-setup-switcher/actions/runs/34219646963), for commit `95f1903`, failed its advisory gate. The pre-refresh lockfile reported seven advisories (six high, one moderate). This follow-up changes site build tooling, lockfile resolutions, build-output tests, and verification documentation; it does not change app behavior or authorize production deployment.
+The user requested dependency refresh after the site job in [CI run 34219646963](https://github.com/GGULBAE/easy-switch/actions/runs/34219646963), for commit `95f1903`, failed its advisory gate. The pre-refresh lockfile reported seven advisories (six high, one moderate). This follow-up changes site build tooling, lockfile resolutions, build-output tests, and verification documentation; it does not change app behavior or authorize production deployment.
 
 ## Dependency changes
 

@@ -371,7 +371,7 @@ chmod 0644 "$dmg_path" "$checksum_path" "$notary_result_path" "$notary_log_path"
 package_dump="$staging_root/package-dump.json"
 swift package dump-package >"$package_dump"
 created_at="$(ruby -rtime -e 'puts Time.parse(ARGV.fetch(0)).utc.iso8601' "$(git show -s --format=%cI "$EXPECTED_COMMIT")")"
-sbom_namespace="https://github.com/GGULBAE/desk-setup-switcher/sbom/$RELEASE_TAG/$final_dmg_sha"
+sbom_namespace="https://github.com/GGULBAE/easy-switch/sbom/$RELEASE_TAG/$final_dmg_sha"
 ruby "$RELEASE_SCRIPTS_DIR/release_policy.rb" generate-sbom \
     --dmg "$dmg_path" \
     --sha256 "$final_dmg_sha" \
@@ -390,7 +390,7 @@ runner_macos="$(sw_vers -productVersion)"
 sdk_version="$(xcrun --show-sdk-version)"
 runner_architecture="$(uname -m)"
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-manifest_namespace="https://github.com/GGULBAE/desk-setup-switcher/release-evidence/$RELEASE_TAG/$final_dmg_sha"
+manifest_namespace="https://github.com/GGULBAE/easy-switch/release-evidence/$RELEASE_TAG/$final_dmg_sha"
 
 sanitized_app_codesign="$staging_root/app-codesign-verify.sanitized.txt"
 sanitized_dmg_codesign="$staging_root/dmg-codesign-verify.sanitized.txt"

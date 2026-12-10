@@ -9,8 +9,8 @@ require "tmpdir"
 
 VERIFIER = File.expand_path("verify-public-copy-state.rb", __dir__)
 SCHEMA = "desk-setup-switcher.site-release/v1"
-CANONICAL_RELEASE = "https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.1.0"
-PRIVATE_ADVISORY = "https://github.com/GGULBAE/desk-setup-switcher/security/advisories/new"
+CANONICAL_RELEASE = "https://github.com/GGULBAE/easy-switch/releases/tag/v0.1.0"
+PRIVATE_ADVISORY = "https://github.com/GGULBAE/easy-switch/security/advisories/new"
 APPROVED_SITE = "https://ggulbae.github.io"
 
 DOCUMENT_PATHS = [
@@ -337,7 +337,7 @@ expect_failure(
 
 holding_with_generic_release_cta = HOLDING_DOCUMENTS.merge(
   "README.md" => HOLDING_DOCUMENTS.fetch("README.md") +
-    "\n[Download the public beta](https://github.com/GGULBAE/desk-setup-switcher/releases)\n"
+    "\n[Download the public beta](https://github.com/GGULBAE/easy-switch/releases)\n"
 )
 expect_failure(
   "holding generic release CTA",
@@ -371,11 +371,11 @@ expect_failure(
 expect_failure(
   "published manifest wrong URL",
   expected: "published state requires the exact canonical release URL",
-  release_url: "https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.1.1"
+  release_url: "https://github.com/GGULBAE/easy-switch/releases/tag/v0.1.1"
 )
 
 wrong_document_url = PUBLISHED_DOCUMENTS.merge(
-  "SUPPORT.md" => PUBLISHED_DOCUMENTS.fetch("SUPPORT.md").sub("v0.1.0\n", "v0.1.1\n").gsub(CANONICAL_RELEASE, "https://github.com/GGULBAE/desk-setup-switcher/releases/tag/v0.1.1")
+  "SUPPORT.md" => PUBLISHED_DOCUMENTS.fetch("SUPPORT.md").sub("v0.1.0\n", "v0.1.1\n").gsub(CANONICAL_RELEASE, "https://github.com/GGULBAE/easy-switch/releases/tag/v0.1.1")
 )
 expect_failure(
   "published document wrong URL",
@@ -385,7 +385,7 @@ expect_failure(
 
 published_general_release_link = PUBLISHED_DOCUMENTS.merge(
   "README.md" => PUBLISHED_DOCUMENTS.fetch("README.md") +
-    "\n[Download v0.1.0](https://github.com/GGULBAE/desk-setup-switcher/releases)\n"
+    "\n[Download v0.1.0](https://github.com/GGULBAE/easy-switch/releases)\n"
 )
 expect_failure(
   "published general releases-page link",
@@ -395,7 +395,7 @@ expect_failure(
 
 published_asset_link = PUBLISHED_DOCUMENTS.merge(
   "README.md" => PUBLISHED_DOCUMENTS.fetch("README.md") +
-    "\n[Direct DMG](https://github.com/GGULBAE/desk-setup-switcher/releases/download/v0.1.0/Desk-Setup-Switcher.dmg)\n"
+    "\n[Direct DMG](https://github.com/GGULBAE/easy-switch/releases/download/v0.1.0/Desk-Setup-Switcher.dmg)\n"
 )
 expect_failure(
   "published mutable direct-asset link",

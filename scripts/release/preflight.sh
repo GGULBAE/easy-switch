@@ -79,7 +79,7 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     [[ "${GITHUB_SHA:-}" == "$EXPECTED_COMMIT" ]] || {
         release_die "GITHUB_SHA does not match EXPECTED_COMMIT."
     }
-    [[ "${GITHUB_REPOSITORY:-}" == GGULBAE/desk-setup-switcher ]] || {
+    [[ "${GITHUB_REPOSITORY:-}" == GGULBAE/easy-switch ]] || {
         release_die "Unexpected GitHub repository identity."
     }
 fi

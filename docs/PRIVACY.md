@@ -39,7 +39,7 @@ No network setting is part of current profile Capture, Edit, or Apply, including
 The public project site is separate from the app. The project code sets no cookie and includes no project analytics, advertising, fingerprinting, or client-side tracking. It does not persist product or visitor data in browser storage. The bundled vinext router has two technical, tab-scoped `sessionStorage` guards that may briefly store only the current path or hard-navigation target to prevent navigation/reload loops and then remove it. Their exact key names and calls are pinned by the built-client test.
 
 The public holding page is hosted as static files on GitHub Pages at
-<https://ggulbae.github.io/desk-setup-switcher/>. GitHub handles each request
+<https://ggulbae.github.io/easy-switch/>. GitHub handles each request
 and states that it logs a visitor's IP address for security. GitHub may process
 other service-usage information under its own terms. Those provider operations
 are not app telemetry or project product analytics, and the project does not

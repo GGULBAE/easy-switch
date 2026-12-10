@@ -20,7 +20,7 @@ WORKFLOW_PATH="$ROOT_DIR/.github/workflows/signed-release-candidate.yml"
 LEGACY_WORKFLOW_PATH="$ROOT_DIR/.github/workflows/release.yml"
 CI_WORKFLOW_PATH="$ROOT_DIR/.github/workflows/ci.yml"
 PUBLICATION_WORKFLOW_PATH="$ROOT_DIR/.github/workflows/publish-release.yml"
-REPOSITORY="GGULBAE/desk-setup-switcher"
+REPOSITORY="GGULBAE/easy-switch"
 PREDECESSOR_TAG="v0.0.9"
 RELEASE_TAG="v0.1.0"
 API_TIMEOUT_SECONDS=20
@@ -851,17 +851,17 @@ collect_controls() {
     # Authenticated identity and fixed repository visibility.
     api_get I01 '/user' "$snapshot/viewer.json" \
         --jq '{id: .id, login: .login, type: .type}'
-    api_get I02 '/repos/GGULBAE/desk-setup-switcher' "$snapshot/repository.json" \
+    api_get I02 '/repos/GGULBAE/easy-switch' "$snapshot/repository.json" \
         --jq '{id: .id, node_id: .node_id, name: .name, full_name: .full_name, owner: {id: .owner.id, login: .owner.login, type: .owner.type}, private: .private, visibility: .visibility, default_branch: .default_branch, archived: .archived, disabled: .disabled, has_discussions: .has_discussions, description: .description, homepage: .homepage, topics: .topics}'
     api_get I03 \
-        '/repos/GGULBAE/desk-setup-switcher/collaborators/GGULBAE/permission' \
+        '/repos/GGULBAE/easy-switch/collaborators/GGULBAE/permission' \
         "$snapshot/permission.json" \
         --jq '{permission: .permission, user: {id: .user.id, login: .user.login, type: .user.type}}'
 
     # Fetch every repository ruleset detail; bypass_actors is visible only to
     # a sufficiently privileged viewer and must never be inferred as empty.
     api_get R01 \
-        '/repos/GGULBAE/desk-setup-switcher/rulesets?includes_parents=false&per_page=100' \
+        '/repos/GGULBAE/easy-switch/rulesets?includes_parents=false&per_page=100' \
         "$snapshot/ruleset-ids.json" \
         --paginate --jq '.[] | {id: .id, name: .name, target: .target, enforcement: .enforcement, source_type: .source_type, source: .source}'
     if ! ruleset_id_lines="$(
@@ -875,87 +875,87 @@ collect_controls() {
             ruleset_index=$((ruleset_index + 1))
             printf -v ruleset_filename 'ruleset-detail-%04d.json' "$ruleset_index"
             api_get R02 \
-                "/repos/GGULBAE/desk-setup-switcher/rulesets/$ruleset_id?includes_parents=false" \
+                "/repos/GGULBAE/easy-switch/rulesets/$ruleset_id?includes_parents=false" \
                 "$snapshot/$ruleset_filename" \
                 --jq '{id: .id, name: .name, target: .target, enforcement: .enforcement, source_type: .source_type, source: .source, conditions: {ref_name: {include: .conditions.ref_name.include, exclude: .conditions.ref_name.exclude}}, bypass_actors: .bypass_actors, rules: [.rules[] | if has("parameters") then {type: .type, parameters: .parameters} else {type: .type} end]}'
         done <<<"$ruleset_id_lines"
     fi
     api_get R03 \
-        '/repos/GGULBAE/desk-setup-switcher/rules/branches/master?per_page=30' \
+        '/repos/GGULBAE/easy-switch/rules/branches/master?per_page=30' \
         "$snapshot/effective-master.json" \
         --paginate --jq '.[] | {ruleset_id: .ruleset_id, ruleset_source_type: .ruleset_source_type, ruleset_source: .ruleset_source, rule: (if has("parameters") then {type: .type, parameters: .parameters} else {type: .type} end)}'
 
     # Credential-bearing variable endpoints are projected to names inside gh;
     # raw values never enter a file, pipe, cache, or diagnostic.
     api_get E01 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-candidate' \
+        '/repos/GGULBAE/easy-switch/environments/release-candidate' \
         "$snapshot/environment.json" \
         --jq '{name: .name, protection_rules: [.protection_rules[] | if .type == "required_reviewers" then {type: .type, prevent_self_review: .prevent_self_review, reviewers: [.reviewers[] | {type: .type, reviewer: {id: .reviewer.id, login: .reviewer.login, type: .reviewer.type}}]} else {type: .type} end], deployment_branch_policy: {protected_branches: .deployment_branch_policy.protected_branches, custom_branch_policies: .deployment_branch_policy.custom_branch_policies}}'
     api_get E02 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/deployment-branch-policies?per_page=30' \
+        '/repos/GGULBAE/easy-switch/environments/release-candidate/deployment-branch-policies?per_page=30' \
         "$snapshot/deployment-policies.json" \
         --paginate --jq '{total_count: .total_count, items: (.branch_policies | map({name: .name, type: .type}))}'
     api_get E03 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/secrets?per_page=30' \
+        '/repos/GGULBAE/easy-switch/environments/release-candidate/secrets?per_page=30' \
         "$snapshot/environment-secrets.json" \
         --paginate --jq '{total_count: .total_count, names: (.secrets | map(.name))}'
     api_get E04 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-candidate/variables?per_page=30' \
+        '/repos/GGULBAE/easy-switch/environments/release-candidate/variables?per_page=30' \
         "$snapshot/environment-variable-names.json" \
         --paginate --jq '{total_count: .total_count, names: (.variables | map(.name))}'
     api_get E05 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-publication' \
+        '/repos/GGULBAE/easy-switch/environments/release-publication' \
         "$snapshot/publication-environment.json" \
         --jq '{name: .name, protection_rules: [.protection_rules[] | if .type == "required_reviewers" then {type: .type, prevent_self_review: .prevent_self_review, reviewers: [.reviewers[] | {type: .type, reviewer: {id: .reviewer.id, login: .reviewer.login, type: .reviewer.type}}]} else {type: .type} end], deployment_branch_policy: {protected_branches: .deployment_branch_policy.protected_branches, custom_branch_policies: .deployment_branch_policy.custom_branch_policies}}'
     api_get E06 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-publication/deployment-branch-policies?per_page=30' \
+        '/repos/GGULBAE/easy-switch/environments/release-publication/deployment-branch-policies?per_page=30' \
         "$snapshot/publication-deployment-policies.json" \
         --paginate --jq '{total_count: .total_count, items: (.branch_policies | map({name: .name, type: .type}))}'
     api_get E07 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-publication/secrets?per_page=30' \
+        '/repos/GGULBAE/easy-switch/environments/release-publication/secrets?per_page=30' \
         "$snapshot/publication-environment-secrets.json" \
         --paginate --jq '{total_count: .total_count, names: (.secrets | map(.name))}'
     api_get E08 \
-        '/repos/GGULBAE/desk-setup-switcher/environments/release-publication/variables?per_page=30' \
+        '/repos/GGULBAE/easy-switch/environments/release-publication/variables?per_page=30' \
         "$snapshot/publication-environment-variable-names.json" \
         --paginate --jq '{total_count: .total_count, names: (.variables | map(.name))}'
     api_get C01 \
-        '/repos/GGULBAE/desk-setup-switcher/actions/secrets?per_page=30' \
+        '/repos/GGULBAE/easy-switch/actions/secrets?per_page=30' \
         "$snapshot/repository-secrets.json" \
         --paginate --jq '{total_count: .total_count, names: (.secrets | map(.name))}'
     api_get C02 \
-        '/repos/GGULBAE/desk-setup-switcher/actions/variables?per_page=30' \
+        '/repos/GGULBAE/easy-switch/actions/variables?per_page=30' \
         "$snapshot/repository-variable-names.json" \
         --paginate --jq '{total_count: .total_count, names: (.variables | map(.name))}'
 
     api_get S01 \
-        '/repos/GGULBAE/desk-setup-switcher/private-vulnerability-reporting' \
+        '/repos/GGULBAE/easy-switch/private-vulnerability-reporting' \
         "$snapshot/private-vulnerability-reporting.json" --jq '{enabled: .enabled}'
     api_get S02 \
-        '/repos/GGULBAE/desk-setup-switcher/immutable-releases' \
+        '/repos/GGULBAE/easy-switch/immutable-releases' \
         "$snapshot/immutable-releases.json" \
         --jq '{enabled: .enabled, enforced_by_owner: .enforced_by_owner}'
     api_get P01 \
-        '/repos/GGULBAE/desk-setup-switcher/actions/permissions' \
+        '/repos/GGULBAE/easy-switch/actions/permissions' \
         "$snapshot/actions-permissions.json" \
         --jq '{enabled: .enabled, allowed_actions: .allowed_actions, sha_pinning_required: .sha_pinning_required}'
     api_get P02 \
-        '/repos/GGULBAE/desk-setup-switcher/actions/permissions/selected-actions' \
+        '/repos/GGULBAE/easy-switch/actions/permissions/selected-actions' \
         "$snapshot/selected-actions.json" \
         --jq '{github_owned_allowed: .github_owned_allowed, verified_allowed: .verified_allowed, patterns_allowed: .patterns_allowed}'
     api_get P03 \
-        '/repos/GGULBAE/desk-setup-switcher/actions/permissions/workflow' \
+        '/repos/GGULBAE/easy-switch/actions/permissions/workflow' \
         "$snapshot/workflow-permissions.json" \
         --jq '{default_workflow_permissions: .default_workflow_permissions, can_approve_pull_request_reviews: .can_approve_pull_request_reviews}'
     api_get L01 \
-        '/repos/GGULBAE/desk-setup-switcher/labels/needs-triage' \
+        '/repos/GGULBAE/easy-switch/labels/needs-triage' \
         "$snapshot/label.json" --jq '{name: .name, present: true}'
     api_get W01 \
-        '/repos/GGULBAE/desk-setup-switcher/actions/workflows?per_page=100' \
+        '/repos/GGULBAE/easy-switch/actions/workflows?per_page=100' \
         "$snapshot/active-workflows.json" \
         --paginate --jq '{total_count: .total_count, items: (.workflows | map({id: .id, name: .name, path: .path, state: .state}))}'
     api_get B01 \
-        '/repos/GGULBAE/desk-setup-switcher/git/matching-refs/tags/v?per_page=100' \
+        '/repos/GGULBAE/easy-switch/git/matching-refs/tags/v?per_page=100' \
         "$snapshot/v-refs-raw.json" \
         --paginate --jq '.[] | {ref: .ref, object_type: .object.type, object_sha: .object.sha}'
     # Bash 3.2 treats an empty array expansion as unbound under `set -u`.
@@ -964,10 +964,10 @@ collect_controls() {
     if [[ "$phase" == final-pre-tag || "$phase" == pre-publication ]]; then
         tag_projection_arguments=()
         api_get B02P \
-            "/repos/GGULBAE/desk-setup-switcher/commits/tags/$PREDECESSOR_TAG" \
+            "/repos/GGULBAE/easy-switch/commits/tags/$PREDECESSOR_TAG" \
             "$snapshot/predecessor-v-commit.json" --jq '{commit_sha: .sha}'
         api_get B04P \
-            "/repos/GGULBAE/desk-setup-switcher/git/tags/$expected_predecessor_tag_object" \
+            "/repos/GGULBAE/easy-switch/git/tags/$expected_predecessor_tag_object" \
             "$snapshot/predecessor-v-tag-object.json" \
             --jq '{tag_object_sha: .sha, tag: .tag, target_type: .object.type, target_sha: .object.sha}'
         tag_projection_arguments+=(
@@ -977,10 +977,10 @@ collect_controls() {
     fi
     if [[ "$phase" == pre-publication ]]; then
         api_get B02R \
-            "/repos/GGULBAE/desk-setup-switcher/commits/tags/$RELEASE_TAG" \
+            "/repos/GGULBAE/easy-switch/commits/tags/$RELEASE_TAG" \
             "$snapshot/release-v-commit.json" --jq '{commit_sha: .sha}'
         api_get B04R \
-            "/repos/GGULBAE/desk-setup-switcher/git/tags/$expected_release_tag_object" \
+            "/repos/GGULBAE/easy-switch/git/tags/$expected_release_tag_object" \
             "$snapshot/release-v-tag-object.json" \
             --jq '{tag_object_sha: .sha, tag: .tag, target_type: .object.type, target_sha: .object.sha}'
         tag_projection_arguments+=(
@@ -1027,11 +1027,11 @@ collect_controls() {
         >/dev/null 2>&1 || internal_error
     unset tag_projection_arguments
     api_get B03 \
-        '/repos/GGULBAE/desk-setup-switcher/releases?per_page=100' \
+        '/repos/GGULBAE/easy-switch/releases?per_page=100' \
         "$snapshot/releases.json" \
         --paginate --jq '.[] | {id: .id, tag_name: .tag_name, draft: .draft, prerelease: .prerelease}'
     api_get C03 \
-        "/repos/GGULBAE/desk-setup-switcher/commits/$expected_commit/check-runs?app_id=15368&filter=latest&per_page=100" \
+        "/repos/GGULBAE/easy-switch/commits/$expected_commit/check-runs?app_id=15368&filter=latest&per_page=100" \
         "$snapshot/check-runs.json" \
         --paginate --jq '{total_count: .total_count, items: (.check_runs | map({id: .id, name: .name, app_id: .app.id, check_suite_id: .check_suite.id, head_sha: .head_sha, status: .status, conclusion: .conclusion}))}'
     if ! check_suite_id="$(
@@ -1041,7 +1041,7 @@ collect_controls() {
     fi
     [[ "$check_suite_id" =~ ^[1-9][0-9]*$ ]] || evidence_error
     api_get C04 \
-        "/repos/GGULBAE/desk-setup-switcher/actions/workflows/$ci_workflow_id/runs?check_suite_id=$check_suite_id&head_sha=$expected_commit&event=push&per_page=100" \
+        "/repos/GGULBAE/easy-switch/actions/workflows/$ci_workflow_id/runs?check_suite_id=$check_suite_id&head_sha=$expected_commit&event=push&per_page=100" \
         "$snapshot/workflow-runs.json" \
         --paginate --jq '{total_count: .total_count, items: (.workflow_runs | map({id: .id, workflow_id: .workflow_id, check_suite_id: .check_suite_id, run_attempt: .run_attempt, path: .path, event: .event, head_branch: .head_branch, head_sha: .head_sha, status: .status, conclusion: .conclusion}))}'
     if ! workflow_run_id="$(
@@ -1057,7 +1057,7 @@ collect_controls() {
     fi
     [[ "$workflow_run_attempt" =~ ^[1-9][0-9]*$ ]] || evidence_error
     api_get C05 \
-        "/repos/GGULBAE/desk-setup-switcher/actions/runs/$workflow_run_id/attempts/$workflow_run_attempt/jobs?per_page=100" \
+        "/repos/GGULBAE/easy-switch/actions/runs/$workflow_run_id/attempts/$workflow_run_attempt/jobs?per_page=100" \
         "$snapshot/workflow-jobs.json" \
         --paginate --jq "{total_count: .total_count, items: (.jobs | map({id: .id, run_id: .run_id, run_attempt: $workflow_run_attempt, name: .name, workflow_name: .workflow_name, head_branch: .head_branch, head_sha: .head_sha, status: .status, conclusion: .conclusion, check_run_url: .check_run_url}))}"
     if ! workflow_job_id="$(
@@ -1222,7 +1222,7 @@ write_manifest() {
 collection_started_at="$(ruby -rtime -e 'puts Time.now.utc.iso8601' 2>/dev/null)" \
     || internal_error
 api_get A01 \
-    '/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master' \
+    '/repos/GGULBAE/easy-switch/git/ref/heads/master' \
     "$snapshot_one/master-1.json" \
     --jq '{ref: .ref, object: {type: .object.type, sha: .object.sha}}'
 if ! master_sha_1="$(
@@ -1232,35 +1232,35 @@ if ! master_sha_1="$(
 fi
 [[ "$master_sha_1" =~ ^[0-9a-f]{40}$ ]] || evidence_error
 api_get A02 \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/signed-release-candidate.yml?ref=$master_sha_1" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/signed-release-candidate.yml?ref=$master_sha_1" \
     "$snapshot_one/workflow-content-1.json" \
     --jq "{commit_sha: \"$master_sha_1\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A03 \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/signed-release-candidate.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/signed-release-candidate.yml' \
     "$snapshot_one/workflow-metadata-1.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 api_get A03L \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/release.yml?ref=$master_sha_1" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/release.yml?ref=$master_sha_1" \
     "$snapshot_one/legacy-workflow-content-1.json" \
     --jq "{commit_sha: \"$master_sha_1\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A03M \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/release.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/release.yml' \
     "$snapshot_one/legacy-workflow-metadata-1.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 api_get A04 \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/ci.yml?ref=$master_sha_1" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/ci.yml?ref=$master_sha_1" \
     "$snapshot_one/ci-workflow-content-1.json" \
     --jq "{commit_sha: \"$master_sha_1\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A05 \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/ci.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/ci.yml' \
     "$snapshot_one/ci-workflow-metadata-1.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 api_get A06 \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/publish-release.yml?ref=$master_sha_1" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/publish-release.yml?ref=$master_sha_1" \
     "$snapshot_one/publication-workflow-content-1.json" \
     --jq "{commit_sha: \"$master_sha_1\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A07 \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/publish-release.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/publish-release.yml' \
     "$snapshot_one/publication-workflow-metadata-1.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 
@@ -1283,7 +1283,7 @@ ci_job_id_two="$COLLECTED_CI_JOB_ID"
 [[ "$ci_job_id_two" == "$ci_job_id_one" ]] || evidence_error
 
 api_get A08 \
-    '/repos/GGULBAE/desk-setup-switcher/git/ref/heads/master' \
+    '/repos/GGULBAE/easy-switch/git/ref/heads/master' \
     "$snapshot_two/master-2.json" \
     --jq '{ref: .ref, object: {type: .object.type, sha: .object.sha}}'
 if ! master_sha_2="$(
@@ -1293,35 +1293,35 @@ if ! master_sha_2="$(
 fi
 [[ "$master_sha_2" =~ ^[0-9a-f]{40}$ ]] || evidence_error
 api_get A09 \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/signed-release-candidate.yml?ref=$master_sha_2" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/signed-release-candidate.yml?ref=$master_sha_2" \
     "$snapshot_two/workflow-content-2.json" \
     --jq "{commit_sha: \"$master_sha_2\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A10 \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/signed-release-candidate.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/signed-release-candidate.yml' \
     "$snapshot_two/workflow-metadata-2.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 api_get A10L \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/release.yml?ref=$master_sha_2" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/release.yml?ref=$master_sha_2" \
     "$snapshot_two/legacy-workflow-content-2.json" \
     --jq "{commit_sha: \"$master_sha_2\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A10M \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/release.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/release.yml' \
     "$snapshot_two/legacy-workflow-metadata-2.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 api_get A11 \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/ci.yml?ref=$master_sha_2" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/ci.yml?ref=$master_sha_2" \
     "$snapshot_two/ci-workflow-content-2.json" \
     --jq "{commit_sha: \"$master_sha_2\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A12 \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/ci.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/ci.yml' \
     "$snapshot_two/ci-workflow-metadata-2.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 api_get A13 \
-    "/repos/GGULBAE/desk-setup-switcher/contents/.github/workflows/publish-release.yml?ref=$master_sha_2" \
+    "/repos/GGULBAE/easy-switch/contents/.github/workflows/publish-release.yml?ref=$master_sha_2" \
     "$snapshot_two/publication-workflow-content-2.json" \
     --jq "{commit_sha: \"$master_sha_2\", type: .type, path: .path, sha: .sha, encoding: .encoding, content: .content}"
 api_get A14 \
-    '/repos/GGULBAE/desk-setup-switcher/actions/workflows/publish-release.yml' \
+    '/repos/GGULBAE/easy-switch/actions/workflows/publish-release.yml' \
     "$snapshot_two/publication-workflow-metadata-2.json" \
     --jq '{id: .id, name: .name, path: .path, state: .state}'
 

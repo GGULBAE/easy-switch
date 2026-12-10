@@ -137,7 +137,7 @@ class RemoteControlsCollectorV2Test
             "head_branch" => "master", "head_sha" => "a" * 40,
             "status" => "completed", "conclusion" => "success",
             "check_run_url" =>
-              "https://api.github.com/repos/GGULBAE/desk-setup-switcher/check-runs/11001"
+              "https://api.github.com/repos/GGULBAE/easy-switch/check-runs/11001"
           },
           {
             "id" => 10_002, "run_id" => 8_001, "run_attempt" => 2,
@@ -145,7 +145,7 @@ class RemoteControlsCollectorV2Test
             "head_branch" => "master", "head_sha" => "a" * 40,
             "status" => "completed", "conclusion" => "success",
             "check_run_url" =>
-              "https://api.github.com/repos/GGULBAE/desk-setup-switcher/check-runs/11002"
+              "https://api.github.com/repos/GGULBAE/easy-switch/check-runs/11002"
           }
         ]
         File.binwrite(checks_path, JSON.generate("total_count" => 2, "items" => check_items) + "\n")
@@ -299,7 +299,7 @@ class RemoteControlsCollectorV2Test
         token = {
           "type" => "fine-grained-personal-access-token",
           "resourceOwner" => "synthetic-operator",
-          "repositorySelection" => ["synthetic-operator/desk-setup-switcher"],
+          "repositorySelection" => ["synthetic-operator/easy-switch"],
           "accountPermissions" => [],
           "organizationPermissions" => [],
           "issuedAt" => verified_time.iso8601,

@@ -183,7 +183,7 @@ test("renders the complete public-beta landing page without setting cookies", as
     assert.match(html, /macOS public beta<\/p>/);
     assert.doesNotMatch(html, /macOS beta candidate/);
     assert.match(html, /Download v0\.1\.0/);
-    assert.match(html, /href="https:\/\/github\.com\/GGULBAE\/desk-setup-switcher\/releases\/tag\/v0\.1\.0"/);
+    assert.match(html, /href="https:\/\/github\.com\/GGULBAE\/easy-switch\/releases\/tag\/v0\.1\.0"/);
     assert.match(html, /Download the unsigned public beta\./);
     assert.match(html, /one-time Open Anyway decision/);
     assert.match(html, /v0\.1\.0 support: Apple Silicon on macOS 14 or later/);
