@@ -613,6 +613,16 @@ if ! ruby -ropen3 -ripaddr -rset -rdigest -e '
   # their surrounding source against the repository synthetic-data policy. New
   # content at the same path, or a new finding category, inherits no exception.
   REVIEWED_SYNTHETIC_FINDINGS = Set.new([
+    # The installed beta updates apply, validation, keyboard, and layout tests.
+    # These revisions retain the previously reviewed synthetic values.
+    ["03c87758831d3e229dc1bbf0f1df4ec0a12c098c", "Tests/EasySwitchTests/ApplicationModelApplyTests.swift", "coordinates"],
+    ["15e7d61738f972e6631f3eebcfcb5121df085e5d", "Tests/DeskSetupSwitcherTests/ApplicationModelApplyTests.swift", "coordinates"],
+    ["51b136cafc136e07ad91ffb0e42e01de47b1da53", "Tests/DeskSetupCoreTests/ProfileValidationTests.swift", "coordinates"],
+    ["51b136cafc136e07ad91ffb0e42e01de47b1da53", "Tests/DeskSetupCoreTests/ProfileValidationTests.swift", "ip-host"],
+    ["8180da48c6f11bd2ba128f8295a70331e4299445", "Tests/DeskSetupSwitcherTests/ApplicationModelApplyTests.swift", "coordinates"],
+    ["8373d43f6ae9f7b88bf446f964d4c61d84e91abf", "Tests/DeskSetupPresentationTests/ProfileDraftValidationTests.swift", "ip-host"],
+    ["e1f585b1cbae5338cbdd99805a81048be761a314", "Tests/EasySwitchTests/UIAuditSafetyTests.swift", "device-identifier"],
+    ["e8ae5ef2d77f116471060c33a3394920423f7fbb", "Tests/DeskSetupSwitcherTests/ApplicationModelApplyTests.swift", "coordinates"],
     # v0.1.0 changes schema, geometry, and linked-profile assertions. The
     # existing synthetic hosts, regions, and device roles are unchanged.
     ["88c34e376dbf8718bc980b89630a5daf05a36bb7", "Tests/DeskSetupCoreTests/ProfileValidationTests.swift", "coordinates"],
