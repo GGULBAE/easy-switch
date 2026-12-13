@@ -160,7 +160,7 @@ import Testing
       let footerDarkPixelCount: Int
       let storageErrorAccentPixelCount: Int
       let nearBlackSampleRatio: Double
-      let brightSampleRatio: Double
+      let lightBackgroundSampleRatio: Double
     }
 
     struct SidebarActionGeometry {
@@ -852,7 +852,10 @@ import Testing
         #expect(!rendered.accessibility.localizedCaseInsensitiveContains("password"))
         if fixture.colorScheme == .light {
           #expect(rendered.nearBlackSampleRatio < 0.01)
-          #expect(rendered.brightSampleRatio > 0.65)
+          #expect(
+            rendered.lightBackgroundSampleRatio > 0.65,
+            "\(fixture.name) must have a predominantly light background"
+          )
         }
         if fixture.isProfileSurface,
           fixture.size == CGSize(width: 680, height: 480),
@@ -1855,7 +1858,7 @@ import Testing
       )
       let evidenceRepresentation = try #require(NSBitmapImageRep(data: png))
       #expect(!evidenceRepresentation.hasAlpha)
-      let imageStatistics = sampledImageStatistics(in: evidenceRepresentation)
+      let imageStatistics = try sampledImageStatistics(in: evidenceRepresentation)
       let sidebarActionGeometry = sidebarActionGeometry(
         in: evidenceRepresentation,
         viewport: size
@@ -1896,7 +1899,7 @@ import Testing
         "image-format=png",
         "image-has-alpha=false",
         "near-black-sample-ratio=\(imageStatistics.nearBlackRatio)",
-        "bright-sample-ratio=\(imageStatistics.brightRatio)",
+        "light-background-sample-ratio=\(imageStatistics.lightBackgroundRatio)",
         "dynamic-type=\(fixture.dynamicTypeName)",
         "sidebar-primary-action=\(fixture.isProfileSurface ? appLocalizedRuntime("New Profile") : "not-applicable")",
         "sidebar-secondary-actions=\(fixture.isProfileSurface ? "duplicate,delete,moveUp,moveDown,import,export" : "not-applicable")",
@@ -1937,15 +1940,23 @@ import Testing
         footerDarkPixelCount: footerDarkPixelCount,
         storageErrorAccentPixelCount: storageErrorAccentPixelCount,
         nearBlackSampleRatio: imageStatistics.nearBlackRatio,
-        brightSampleRatio: imageStatistics.brightRatio
+        lightBackgroundSampleRatio: imageStatistics.lightBackgroundRatio
       )
     }
 
     private func sampledImageStatistics(
       in representation: NSBitmapImageRep
-    ) -> (nearBlackRatio: Double, brightRatio: Double) {
+    ) throws -> (nearBlackRatio: Double, lightBackgroundRatio: Double) {
+      // The profile form uses AppKit's window background. Its Aqua gray
+      // varies across macOS versions, so allow for that color and PNG rounding.
+      let aqua = try #require(NSAppearance(named: .aqua))
+      var windowGray: NSColor?
+      aqua.performAsCurrentDrawingAppearance {
+        windowGray = NSColor.windowBackgroundColor.usingColorSpace(.deviceRGB)
+      }
+      let lightBackgroundFloor = max(0.75, perceivedBrightness(try #require(windowGray)) - 0.025)
       var nearBlackCount = 0
-      var brightCount = 0
+      var lightBackgroundCount = 0
       var sampleCount = 0
       for y in stride(from: 0, to: representation.pixelsHigh, by: 4) {
         for x in stride(from: 0, to: representation.pixelsWide, by: 4) {
@@ -1957,15 +1968,15 @@ import Testing
           if max(color.redComponent, color.greenComponent, color.blueComponent) < 0.06 {
             nearBlackCount += 1
           }
-          if min(color.redComponent, color.greenComponent, color.blueComponent) > 0.94 {
-            brightCount += 1
+          if perceivedBrightness(color) >= lightBackgroundFloor {
+            lightBackgroundCount += 1
           }
         }
       }
       guard sampleCount > 0 else { return (0, 0) }
       return (
         Double(nearBlackCount) / Double(sampleCount),
-        Double(brightCount) / Double(sampleCount)
+        Double(lightBackgroundCount) / Double(sampleCount)
       )
     }
 
