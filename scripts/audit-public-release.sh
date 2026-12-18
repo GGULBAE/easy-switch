@@ -613,6 +613,8 @@ if ! ruby -ropen3 -ripaddr -rset -rdigest -e '
   # their surrounding source against the repository synthetic-data policy. New
   # content at the same path, or a new finding category, inherits no exception.
   REVIEWED_SYNTHETIC_FINDINGS = Set.new([
+    # Settings tab and key repeat assertions retain the synthetic audio catalog.
+    ["7191e08729c4e1022d926d30d79c1ded6085dc2a", "Tests/EasySwitchTests/UIAuditSafetyTests.swift", "device-identifier"],
     # The installed beta updates apply, validation, keyboard, and layout tests.
     # These revisions retain the previously reviewed synthetic values.
     ["03c87758831d3e229dc1bbf0f1df4ec0a12c098c", "Tests/EasySwitchTests/ApplicationModelApplyTests.swift", "coordinates"],
