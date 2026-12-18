@@ -20,7 +20,7 @@
 </p>
 
 > [!IMPORTANT]
-> **The free v0.1.0 public beta is in preparation. There is no supported public download yet.** The [v0.0.10 development preview](https://github.com/GGULBAE/easy-switch/releases/tag/v0.0.10) is available for development testing. The beta will be listed on [GitHub Releases](https://github.com/GGULBAE/easy-switch/releases) once the [release checks](docs/DISTRIBUTION.md) pass.
+> **The free v0.1.0 public beta is in preparation. There is no supported public download yet.** Find development prereleases on [GitHub Releases](https://github.com/GGULBAE/easy-switch/releases). These builds use an ad-hoc signature and have no Apple notarization. See the [release checks](docs/DISTRIBUTION.md) for the supported beta.
 
 ## Switch between home and work
 
@@ -54,7 +54,7 @@ The beta candidate can change only the items you select for the current apply. I
 
 Profiles and backups stay on the Mac. Capture is read-only, and Apply requires explicit confirmation. Keyboard repeat controls are experimental. See the [privacy policy](docs/PRIVACY.md) and [support matrix](docs/SUPPORT-MATRIX.md).
 
-## Local beta candidate
+## Easy Switch 0.1.0 Beta 3
 
 **Settings → Menu Bar → Show profile name in the menu bar** is on by default. Turn it off to keep only the icon. Hover over the icon to check the name.
 
@@ -64,9 +64,9 @@ In **Manage Profiles**, click the icon beside the profile name. Each choice show
 
 **프로필 관리**에서 프로필 이름 왼쪽의 아이콘을 누르면 그림과 이름이 함께 표시됩니다. 현재 아이콘에는 체크 표시가 있습니다. 새 아이콘을 고른 뒤 **프로필 저장**을 누르세요.
 
-Open **About** to see and copy the version, beta number and build number. The local revision shows **Version 0.1.0 Beta 2 (Build 5)**. The previously published Beta 2 DMG remains build 2.
+Open **About** to check or copy **Version 0.1.0 Beta 3 (Build 6)**. Beta 1 and Beta 2 downloads both reported build 2.
 
-**정보** 탭에서 버전과 베타 번호, 빌드 번호를 확인하고 복사할 수 있습니다. 이번 로컬 수정본은 **버전 0.1.0 베타 2 (빌드 5)**로 표시됩니다. 기존에 공개한 베타 2 DMG는 빌드 2입니다.
+**정보** 탭에서 **버전 0.1.0 베타 3 (빌드 6)**을 확인하고 복사할 수 있습니다. 이전에 공개한 베타 1과 베타 2는 모두 빌드 2입니다.
 
 The menu bar panel grows or shrinks with its contents and scrolls within the available screen height. The profile editor groups Sound controls under Output and Input and includes an experimental key repeat Off option. In the apply result window, **Undo Last Apply** is on the left and **Close** is on the right.
 

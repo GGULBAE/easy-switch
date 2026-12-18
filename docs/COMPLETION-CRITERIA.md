@@ -1,5 +1,9 @@
 # Completion criteria and evidence ledger
 
+## 0.1.0 Beta 3 development package — 2026-12-18
+
+Build 6 includes the changes from local builds 3 through 5. The About label tests use the Beta 3 metadata in English and Korean. Bundle checks compare the packaged values to `Config/Info.plist`. These checks leave hardware verification, notarization and the supported release gates unchanged.
+
 ## Menu bar profile names — 2026-12-18
 
 `TrayPresentationModelTests` covers the default, persistence in isolated preferences, synthetic state and status updates. `TrayPopoverControllerTests` checks icon-only rendering for matching, applying and missing profiles. `TrayOffscreenEvidenceTests` checks switch placement. `UIAuditSafetyTests` checks that the gear and `⌘,` reopen Manage Profiles. These tests do not establish installed menu bar behavior or VoiceOver output.

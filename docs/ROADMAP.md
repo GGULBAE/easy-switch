@@ -1,5 +1,9 @@
 # Roadmap
 
+## 0.1.0 Beta 3 — 2026-12-18
+
+Build 6 brings version identification, the labeled icon picker and menu bar name preferences into one development prerelease. The gear and `⌘,` open Manage Profiles. Keep the supported release and its hardware checks separate.
+
 ## Menu bar profile names — 2026-12-18
 
 Build 5 shows profile names by default and remembers the switch on this Mac. The gear always opens Manage Profiles. Verify the status item width change with the installed app before release.

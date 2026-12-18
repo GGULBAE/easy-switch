@@ -10,13 +10,13 @@ struct TraySurfaceClarityPolicyTests {
   @Test("About displays the release, beta and build independently in both languages")
   func aboutVersionMetadata() {
     var info: [String: Any] = [
-      "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "3", "EasySwitchBetaNumber": 2,
+      "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "6", "EasySwitchBetaNumber": 3,
     ]
     func label(_ language: String) -> String {
       aboutVersionLabel(info: info) { appLocalizedRuntime($0, languageCode: language) }
     }
-    #expect(label("ko") == "버전 0.1.0 베타 2 (빌드 3)")
-    #expect(label("en") == "Version 0.1.0 Beta 2 (Build 3)")
+    #expect(label("ko") == "버전 0.1.0 베타 3 (빌드 6)")
+    #expect(label("en") == "Version 0.1.0 Beta 3 (Build 6)")
     info["EasySwitchBetaNumber"] = 4
     info["CFBundleVersion"] = "17"
     #expect(label("ko") == "버전 0.1.0 베타 4 (빌드 17)")

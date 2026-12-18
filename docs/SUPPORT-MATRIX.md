@@ -10,7 +10,7 @@ In Manage Profiles, the icon beside the name opens eight labeled choices. Changi
 
 ## About version identification — 2026-12-18
 
-About reads the version, optional beta number and build from the installed app's Info.plist. It works offline and supports copying the label. The local Beta 2 revision is build 5. Both earlier public beta packages report build 2 and omit the beta number. The protected release workflow remains pinned to its original candidate.
+About reads the version, optional beta number and build from the installed app's Info.plist. It works offline and supports copying the label. The Beta 3 development package is build 6. Both earlier public beta packages report build 2 and omit the beta number. The protected release workflow remains pinned to its original candidate.
 
 ## Settings tabs and value display — 2026-12-18
 
