@@ -124,10 +124,9 @@ final class WindowPresentationRequest {
 @MainActor
 func presentApplicationSettings(
   navigation: SettingsNavigationModel,
-  presenter: any RuntimeSettingsWindowPresenting,
-  tab: SettingsTab = .system
+  presenter: any RuntimeSettingsWindowPresenting
 ) async -> TrayDestinationPresentation {
-  navigation.selectedTab = tab
+  navigation.selectedTab = .profiles
   if !presenter.isPresentationVisible { navigation.beginPresentation() }
   return await presenter.presentAndWaitUntilKey()
 }
@@ -623,6 +622,24 @@ private struct AppSettingsView: View {
           .padding(6)
         } label: {
           Text(appLocalized("App behavior")).font(.headline).accessibilityAddTraits(.isHeader)
+        }
+        GroupBox {
+          Toggle(
+            isOn: Binding(
+              get: { model.showsMenuBarProfileName },
+              set: { model.setShowsMenuBarProfileName($0) }
+            )
+          ) {
+            Text(appLocalized("Show profile name in the menu bar"))
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .toggleStyle(.switch)
+          .accessibilityHint(appLocalized("Turn off to show only the profile icon."))
+          .accessibilityIdentifier("settings.show-profile-name")
+          .uiAuditLayoutAnchor("settings.show-profile-name")
+          .padding(6)
+        } label: {
+          Text(appLocalized("Menu Bar")).font(.headline).accessibilityAddTraits(.isHeader)
         }
         GroupBox {
           VStack(alignment: .leading, spacing: 10) {

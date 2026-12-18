@@ -1,12 +1,70 @@
 import CoreLocation
+import Foundation
 import Testing
 
+@testable import DeskSetupCore
+@testable import DeskSetupSystem
 @testable import EasySwitch
 
 #if DEBUG
   @Suite("App-lifetime tray presentation state")
   @MainActor
   struct TrayPresentationModelTests {
+    @Test("the menu bar name defaults on and persists explicit choices across launches")
+    func menuBarNamePreference() throws {
+      let suite = "EasySwitchTests.MenuBar.\(UUID().uuidString)"
+      let defaults = try #require(UserDefaults(suiteName: suite))
+      defer { defaults.removePersistentDomain(forName: suite) }
+      func makeModel() -> ApplicationModel {
+        ApplicationModel(
+          snapshotCoordinator: SystemSnapshotCoordinator(adapters: []),
+          applyEngine: ApplyEngine(registry: AdapterRegistry()), diagnosticLog: nil,
+          defaults: defaults)
+      }
+      let first = makeModel()
+      #expect(first.showsMenuBarProfileName)
+      first.setShowsMenuBarProfileName(false)
+      let next = makeModel()
+      #expect(!next.showsMenuBarProfileName)
+      next.configureForUIAudit(UIAuditFixtures.fixture(.traySingle))
+      #expect(next.showsMenuBarProfileName)
+      next.setShowsMenuBarProfileName(false)
+      next.setShowsMenuBarProfileName(true)
+      #expect(!makeModel().showsMenuBarProfileName)
+      first.setShowsMenuBarProfileName(true)
+      #expect(makeModel().showsMenuBarProfileName)
+    }
+
+    @Test("toggling the menu bar name updates the current icon without changing its profile")
+    func menuBarNameUpdatesStatusItem() async throws {
+      let model = UIAuditFixtures.makeModel(configuration: .disabled)
+      let fixture = UIAuditFixtures.fixture(.traySingle)
+      let profile = try #require(fixture.profiles.first)
+      model.configureForUIAudit(
+        .init(
+          profiles: [profile], selectedProfileID: profile.id, snapshot: fixture.snapshot,
+          readinessByProfile: [profile.id: .ready], operationCountByProfile: [profile.id: 0],
+          availableOperationCountByProfile: [:], captureSummary: nil, applySummary: nil))
+      let presentation = makePresentation(model: model)
+      var updates: [TrayStatusItemPresentation] = []
+      presentation.setStatusItemPresentationHandler { updates.append($0) }
+      let initial = try #require(updates.last)
+      #expect(initial.state == .matching(profile))
+      #expect(!initial.title.isEmpty)
+      for enabled in [false, true] {
+        model.setShowsMenuBarProfileName(enabled)
+        // Publication is enqueued on the main queue after objectWillChange.
+        await withCheckedContinuation { continuation in
+          DispatchQueue.main.async { continuation.resume() }
+        }
+        var expected = initial
+        if !enabled { expected.title = "" }
+        #expect(updates.last == expected)
+      }
+      #expect(model.profiles == [profile])
+      #expect(model.selectedProfileID == profile.id)
+    }
+
     @Test("dismiss and reopen preserve inline deletion state and focus intent")
     func deletionStateSurvivesViewLifetime() async {
       let fixture = UIAuditFixtures.fixture(.overview)
@@ -229,8 +287,8 @@ import Testing
       #expect(TrayAccessibilityCopy.captureLabel == "Capture Current Settings")
       #expect(TrayAccessibilityCopy.captureHelp.contains("without changing"))
       #expect(TrayHeaderIconPolicy.settingsSystemImage == "gearshape")
-      #expect(TrayAccessibilityCopy.settingsLabel == "Settings")
-      #expect(TrayAccessibilityCopy.settingsHelp.contains("Easy Switch settings"))
+      #expect(TrayAccessibilityCopy.settingsLabel == "Manage Profiles")
+      #expect(TrayAccessibilityCopy.settingsHelp.contains("Manage Profiles"))
       #expect(TrayAccessibilityCopy.settingsHelp.contains("without changing"))
       #expect(TrayAccessibilityCopy.quitLabel == "Quit Easy Switch")
     }

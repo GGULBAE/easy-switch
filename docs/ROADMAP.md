@@ -1,5 +1,9 @@
 # Roadmap
 
+## Menu bar profile names — 2026-12-18
+
+Build 5 shows profile names by default and remembers the switch on this Mac. The gear always opens Manage Profiles. Verify the status item width change with the installed app before release.
+
 ## Profile icon selection — 2026-12-18
 
 Build 4 uses the icon beside the name as the single entry point. The picker shows each symbol with its name and marks the current choice. Check keyboard focus and VoiceOver in the installed app before release.
@@ -10,7 +14,7 @@ Use a new build number for each distributed revision. Set the optional beta numb
 
 ## Settings navigation and profile values — 2026-12-18
 
-Use one persistent window with Manage Profiles, Settings and About tabs. Keep diagnostics available from Settings. The gear opens Settings and the pencil opens the selected profile. Show mute explicitly and retain fractional volume precision across the editor, menu bar and review. Check keyboard focus on the installed build before release.
+Use one persistent window with Manage Profiles, Settings and About tabs. Keep diagnostics available from Settings. The gear opens Manage Profiles and the pencil opens the selected profile. Show mute explicitly and retain fractional volume precision across the editor, menu bar and review. Check keyboard focus on the installed build before release.
 
 ## Local development baseline — 2026-12-10
 

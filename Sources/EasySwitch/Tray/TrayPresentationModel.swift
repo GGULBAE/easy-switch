@@ -362,7 +362,8 @@ final class TrayPresentationModel: ObservableObject, TrayActionExecuting,
         // match. Doing so changes the status-item width exactly while it anchors
         // the open popover.
         hasFreshReadiness: model.readinessLastRefreshedAt != nil
-      )
+      ),
+      showsProfileName: model.showsMenuBarProfileName
     )
   }
 

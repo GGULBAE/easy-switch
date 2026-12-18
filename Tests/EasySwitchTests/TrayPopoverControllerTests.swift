@@ -227,6 +227,27 @@ struct TrayPopoverControllerTests {
     #expect(deleted.title.isEmpty)
   }
 
+  @Test("icon-only mode preserves the matching and applying status and no-match fallback")
+  func menuBarNameVisibility() {
+    let builder = TrayStatusItemPresentationBuilder()
+    let profile = statusProfile(name: "Meeting", symbol: "video")
+    for readiness in [ProfileReadiness.ready, .applying, .unavailable] {
+      let snapshot = TrayStatusItemSnapshot(
+        profiles: [profile], selectedProfileID: profile.id,
+        visibleReadinessByProfile: [profile.id: readiness],
+        operationCountByProfile: [profile.id: 0], hasFreshReadiness: true)
+      var expected = builder.presentation(for: snapshot)
+      expected.title = ""
+      let hidden = builder.presentation(for: snapshot, showsProfileName: false)
+      #expect(hidden == expected)
+      #expect(hidden.preferredLength == NSStatusItem.squareLength)
+      if readiness != .unavailable {
+        #expect(hidden.toolTip.contains(profile.name))
+        #expect(hidden.accessibilityValue.contains(profile.name))
+      }
+    }
+  }
+
   @Test("twenty reopen generations reset the hosting origin without duplicating ownership")
   func twentyReopensResetViewportOrigin() {
     let state = SessionStateSpy(context: TrayGeometryContext(profileCount: 3))

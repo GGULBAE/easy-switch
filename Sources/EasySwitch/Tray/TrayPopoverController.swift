@@ -82,7 +82,9 @@ final class DebugTrayGeometryTraceRecorder: TrayGeometryTraceRecording {
 struct TrayStatusItemPresentationBuilder: Sendable {
   static let maximumDisplayedNameLength = 18
 
-  func presentation(for snapshot: TrayStatusItemSnapshot) -> TrayStatusItemPresentation {
+  func presentation(
+    for snapshot: TrayStatusItemSnapshot, showsProfileName: Bool = true
+  ) -> TrayStatusItemPresentation {
     if let applying = snapshot.profiles.first(where: {
       snapshot.visibleReadinessByProfile[$0.id] == .applying
     }) {
@@ -91,7 +93,7 @@ struct TrayStatusItemPresentationBuilder: Sendable {
       return TrayStatusItemPresentation(
         state: .applying(applying),
         symbolName: resolvedSymbolName(applying.symbolName),
-        title: appLocalized("\(displayName) · Applying…"),
+        title: showsProfileName ? appLocalized("\(displayName) · Applying…") : "",
         toolTip: status,
         accessibilityValue: status
       )
@@ -116,7 +118,7 @@ struct TrayStatusItemPresentationBuilder: Sendable {
       return TrayStatusItemPresentation(
         state: .matching(matching),
         symbolName: resolvedSymbolName(matching.symbolName),
-        title: compactName(matching.name),
+        title: showsProfileName ? compactName(matching.name) : "",
         toolTip: status,
         accessibilityValue: status
       )

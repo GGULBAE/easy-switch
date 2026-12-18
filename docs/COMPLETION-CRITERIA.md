@@ -1,5 +1,9 @@
 # Completion criteria and evidence ledger
 
+## Menu bar profile names — 2026-12-18
+
+`TrayPresentationModelTests` covers the default, persistence in isolated preferences, synthetic state and status updates. `TrayPopoverControllerTests` checks icon-only rendering for matching, applying and missing profiles. `TrayOffscreenEvidenceTests` checks switch placement. `UIAuditSafetyTests` checks that the gear and `⌘,` reopen Manage Profiles. These tests do not establish installed menu bar behavior or VoiceOver output.
+
 ## Profile icon selection — 2026-12-18
 
 `TrayOffscreenEvidenceTests` checks that the icon button sits beside the name and that the picker renders images, labels and a single checkmark for a known choice. `ProfileEditorModelStabilityTests.profileIconDraftLifecycle` covers replacing an imported icon, reverting and saving with a synthetic draft. These checks do not exercise a live click or VoiceOver.

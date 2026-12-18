@@ -64,8 +64,8 @@ struct TrayContentHeightPreference: PreferenceKey {
 enum TrayAccessibilityCopy {
   static let captureLabel = "Capture Current Settings"
   static let captureHelp = "Reads current settings without changing the Mac and creates a profile."
-  static let settingsLabel = "Settings"
-  static let settingsHelp = "Opens Easy Switch settings without changing the Mac."
+  static let settingsLabel = "Manage Profiles"
+  static let settingsHelp = "Opens Manage Profiles without changing the Mac."
   static let quitLabel = "Quit Easy Switch"
   static let quitHelp = "Quit Easy Switch"
 }

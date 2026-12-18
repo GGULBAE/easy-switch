@@ -14,7 +14,11 @@ Easy Switch saves selected sound and keyboard settings as local profiles. Nothin
 Older linked settings stay in the file when you open a profile. Keep a pre-upgrade export or backup if you need to return to an app that reads schema 1.
 
 
-Use the **Manage Profiles**, **Settings**, and **About** tabs at the top of the window. Switching tabs keeps the window size and any unsaved edits. Settings contains launch at login and diagnostics. In **About**, select the version line under Easy Switch and press ⌘C to copy it. Starting with build 3, it includes the build number and, for beta releases, the beta number.
+Use the **Manage Profiles**, **Settings**, and **About** tabs at the top of the window. Switching tabs keeps the window size and any unsaved edits. Settings contains launch at login, menu bar appearance and diagnostics.
+
+Under **Settings → Menu Bar**, **Show profile name in the menu bar** is on by default. Turn it off to keep just the icon. Hover over the icon to see the name. This choice persists on this Mac across launches.
+
+In **About**, select the version line under Easy Switch and press ⌘C to copy it. Starting with build 3, it includes the build number and, for beta releases, the beta number.
 
 The sidebar exposes individual actions in three groups: create/duplicate/delete, reorder, and import/export. Export help and its save dialog explain that only saved profiles are exported; unsaved edits are not exported or automatically saved.
 
@@ -63,7 +67,7 @@ Capture stores only the seven current settings when readable and applicable: out
 
 ## 2. Edit
 
-Use the tray gear or `⌘,` to open **Settings**. Choose the pencil (**Edit**) beside a tray profile to open it in **Manage Profiles**. The trash icon on the same row opens inline deletion confirmation directly; Cancel/Escape leaves the profile unchanged.
+Use the tray gear or `⌘,` to open **Manage Profiles**. Choose the pencil (**Edit**) beside a tray profile to open it in **Manage Profiles**. The trash icon on the same row opens inline deletion confirmation directly; Cancel/Escape leaves the profile unchanged.
 
 - Give the profile a recognizable name. Click the icon beside the name to see each symbol and its label. A checkmark shows the current choice. Click a row or use the arrow keys and Return to choose. Escape closes the picker without changing the icon. Click **Save Profile** to keep the edit.
 - **Settings this profile changes** lists only included items. Choose **Add Setting**, then edit its value. The row’s minus icon (**Remove from Profile**) excludes the item without erasing its saved value. Adding it again reuses that value. Items absent from the list stay unchanged. Existing selections survive recapture; there are no section switches or inclusion checkboxes.
@@ -81,7 +85,7 @@ If you switch profiles, import, apply, or quit with unsaved changes, the app ask
 
 Tray keyboard summaries show saved target times, such as **Key repeat 400 ms · Repeat delay 500 ms**, using the same experimental 60Hz conversion as the adapter. They are targets, not measurements of the current Mac. Custom values retain their own rounded times; excluded items are omitted. Hover over a truncated summary to read it in full.
 
-The tray groups **Matches Current Mac** first, using a checkmark and text; multiple profiles may match. Other rows show included-setting summaries and **Review / Review Available Settings**. Pencil/trash icons expose Edit/Delete beside each profile name, with deletion confirmation. The gear opens Settings and the power button quits the app. The single read-only capture action is labeled below the list. Review opens a state-aware, read-only preview:
+The tray groups **Matches Current Mac** first, using a checkmark and text; multiple profiles may match. Other rows show included-setting summaries and **Review / Review Available Settings**. Pencil/trash icons expose Edit/Delete beside each profile name, with deletion confirmation. The gear opens Manage Profiles and the power button quits the app. The single read-only capture action is labeled below the list. Review opens a state-aware, read-only preview:
 
 - **Ready:** all included applicable settings can be prepared when changes exist.
 - **Partial:** some executable settings exist but other items will be omitted, blocked, unsupported, or unavailable.

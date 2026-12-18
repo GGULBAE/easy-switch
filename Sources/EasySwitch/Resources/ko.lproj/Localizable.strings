@@ -1344,6 +1344,9 @@
 "Choose screen arrangement, resolution, and color for this profile." = "이 프로필의 화면 배치, 해상도, 색상을 설정합니다.";
 "Choose output, input, and volume for this profile." = "이 프로필의 출력 기기, 입력 기기, 음량을 설정합니다.";
 "App behavior" = "앱 실행";
+"Menu Bar" = "메뉴 막대";
+"Show profile name in the menu bar" = "메뉴 막대에 프로필 이름 표시";
+"Turn off to show only the profile icon." = "끄면 프로필 아이콘만 표시됩니다.";
 "Wi-Fi capture" = "Wi-Fi 캡처";
 "Open Diagnostics…" = "진단 열기…";
 "Start the menu-bar app when you sign in to your Mac" = "Mac에 로그인하면 메뉴 막대 앱을 실행합니다";
@@ -1427,7 +1430,7 @@
 "tray.profile.action.review" = "검토";
 "Back to Profiles" = "프로필로 돌아가기";
 
-"Opens Easy Switch settings without changing the Mac." = "Mac 설정을 변경하지 않고 Easy Switch 설정을 엽니다.";
+"Opens Manage Profiles without changing the Mac." = "Mac 설정을 변경하지 않고 프로필 관리를 엽니다.";
 
 "Profile settings" = "프로필 설정";
 

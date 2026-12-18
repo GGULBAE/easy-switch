@@ -1344,6 +1344,9 @@
 "Choose screen arrangement, resolution, and color for this profile." = "Choose screen arrangement, resolution, and color for this profile.";
 "Choose output, input, and volume for this profile." = "Choose output, input, and volume for this profile.";
 "App behavior" = "App behavior";
+"Menu Bar" = "Menu Bar";
+"Show profile name in the menu bar" = "Show profile name in the menu bar";
+"Turn off to show only the profile icon." = "Turn off to show only the profile icon.";
 "Wi-Fi capture" = "Wi-Fi capture";
 "Open Diagnostics…" = "Open Diagnostics…";
 "Start the menu-bar app when you sign in to your Mac" = "Start the menu-bar app when you sign in to your Mac";
@@ -1427,7 +1430,7 @@
 "tray.profile.action.review" = "Review";
 "Back to Profiles" = "Back to Profiles";
 
-"Opens Easy Switch settings without changing the Mac." = "Opens Easy Switch settings without changing the Mac.";
+"Opens Manage Profiles without changing the Mac." = "Opens Manage Profiles without changing the Mac.";
 
 "Profile settings" = "Profile settings";
 

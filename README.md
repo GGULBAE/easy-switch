@@ -36,9 +36,9 @@ Save your speakers and preferred volume at home. In the office, use a headset mi
 
 These screenshots show the v0.1.0 beta with example profiles.
 
-In the current source, the menu bar gear and `⌘,` open **Settings**. The pencil beside a profile opens **Manage Profiles**. Switch between **Manage Profiles**, **Settings**, and **About** at the top of the same window without losing unsaved edits.
+The menu bar gear and `⌘,` open **Manage Profiles**. The pencil opens a specific profile. Switch between **Manage Profiles**, **Settings**, and **About** at the top of the same window without losing unsaved edits.
 
-메뉴 막대의 톱니바퀴나 `⌘,`로 **설정**을 열고, 프로필 옆 연필로 **프로필 관리**를 엽니다. 창 상단의 **프로필 관리 · 설정 · 정보** 탭을 오가도 저장하지 않은 편집 내용은 유지됩니다.
+메뉴 막대의 톱니바퀴나 `⌘,`로 **프로필 관리**를 엽니다. 프로필 옆 연필을 누르면 해당 프로필을 바로 편집할 수 있습니다. 창 상단의 **프로필 관리 · 설정 · 정보** 탭을 오가도 저장하지 않은 편집 내용은 유지됩니다.
 
 ## One profile, seven setting types
 
@@ -56,13 +56,17 @@ Profiles and backups stay on the Mac. Capture is read-only, and Apply requires e
 
 ## Local beta candidate
 
+**Settings → Menu Bar → Show profile name in the menu bar** is on by default. Turn it off to keep only the icon. Hover over the icon to check the name.
+
+**설정 → 메뉴 막대 → 메뉴 막대에 프로필 이름 표시**는 기본으로 켜져 있습니다. 끄면 아이콘만 보이고, 마우스를 올리면 이름을 확인할 수 있습니다.
+
 In **Manage Profiles**, click the icon beside the profile name. Each choice shows its icon and name, with a checkmark beside the current choice. Click **Save Profile** to keep the change.
 
 **프로필 관리**에서 프로필 이름 왼쪽의 아이콘을 누르면 그림과 이름이 함께 표시됩니다. 현재 아이콘에는 체크 표시가 있습니다. 새 아이콘을 고른 뒤 **프로필 저장**을 누르세요.
 
-Open **About** to see and copy the version, beta number and build number. The local revision shows **Version 0.1.0 Beta 2 (Build 4)**. The previously published Beta 2 DMG remains build 2.
+Open **About** to see and copy the version, beta number and build number. The local revision shows **Version 0.1.0 Beta 2 (Build 5)**. The previously published Beta 2 DMG remains build 2.
 
-**정보** 탭에서 버전과 베타 번호, 빌드 번호를 확인하고 복사할 수 있습니다. 이번 로컬 수정본은 **버전 0.1.0 베타 2 (빌드 4)**로 표시됩니다. 기존에 공개한 베타 2 DMG는 빌드 2입니다.
+**정보** 탭에서 버전과 베타 번호, 빌드 번호를 확인하고 복사할 수 있습니다. 이번 로컬 수정본은 **버전 0.1.0 베타 2 (빌드 5)**로 표시됩니다. 기존에 공개한 베타 2 DMG는 빌드 2입니다.
 
 The menu bar panel grows or shrinks with its contents and scrolls within the available screen height. The profile editor groups Sound controls under Output and Input and includes an experimental key repeat Off option. In the apply result window, **Undo Last Apply** is on the left and **Close** is on the right.
 

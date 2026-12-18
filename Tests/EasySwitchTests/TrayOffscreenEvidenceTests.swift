@@ -1641,7 +1641,10 @@ import Testing
       #expect(content.width >= fixture.size.width - 32)
       #expect(rendered.layoutFrames["settings.auxiliary.close"] == nil)
       if fixture.selectedTab == .system {
+        let nameSwitch = try #require(rendered.layoutFrames["settings.show-profile-name"])
         let diagnostics = try #require(rendered.layoutFrames["settings.open-diagnostics"])
+        #expect(containsRenderedFrame(nameSwitch, in: content))
+        #expect(nameSwitch.maxY < diagnostics.minY)
         #expect(containsRenderedFrame(diagnostics, in: content))
       }
       if !fixture.isProfileSurface {

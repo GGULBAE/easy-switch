@@ -2964,7 +2964,7 @@ final class TrayDestinationCoordinator: TrayDestinationPresenting {
         return .failed(appLocalized("The Settings window is unavailable."))
       }
       return await presentApplicationSettings(
-        navigation: settingsNavigation, presenter: settingsController, tab: .profiles)
+        navigation: settingsNavigation, presenter: settingsController)
 
     case .permission(let workflow):
       presentation.beginPermissionWorkflow(workflow)

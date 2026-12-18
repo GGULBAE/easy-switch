@@ -310,6 +310,7 @@ final class ApplicationModel: ObservableObject {
   @Published private(set) var readinessLastRefreshedAt: Date?
   @Published private(set) var isReadinessRefreshInProgress = false
   @Published private(set) var launchAtLoginDesired = false
+  @Published private(set) var showsMenuBarProfileName: Bool
   @Published private(set) var loginItemEnabled = false
   @Published private(set) var loginItemStatus = appLocalized("Checking…")
   @Published private(set) var canRetryLoginItemRegistration = false
@@ -349,6 +350,7 @@ final class ApplicationModel: ObservableObject {
   private let diagnosticLog: (any DiagnosticLogStoring)?
   private let loginItemService: any LoginItemServicing
   private let launchAtLoginPreferenceKey = "launchAtLoginEnabled"
+  private static let menuBarProfileNameKey = "showProfileNameInMenuBar"
   private let launchAtLoginPreferenceCreatedKey = "launchAtLoginPreferenceCreated"
   private let launchAtLoginConsentVersionKey = "launchAtLoginConsentVersion"
   private let currentLaunchAtLoginConsentVersion = 1
@@ -415,6 +417,7 @@ final class ApplicationModel: ObservableObject {
       ?? ApplyEngine(registry: (try? AdapterRegistry(adapters)) ?? AdapterRegistry())
     self.diagnosticLog = diagnosticLog
     self.defaults = defaults
+    showsMenuBarProfileName = defaults.object(forKey: Self.menuBarProfileNameKey) as? Bool ?? true
     self.loginItemService = loginItemService ?? SystemLoginItemService()
   }
 
@@ -449,6 +452,7 @@ final class ApplicationModel: ObservableObject {
       lastMessage = appLocalized("Synthetic UI audit mode. Nothing is saved or applied.")
       conditionContextStatus = appLocalized("System access is disabled for this synthetic review.")
       readinessLastRefreshedAt = fixture.snapshot.capturedAt
+      showsMenuBarProfileName = true
       launchAtLoginDesired = true
       loginItemEnabled = false
       loginItemStatus = appLocalized(
@@ -500,6 +504,13 @@ final class ApplicationModel: ObservableObject {
       defer { finishProfileStoreMutation() }
       await loadProfiles()
     }
+  }
+
+  func setShowsMenuBarProfileName(_ enabled: Bool) {
+    guard showsMenuBarProfileName != enabled else { return }
+    showsMenuBarProfileName = enabled
+    guard !suppressesLiveSystemAccess else { return }
+    defaults.set(enabled, forKey: Self.menuBarProfileNameKey)
   }
 
   func setLaunchAtLogin(_ enabled: Bool) {

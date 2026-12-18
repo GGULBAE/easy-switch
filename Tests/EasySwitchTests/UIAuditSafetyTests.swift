@@ -1188,7 +1188,7 @@ import Testing
         navigation.selectedTab = .about
         #expect(
           await coordinator.present(.settings) == .presented(isVisible: true, isKeyOrActive: true))
-        #expect(navigation.selectedTab == .system)
+        #expect(navigation.selectedTab == .profiles)
         presenter.close()
       }
       for _ in 0..<10 {
@@ -1490,7 +1490,7 @@ import Testing
       #expect(secondResult == .presented(isVisible: true, isKeyOrActive: true))
       #expect(visibleResult == .presented(isVisible: true, isKeyOrActive: true))
       #expect(reopenedResult == .presented(isVisible: true, isKeyOrActive: true))
-      #expect(navigation.selectedTab == .system)
+      #expect(navigation.selectedTab == .profiles)
       #expect(navigation.presentationGeneration == 2)
       #expect(presenter.presentationCount == 4)
     }
@@ -1511,7 +1511,7 @@ import Testing
       }
       while presenter.presentationCount < 2 { await Task.yield() }
 
-      #expect(navigation.selectedTab == .system)
+      #expect(navigation.selectedTab == .profiles)
       #expect(navigation.presentationGeneration == 1)
 
       presenter.resolvePresentation(at: 1)
@@ -1519,7 +1519,7 @@ import Testing
       presenter.resolvePresentation(at: 0)
       #expect(await first.value == .presented(isVisible: true, isKeyOrActive: true))
 
-      #expect(navigation.selectedTab == .system)
+      #expect(navigation.selectedTab == .profiles)
       #expect(navigation.presentationGeneration == 1)
     }
   }
