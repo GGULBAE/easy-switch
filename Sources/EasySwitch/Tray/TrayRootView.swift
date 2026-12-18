@@ -64,8 +64,8 @@ struct TrayContentHeightPreference: PreferenceKey {
 enum TrayAccessibilityCopy {
   static let captureLabel = "Capture Current Settings"
   static let captureHelp = "Reads current settings without changing the Mac and creates a profile."
-  static let settingsLabel = "Manage Profiles"
-  static let settingsHelp = "Opens the profile editor without changing the Mac."
+  static let settingsLabel = "Settings"
+  static let settingsHelp = "Opens Easy Switch settings without changing the Mac."
   static let quitLabel = "Quit Easy Switch"
   static let quitHelp = "Quit Easy Switch"
 }
@@ -76,6 +76,8 @@ enum TraySurfaceStylePolicy {
 }
 
 enum TrayHeaderIconPolicy {
+  static let settingsSystemImage = "gearshape"
+
   /// A close glyph suggests dismissing the popover, while this action quits the app.
   static let quitSystemImage = "power"
 }
@@ -179,6 +181,7 @@ struct TrayRootView: View {
   @ObservedObject var presentation: TrayPresentationModel
   let router: TrayActionRouter
 
+  @State private var showsHeaderFocus = false
   @FocusState private var focusedControl: TrayFocusTarget?
 
   var body: some View {
@@ -207,6 +210,13 @@ struct TrayRootView: View {
     .transformPreference(TrayContentHeightPreference.self) { value in
       value.generation = presentation.activeSessionGeneration
       value.minimumHeight = usesStaticEmptyBody ? TrayGeometry.compactHeight : 0
+    }
+    .onChange(of: presentation.activeSessionGeneration) {
+      showsHeaderFocus = false
+    }
+    .onKeyPress(.tab) {
+      showsHeaderFocus = true
+      return .ignored
     }
     .onExitCommand {
       presentation.requestEscape()
@@ -272,11 +282,15 @@ struct TrayRootView: View {
         route(.openSettings)
       } label: {
         Label(
-          appLocalizedRuntime(TrayAccessibilityCopy.settingsLabel), systemImage: "rectangle.stack"
+          appLocalizedRuntime(TrayAccessibilityCopy.settingsLabel),
+          systemImage: TrayHeaderIconPolicy.settingsSystemImage
         )
         .labelStyle(.iconOnly)
         .frame(width: 28, height: 28)
       }
+      // The popover gives its first button focus on open. Keep it in the
+      // key loop and show the system focus ring for keyboard traversal.
+      .focusEffectDisabled(!showsHeaderFocus)
       .keyboardShortcut(",", modifiers: .command)
       .help(appLocalizedRuntime(TrayAccessibilityCopy.settingsHelp))
       .uiAuditLayoutAnchor("tray.header.settings")

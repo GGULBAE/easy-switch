@@ -112,13 +112,13 @@
 "Profiles" = "프로필";
 "Permissions" = "권한";
 "Diagnostics" = "진단";
-"About" = "앱 정보";
+"About" = "정보";
 "Login" = "로그인";
 "Launch Easy Switch at login" = "로그인할 때 Easy Switch 실행";
 "Login item status: %@" = "로그인 항목 상태: %@";
 "Requested" = "요청 상태";
-"On" = "켬";
-"Off" = "끔";
+"On" = "켜짐";
+"Off" = "꺼짐";
 "Effective macOS state" = "실제 macOS 상태";
 "Not enabled" = "활성화되지 않음";
 "Retry Registration" = "등록 다시 시도";
@@ -299,8 +299,8 @@
 "Default output device" = "기본 출력 기기";
 "System output device" = "시스템 출력 기기";
 "Output volume" = "출력 음량";
-"Output mute" = "소리 끔";
-"Mute cannot be changed for this output device right now. Choose another device or review available settings before applying." = "지금은 이 출력 기기의 소리 끔 설정을 변경할 수 없습니다. 다른 기기를 선택하거나 적용 전에 사용 가능한 설정을 확인하세요.";
+"Output mute" = "출력 음소거";
+"Mute cannot be changed for this output device right now. Choose another device or review available settings before applying." = "지금은 이 출력 기기의 음소거 설정을 변경할 수 없습니다. 다른 기기를 선택하거나 적용 전에 사용 가능한 설정을 확인하세요.";
 "Network options" = "네트워크 옵션";
 "Wi-Fi power" = "Wi-Fi 전원";
 "Wi-Fi network" = "Wi-Fi 네트워크";
@@ -795,6 +795,7 @@
 "Gaming" = "게임";
 "Video calls" = "화상 통화";
 "Enable a profile in Settings before applying it." = "적용하기 전에 설정에서 프로필을 활성화하세요.";
+"Settings sections" = "설정 탭";
 "Manage Profiles" = "프로필 관리";
 "Edit Profile" = "프로필 수정";
 "Edit %@" = "%@ 수정";
@@ -1240,7 +1241,7 @@
 "Enter a contiguous IPv4 subnet mask" = "연속된 IPv4 서브넷 마스크를 입력하세요";
 "Enter the optional IPv4 router address" = "선택 사항인 IPv4 라우터 주소를 입력하세요";
 "This included volume setting is unavailable for the selected device. Turn off Include to apply other available settings normally." = "선택한 장치에서 이 포함된 음량 설정을 사용할 수 없습니다. 다른 사용 가능한 설정을 정상 적용하려면 포함을 끄세요.";
-"This included mute setting is unavailable for the selected output device. Turn off Include to apply other available settings normally." = "선택한 출력 장치에서 이 포함된 소리 끔 설정을 사용할 수 없습니다. 다른 사용 가능한 설정을 정상 적용하려면 포함을 끄세요.";
+"This included mute setting is unavailable for the selected output device. Turn off Include to apply other available settings normally." = "선택한 출력 장치에서 프로필에 포함된 출력 음소거 설정을 사용할 수 없습니다. 다른 사용 가능한 설정을 정상 적용하려면 포함을 끄세요.";
 "This included ColorSync profile setting is unavailable for the saved display. Turn off Include to apply other available settings normally." = "저장된 디스플레이에서 이 포함된 ColorSync 프로필 설정을 사용할 수 없습니다. 다른 사용 가능한 설정을 정상 적용하려면 포함을 끄세요.";
 "The included IPv4 setting for %@ is unavailable in the current network configuration. Turn off Include to apply other available settings normally." = "현재 네트워크 구성에서 %@의 포함된 IPv4 설정을 사용할 수 없습니다. 다른 사용 가능한 설정을 정상 적용하려면 포함을 끄세요.";
 "High-risk display and network changes remain temporary. Easy Switch will attempt to restore the previous configuration if the safety window closes, the app exits, or you do not confirm within 15 seconds." = "고위험 디스플레이 및 네트워크 변경은 임시 상태로 유지됩니다. 안전 창을 닫거나 앱을 종료하거나 15초 안에 확인하지 않으면 앱이 이전 구성 복원을 시도합니다.";
@@ -1288,7 +1289,7 @@
 "editor.audio.inputVolume.accessibility" = "입력 음량 설정";
 "editor.audio.outputVolume" = "출력 음량";
 "editor.audio.outputVolume.accessibility" = "출력 음량 설정";
-"editor.audio.outputMute" = "소리 끔";
+"editor.audio.outputMute" = "출력 음소거";
 "editor.audio.outputMute.accessibility" = "출력 소리를 끄거나 켜기";
 "editor.keyboard.keyRepeatSpeed" = "키 반복 속도";
 "editor.keyboard.keyRepeatSpeed.accessibility" = "키 반복 속도 설정";
@@ -1390,8 +1391,8 @@
 "Review changes before applying." = "적용 전 변경 내용을 확인합니다.";
 "Saved output device" = "저장된 출력 기기";
 "Saved input device" = "저장된 입력 기기";
-"Output volume %lld%%" = "출력 음량 %lld%%";
-"Input volume %lld%%" = "입력 음량 %lld%%";
+"Output volume %@" = "출력 음량 %@";
+"Input volume %@" = "입력 음량 %@";
 "Output muted" = "출력 음소거 켜짐";
 "Output unmuted" = "출력 음소거 꺼짐";
 "No settings added" = "추가한 설정 없음";
@@ -1423,7 +1424,7 @@
 "tray.profile.action.review" = "검토";
 "Back to Profiles" = "프로필로 돌아가기";
 
-"Opens the profile editor without changing the Mac." = "Mac 설정을 변경하지 않고 프로필 편집기를 엽니다.";
+"Opens Easy Switch settings without changing the Mac." = "Mac 설정을 변경하지 않고 Easy Switch 설정을 엽니다.";
 
 "Profile settings" = "프로필 설정";
 

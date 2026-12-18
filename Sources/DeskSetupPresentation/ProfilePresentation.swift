@@ -152,8 +152,7 @@ public enum FriendlyValueFormatter {
   }
 
   public static func percentage(_ value: Double) -> String {
-    guard value.isFinite else { return "Value unavailable" }
-    return "\(decimal(value * 100, maximumFractionDigits: 1))%"
+    OperationPreview.volumePercentage(value)
   }
 
   /// Returns the exact target name used by Wi-Fi summaries. Trimming is only

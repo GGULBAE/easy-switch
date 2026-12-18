@@ -24,6 +24,28 @@ struct TraySurfaceClarityPolicyTests {
         == "Review Available Settings")
   }
 
+  @Test("tray volume matches the editor and an included false mute remains visible")
+  func soundSummaryValues() {
+    var settings = ProfileSettings()
+    settings.audio.value.outputVolume = .init(value: 0.30891)
+    settings.audio.value.inputVolume = .init(value: 1)
+    settings.audio.value.outputMuted = .init(value: false)
+    let summary = appSettingSummary(settings, snapshot: nil)
+    #expect(summary.contains("30.9%"))
+    #expect(summary.contains("100%"))
+    #expect(summary.contains(appLocalized("Output unmuted")))
+    settings.audio.value.inputVolume.isIncluded = false
+    settings.audio.value.outputMuted.value = true
+    settings.audio.value.outputVolume.value = 0
+    let muted = appSettingSummary(settings, snapshot: nil)
+    #expect(muted.contains(appLocalized("Output muted")))
+    #expect(muted.contains("0%"))
+    #expect(!muted.contains("30.9%"))
+    ProfileSettingList.exclude(.audioOutputMute, from: &settings)
+    #expect(!appSettingSummary(settings, snapshot: nil).contains(appLocalized("Output muted")))
+    #expect(settings.audio.value.outputMuted.value == true)
+  }
+
   @Test("keyboard summaries show localized exact targets, including custom values")
   func keyboardTargetSummaries() {
     #expect(appKeyboardTargetSummary(2, isDelay: false, languageCode: "en") == "Key repeat 33 ms")

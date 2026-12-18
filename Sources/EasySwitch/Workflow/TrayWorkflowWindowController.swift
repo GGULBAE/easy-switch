@@ -2947,10 +2947,8 @@ final class TrayDestinationCoordinator: TrayDestinationPresenting {
       guard let settingsController else {
         return .failed(appLocalized("The Settings window is unavailable."))
       }
-      settingsNavigation.routeToDefaultTab(
-        startsNewPresentation: !settingsController.isPresentationVisible
-      )
-      return await settingsController.presentAndWaitUntilKey()
+      return await presentApplicationSettings(
+        navigation: settingsNavigation, presenter: settingsController)
 
     case .profileEditor(let profileID):
       guard let profile = model.profiles.first(where: { $0.id == profileID }) else {
@@ -2965,10 +2963,8 @@ final class TrayDestinationCoordinator: TrayDestinationPresenting {
       guard let settingsController else {
         return .failed(appLocalized("The Settings window is unavailable."))
       }
-      settingsNavigation.routeToDefaultTab(
-        startsNewPresentation: !settingsController.isPresentationVisible
-      )
-      return await settingsController.presentAndWaitUntilKey()
+      return await presentApplicationSettings(
+        navigation: settingsNavigation, presenter: settingsController, tab: .profiles)
 
     case .permission(let workflow):
       presentation.beginPermissionWorkflow(workflow)

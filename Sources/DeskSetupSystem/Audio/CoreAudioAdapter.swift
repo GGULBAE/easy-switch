@@ -874,8 +874,8 @@ public struct CoreAudioAdapter: ApplyUndoSupporting {
             desired: .setOutputVolume(deviceUID: deviceUID, value: desiredValue),
             rollback: .setOutputVolume(deviceUID: deviceUID, value: currentValue),
             preview: OperationPreview(
-              previousValue: previewVolume(currentValue),
-              desiredValue: previewVolume(desiredValue)
+              previousValue: OperationPreview.volumePercentage(currentValue),
+              desiredValue: OperationPreview.volumePercentage(desiredValue)
             )
           )
         )
@@ -946,8 +946,8 @@ public struct CoreAudioAdapter: ApplyUndoSupporting {
             desired: .setInputVolume(deviceUID: deviceUID, value: desiredValue),
             rollback: .setInputVolume(deviceUID: deviceUID, value: currentValue),
             preview: OperationPreview(
-              previousValue: previewVolume(currentValue),
-              desiredValue: previewVolume(desiredValue)
+              previousValue: OperationPreview.volumePercentage(currentValue),
+              desiredValue: OperationPreview.volumePercentage(desiredValue)
             )
           )
         )
@@ -1084,10 +1084,6 @@ public struct CoreAudioAdapter: ApplyUndoSupporting {
       return uid
     }
     return "\(device.name) [\(uid)]"
-  }
-
-  private func previewVolume(_ value: Double) -> String {
-    "\(Int((value * 100).rounded()))%"
   }
 
   private func perform(_ command: AudioOperationCommand) throws {

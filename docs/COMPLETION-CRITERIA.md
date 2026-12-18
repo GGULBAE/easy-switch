@@ -1,5 +1,9 @@
 # Completion criteria and evidence ledger
 
+## Settings tabs and value display — 2026-12-18
+
+`TrayOffscreenEvidenceTests` covers the tab bar and draft retention in a hosted window. `UIAuditSafetyTests` covers gear and pencil routing, repeated presentation and the distinction between repeat Off and a custom interval of 1. `AudioAdapterTests` exercises both mute targets, exclusion, zero and fractional volume, read-back and rollback with a synthetic adapter. `TraySurfaceClarityPolicyTests` checks the corresponding summaries. Installed focus behavior, VoiceOver and hardware Apply/rollback remain open.
+
 ## Installed development baseline — 2026-12-10
 
 The source baseline combines the installed Easy Switch 0.1.0 build 2 app behavior with the canonical project name and repository links. The result footer places **Undo Last Apply** at the lower left and omits the date. Synthetic renders covered the default result, a small window with accessibility text sizes, and a failure result without an undo action.
@@ -29,7 +33,7 @@ The local candidate adds separate Output/Input sections, the repeat-speed Off va
 
 ## v0.1.0 source candidate — 2026-12-03
 
-Candidate scope is direct editing of included settings, a current-match menu bar list, auxiliary sheets, and schema-2 profile compatibility. Keep the [public beta checklist](DISTRIBUTION.md) open for exact-candidate Sonoma install/upgrade/recovery, private reporting, approval, and verified public publication. Local tests and a local DMG are separate evidence from these checks.
+Candidate scope is direct editing of included settings, a current-match menu bar list, settings navigation, and schema-2 profile compatibility. Keep the [public beta checklist](DISTRIBUTION.md) open for exact-candidate Sonoma install/upgrade/recovery, private reporting, approval, and verified public publication. Local tests and a local DMG are separate evidence from these checks.
 
 ## Public-history audit overlap and approval preservation — 2026-11-15
 

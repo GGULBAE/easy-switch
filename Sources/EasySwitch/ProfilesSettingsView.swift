@@ -427,7 +427,9 @@ enum ProfileEditorKeyboardOptionPolicy {
   static func sliderValue(fromStoredValue value: Double, scale: Scale) -> Double {
     switch scale {
     case .keyRepeatSpeed:
-      nearestSliderStep(for: value, values: keyRepeatSteps)
+      // Off is a distinct mode, never the nearest speed for a positive interval.
+      value == KeyRepeatSpeed.off
+        ? 1 : nearestSliderStep(for: value, values: Array(keyRepeatSteps.dropFirst())) + 1
     case .repeatDelay:
       nearestSliderStep(for: value, values: repeatDelaySteps)
     }
@@ -2374,7 +2376,7 @@ private struct ProfileEditorForm: View {
           }
         } else {
           HStack(spacing: 12) {
-            Text(appLocalized(option.wrappedValue.value == true ? "Muted" : "Not muted"))
+            Text(appLocalized(option.wrappedValue.value == true ? "On" : "Off"))
               .foregroundStyle(.secondary)
               .accessibilityHidden(true)
             Spacer(minLength: 12)
@@ -2386,11 +2388,11 @@ private struct ProfileEditorForm: View {
               )
             )
             .labelsHidden()
-            .toggleStyle(.checkbox)
+            .toggleStyle(.switch)
             .focused($focusedField, equals: fieldID)
             .accessibilityLabel(appLocalized("Output mute"))
             .accessibilityValue(
-              appLocalized(option.wrappedValue.value == true ? "Muted" : "Not muted")
+              appLocalized(option.wrappedValue.value == true ? "On" : "Off")
             )
             .accessibilityHint(
               validationAccessibilityHint(

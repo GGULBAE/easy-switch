@@ -124,11 +124,11 @@ final class WindowPresentationRequest {
 @MainActor
 func presentApplicationSettings(
   navigation: SettingsNavigationModel,
-  presenter: any RuntimeSettingsWindowPresenting
+  presenter: any RuntimeSettingsWindowPresenting,
+  tab: SettingsTab = .system
 ) async -> TrayDestinationPresentation {
-  navigation.routeToDefaultTab(
-    startsNewPresentation: !presenter.isPresentationVisible
-  )
+  navigation.selectedTab = tab
+  if !presenter.isPresentationVisible { navigation.beginPresentation() }
   return await presenter.presentAndWaitUntilKey()
 }
 
@@ -495,12 +495,20 @@ final class WindowPresentationAwaiter {
   }
 }
 
-enum SettingsTab: Hashable, Identifiable {
+enum SettingsTab: CaseIterable, Hashable, Identifiable {
   case profiles
   case system
   case about
 
   var id: Self { self }
+
+  var title: String {
+    switch self {
+    case .profiles: appLocalized("Manage Profiles")
+    case .system: appLocalized("Settings")
+    case .about: appLocalized("About")
+    }
+  }
 }
 
 @MainActor
@@ -514,16 +522,6 @@ final class SettingsNavigationModel: ObservableObject {
 
   func beginPresentation() {
     presentationGeneration &+= 1
-  }
-
-  /// Routes every Settings command through one synchronous state transition.
-  /// An older asynchronous presentation can settle later, but it never owns a
-  /// tab write and therefore cannot restore a stale System or About selection.
-  func routeToDefaultTab(startsNewPresentation: Bool) {
-    selectedTab = .profiles
-    if startsNewPresentation {
-      beginPresentation()
-    }
   }
 }
 
@@ -548,24 +546,9 @@ struct RuntimeSettingsRoot: View {
   }
 }
 
-enum SettingsAuxiliaryLayoutPolicy {
-  static func contentSize(for tab: SettingsTab, usesAccessibilityText: Bool) -> CGSize {
-    switch tab {
-    case .profiles: RuntimeSettingsWindowLayoutPolicy.initialContentSize
-    case .system: CGSize(width: 520, height: usesAccessibilityText ? 420 : 360)
-    case .about: CGSize(width: 440, height: usesAccessibilityText ? 400 : 340)
-    }
-  }
-}
-
 struct SettingsView: View {
-  @EnvironmentObject private var model: ApplicationModel
   @Binding var selectedTab: SettingsTab
   let presentationGeneration: UInt64
-  @State private var presentedTab: SettingsTab?
-  @State private var presentedGeneration: UInt64 = 0
-  @FocusState private var focusedAuxiliaryButton: SettingsTab?
-  @AccessibilityFocusState private var accessibilityAuxiliaryButton: SettingsTab?
 
   init(selectedTab: Binding<SettingsTab>, presentationGeneration: UInt64 = 0) {
     _selectedTab = selectedTab
@@ -573,101 +556,33 @@ struct SettingsView: View {
   }
 
   var body: some View {
-    VStack(spacing: 0) {
-      HStack(spacing: 8) {
-        Text(appLocalized("Manage Profiles"))
-          .font(.headline)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 8)
-        auxiliaryButton(.system, title: "App Settings", symbol: "gearshape")
-        auxiliaryButton(.about, title: "About", symbol: "info.circle")
-      }
-      .buttonStyle(.borderless)
-      .foregroundStyle(.primary)
-      .padding(.bottom, 8)
-      ProfilesSettingsView(presentationGeneration: presentationGeneration)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .padding(16)
-    .sheet(item: auxiliarySelection, onDismiss: restoreAuxiliaryFocus) { tab in
-      SettingsAuxiliarySheet(tab: tab) { selectedTab = .profiles }
-        .environmentObject(model)
-    }
-    .onChange(of: selectedTab, initial: true) { _, tab in
-      if tab != .profiles {
-        presentedTab = tab
-        presentedGeneration = presentationGeneration
-      }
-    }
-  }
-
-  private var auxiliarySelection: Binding<SettingsTab?> {
-    Binding(
-      get: { selectedTab == .profiles ? nil : selectedTab },
-      set: { selectedTab = $0 ?? .profiles }
-    )
-  }
-
-  private func auxiliaryButton(_ tab: SettingsTab, title: String, symbol: String) -> some View {
-    Button {
-      selectedTab = tab
-    } label: {
-      Label(appLocalizedRuntime(title), systemImage: symbol)
-        .labelStyle(.iconOnly)
-        .frame(width: 28, height: 28)
-        .contentShape(Rectangle())
-    }
-    .help(appLocalizedRuntime(title))
-    .focused($focusedAuxiliaryButton, equals: tab)
-    .accessibilityFocused($accessibilityAuxiliaryButton, equals: tab)
-    .accessibilityIdentifier(tab == .system ? "settings.open-system" : "settings.open-about")
-    .uiAuditLayoutAnchor(tab == .system ? "settings.open-system" : "settings.open-about")
-  }
-
-  private func restoreAuxiliaryFocus() {
-    guard presentedGeneration == presentationGeneration, selectedTab == .profiles else { return }
-    focusedAuxiliaryButton = presentedTab
-    accessibilityAuxiliaryButton = presentedTab
-  }
-}
-
-struct SettingsAuxiliarySheet: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  let tab: SettingsTab
-  var onClose: () -> Void
-
-  var body: some View {
-    let size = SettingsAuxiliaryLayoutPolicy.contentSize(
-      for: tab, usesAccessibilityText: dynamicTypeSize.isAccessibilitySize)
-    VStack(spacing: 12) {
-      HStack {
-        Text(appLocalized(tab == .system ? "App Settings" : "About"))
-          .font(.headline)
-          .accessibilityAddTraits(.isHeader)
-          .uiAuditLayoutAnchor("settings.auxiliary.heading")
-        Spacer()
-        Button(action: onClose) {
-          Label(appLocalized("Close"), systemImage: "xmark")
-            .labelStyle(.iconOnly)
-            .frame(width: 28, height: 28)
-            .contentShape(Rectangle())
+    VStack(alignment: .leading, spacing: 12) {
+      Picker(appLocalized("Settings sections"), selection: $selectedTab) {
+        ForEach(SettingsTab.allCases) { tab in
+          Text(tab.title).tag(tab)
         }
-        .buttonStyle(.borderless)
-        .keyboardShortcut(.cancelAction)
-        .help(appLocalized("Close"))
-        .uiAuditLayoutAnchor("settings.auxiliary.close")
       }
-      .foregroundStyle(.primary)
-      Divider()
+      .labelsHidden()
+      .pickerStyle(.segmented)
+      .controlSize(.large)
+      .fixedSize()
+      .accessibilityIdentifier("settings.tabs")
+      .uiAuditLayoutAnchor("settings.tabs")
+
       Group {
-        if tab == .system { AppSettingsView() } else { AboutSettingsView() }
+        switch selectedTab {
+        case .profiles:
+          ProfilesSettingsView(presentationGeneration: presentationGeneration)
+        case .system:
+          AppSettingsView()
+        case .about:
+          AboutSettingsView()
+        }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .uiAuditLayoutAnchor("settings.auxiliary.content")
+      .uiAuditLayoutAnchor("settings.content")
     }
     .padding(16)
-    .frame(width: size.width, height: size.height)
-    .onExitCommand(perform: onClose)
   }
 }
 
@@ -1241,16 +1156,17 @@ struct AboutSettingsView: View {
     .gridCellAnchor(.leading)
     .accessibilityLabel(title)
     .accessibilityIdentifier(identifier)
+    .uiAuditLayoutAnchor(identifier)
   }
 
   private var appVersion: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
   }
 
-  private let repositoryURL = URL(string: "https://github.com/GGULBAE/desk-setup-switcher")!
-  private let issuesURL = URL(string: "https://github.com/GGULBAE/desk-setup-switcher/issues")!
+  private let repositoryURL = URL(string: "https://github.com/GGULBAE/easy-switch")!
+  private let issuesURL = URL(string: "https://github.com/GGULBAE/easy-switch/issues")!
   private let licenseURL = URL(
-    string: "https://github.com/GGULBAE/desk-setup-switcher/blob/master/LICENSE")!
+    string: "https://github.com/GGULBAE/easy-switch/blob/master/LICENSE")!
   private let privacyURL = URL(
-    string: "https://github.com/GGULBAE/desk-setup-switcher/blob/master/docs/PRIVACY.md")!
+    string: "https://github.com/GGULBAE/easy-switch/blob/master/docs/PRIVACY.md")!
 }

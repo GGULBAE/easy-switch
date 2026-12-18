@@ -170,6 +170,52 @@ final class AudioAdapterTests: XCTestCase {
     XCTAssertEqual(api.mutations().count, 2)
   }
 
+  func testMuteBothWaysAndFractionalVolumesSurviveReviewApplyAndRollback() async throws {
+    for muted in [true, false] {
+      let api = makeAPI()
+      api.setMuteState(.available(value: !muted, isSettable: true), for: "output-A")
+      let adapter = makeAdapter(api: api)
+      let engine = ApplyEngine(registry: try AdapterRegistry([adapter]))
+      let volume = muted ? 0.0 : 0.30891
+      let profile = DeskProfile(
+        name: "Audio review",
+        settings: .init(
+          audio: .init(
+            value: .init(
+              inputVolume: .init(value: 0.8051),
+              outputVolume: .init(value: volume), outputMuted: .init(value: muted)))))
+      let codec = ProfileJSONCodec()
+      let decoded = try codec.decode(codec.encode(.init(profiles: [profile]))).document.profiles[0]
+      let preview = await engine.prepare(profile: decoded, mode: .normal)
+      XCTAssertEqual(preview.operations.map(\.key), ["inputVolume", "outputVolume", "outputMute"])
+      XCTAssertEqual(
+        preview.operations.compactMap(\.preview),
+        [
+          .init(previousValue: "35%", desiredValue: "80.5%"),
+          .init(previousValue: "25%", desiredValue: muted ? "0%" : "30.9%"),
+          .init(previousValue: muted ? "Off" : "On", desiredValue: muted ? "On" : "Off"),
+        ])
+      let excluded = ApplySettingSelection(excludedSettings: [.audioOutputMute]).project(decoded)
+      let partial = await engine.prepare(profile: excluded, mode: .normal)
+      XCTAssertEqual(partial.operations.map(\.key), ["inputVolume", "outputVolume"])
+      XCTAssertTrue(api.mutations().isEmpty)
+
+      let result = await engine.apply(profile: decoded, mode: .normal)
+      XCTAssertEqual(api.mute(for: "output-A")?.value, muted)
+      XCTAssertEqual(api.volume(for: "output-A")?.value, volume)
+      XCTAssertEqual(api.inputVolume(for: "input-A")?.value, 0.8051)
+      let match = await engine.prepare(profile: decoded, mode: .normal)
+      XCTAssertTrue(match.operations.isEmpty)
+      for operation in result.preparation.operations.reversed() {
+        let rollback = await adapter.rollback(operation)
+        XCTAssertEqual(rollback.status, .rolledBack)
+      }
+      XCTAssertEqual(api.mute(for: "output-A")?.value, !muted)
+      XCTAssertEqual(api.volume(for: "output-A")?.value, 0.25)
+      XCTAssertEqual(api.inputVolume(for: "input-A")?.value, 0.35)
+    }
+  }
+
   func testEveryAudioSelectionAppliesAndRollsBackOnlyEnabledOptions() async throws {
     let keys = ["defaultInput", "defaultOutput", "inputVolume", "outputVolume", "outputMute"]
     for mode in [ApplyMode.normal, .force] {

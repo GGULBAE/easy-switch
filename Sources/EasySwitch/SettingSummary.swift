@@ -23,7 +23,7 @@ func appSettingSummary(_ settings: ProfileSettings, snapshot: SystemSnapshotResu
   {
     parts.append(
       String.localizedStringWithFormat(
-        appLocalized("Output volume %lld%%"), Int64((volume * 100).rounded())))
+        appLocalized("Output volume %@"), OperationPreview.volumePercentage(volume)))
   }
   if audio.outputMuted.isIncluded, let muted = audio.outputMuted.value {
     parts.append(appLocalized(muted ? "Output muted" : "Output unmuted"))
@@ -42,7 +42,7 @@ func appSettingSummary(_ settings: ProfileSettings, snapshot: SystemSnapshotResu
   {
     parts.append(
       String.localizedStringWithFormat(
-        appLocalized("Input volume %lld%%"), Int64((volume * 100).rounded())))
+        appLocalized("Input volume %@"), OperationPreview.volumePercentage(volume)))
   }
   return parts.isEmpty ? appLocalized("No settings added") : parts.joined(separator: " · ")
 }

@@ -34,7 +34,11 @@ Save your speakers and preferred volume at home. In the office, use a headset mi
 </tr>
 </table>
 
-Screens show the v0.1.0 candidate with example profiles.
+These screenshots show the v0.1.0 beta with example profiles.
+
+In the current source, the menu bar gear and `⌘,` open **Settings**. The pencil beside a profile opens **Manage Profiles**. Switch between **Manage Profiles**, **Settings**, and **About** at the top of the same window without losing unsaved edits.
+
+메뉴 막대의 톱니바퀴나 `⌘,`로 **설정**을 열고, 프로필 옆 연필로 **프로필 관리**를 엽니다. 창 상단의 **프로필 관리 · 설정 · 정보** 탭을 오가도 저장하지 않은 편집 내용은 유지됩니다.
 
 ## One profile, seven setting types
 
@@ -43,6 +47,8 @@ Screens show the v0.1.0 candidate with example profiles.
 | Output device | Input device | Key repeat speed |
 | Output volume | Input volume | Repeat delay |
 | Output mute | | |
+
+The output mute switch controls muting independently of volume. Off unmutes the device. Removing the mute row leaves the device’s mute state untouched. Volume is shown to one decimal place when needed.
 
 The beta candidate can change only the items you select for the current apply. If a saved audio device is unavailable, choose a connected device for that apply or reconnect the saved one and review again. The latest verified apply in the current app session can be reviewed for undo.
 

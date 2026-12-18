@@ -228,8 +228,9 @@ import Testing
     func accessibilityCopyIsExplicit() {
       #expect(TrayAccessibilityCopy.captureLabel == "Capture Current Settings")
       #expect(TrayAccessibilityCopy.captureHelp.contains("without changing"))
-      #expect(TrayAccessibilityCopy.settingsLabel == "Manage Profiles")
-      #expect(TrayAccessibilityCopy.settingsHelp.contains("profile editor"))
+      #expect(TrayHeaderIconPolicy.settingsSystemImage == "gearshape")
+      #expect(TrayAccessibilityCopy.settingsLabel == "Settings")
+      #expect(TrayAccessibilityCopy.settingsHelp.contains("Easy Switch settings"))
       #expect(TrayAccessibilityCopy.settingsHelp.contains("without changing"))
       #expect(TrayAccessibilityCopy.quitLabel == "Quit Easy Switch")
     }

@@ -476,7 +476,7 @@ import Testing
         return AnyView(AdvancedDiagnosticsSheet().environmentObject(model))
       case .settingsAbout:
         return AnyView(
-          SettingsAuxiliarySheet(tab: .about, onClose: {})
+          SettingsView(selectedTab: .constant(.about))
             .environmentObject(model)
             .environmentObject(
               LocationPermissionController(

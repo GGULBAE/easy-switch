@@ -84,7 +84,7 @@ import Testing
       let repeatOff: Bool
       let onlyThreeSettings: Bool
       let composition: Bool
-      let auxiliaryScreen: SettingsTab?
+      let tabOverride: SettingsTab?
 
       var dynamicTypeSize: DynamicTypeSize {
         dynamicTypeSizeOverride ?? (displayMode == .largeText ? .accessibility3 : .large)
@@ -97,7 +97,7 @@ import Testing
       }
 
       var selectedTab: SettingsTab {
-        if let auxiliaryScreen { return auxiliaryScreen }
+        if let tabOverride { return tabOverride }
         switch variant {
         case .permissions, .diagnostics:
           return .system
@@ -122,24 +122,14 @@ import Testing
         repeatOff: Bool = false,
         onlyThreeSettings: Bool = false,
         composition: Bool = false,
-        auxiliaryScreen: SettingsTab? = nil
+        tabOverride: SettingsTab? = nil
       ) {
         self.name = name
         self.variant = variant
         self.languageCode = languageCode
         self.colorScheme = colorScheme
         self.displayMode = displayMode
-        let tab =
-          auxiliaryScreen
-          ?? ([UIAuditVariant.permissions, .diagnostics].contains(variant)
-            ? SettingsTab.system : .profiles)
-        self.size =
-          tab == .profiles
-          ? size
-          : SettingsAuxiliaryLayoutPolicy.contentSize(
-            for: tab,
-            usesAccessibilityText: displayMode == .largeText
-              || dynamicTypeSizeOverride?.isAccessibilitySize == true)
+        self.size = size
         self.state = state
         self.dynamicTypeSizeOverride = dynamicTypeSizeOverride
         self.expandsProfileDetails = expandsProfileDetails
@@ -147,7 +137,7 @@ import Testing
         self.repeatOff = repeatOff
         self.onlyThreeSettings = onlyThreeSettings
         self.composition = composition
-        self.auxiliaryScreen = auxiliaryScreen
+        self.tabOverride = tabOverride
       }
     }
 
@@ -1642,31 +1632,25 @@ import Testing
       throws
     {
       let pixels = try #require(NSBitmapImageRep(data: rendered.png))
-      let frames: [CGRect]
-      if fixture.isProfileSurface {
-        let settings = try #require(rendered.layoutFrames["settings.open-system"])
-        let about = try #require(rendered.layoutFrames["settings.open-about"])
-        #expect(settings.maxX <= about.minX)
-        #expect(rendered.layoutFrames["settings.auxiliary.close"] == nil)
-        frames = [settings, about]
-      } else {
-        let close = try #require(rendered.layoutFrames["settings.auxiliary.close"])
-        let title = try #require(rendered.layoutFrames["settings.auxiliary.heading"])
-        let content = try #require(rendered.layoutFrames["settings.auxiliary.content"])
-        #expect(title.maxX <= close.minX)
-        #expect(content.minY >= close.maxY)
-        #expect(content.maxY <= fixture.size.height)
-        if fixture.selectedTab == .system {
-          let diagnostics = try #require(rendered.layoutFrames["settings.open-diagnostics"])
-          #expect(
-            containsRenderedFrame(diagnostics, in: content),
-            "Diagnostics must be visible without scrolling at the default auxiliary size")
-        }
-        #expect(fixture.size.width < RuntimeSettingsWindowLayoutPolicy.minimumContentSize.width)
-        #expect(rendered.layoutFrames["profile.form.viewport"] == nil)
-        frames = [close, title]
+      let tabs = try #require(rendered.layoutFrames["settings.tabs"])
+      let content = try #require(rendered.layoutFrames["settings.content"])
+      #expect(tabs.maxY <= content.minY)
+      #expect(content.maxY <= fixture.size.height)
+      #expect(content.width >= fixture.size.width - 32)
+      #expect(rendered.layoutFrames["settings.auxiliary.close"] == nil)
+      if fixture.selectedTab == .system {
+        let diagnostics = try #require(rendered.layoutFrames["settings.open-diagnostics"])
+        #expect(containsRenderedFrame(diagnostics, in: content))
       }
-      for frame in frames {
+      if !fixture.isProfileSurface {
+        #expect(rendered.layoutFrames["profile.form.viewport"] == nil)
+      }
+      // Each segment contains its own text in the native equal-width picker.
+      for index in 0..<3 {
+        let width = tabs.width / 3
+        let frame = CGRect(
+          x: tabs.minX + CGFloat(index) * width + 4, y: tabs.minY + 4,
+          width: width - 8, height: tabs.height - 8)
         #expect(frame.minX >= 0 && frame.maxX <= fixture.size.width)
         #expect(
           pixelCount(in: pixels, viewport: fixture.size, logicalRegion: frame) {
@@ -1676,21 +1660,69 @@ import Testing
       }
     }
 
-    @Test("app settings and about use compact auxiliary content with an explicit close action")
-    func rendersAuxiliaryScreens() throws {
+    @Test("visiting Settings and About preserves the open profile and unsaved audio values")
+    func switchingTabsKeepsDraft() throws {
+      let configuration = UIAuditConfiguration(
+        isEnabled: true, variant: .editorAudio, displayMode: .standard, showsStatusPopover: false)
+      let model = UIAuditFixtures.makeModel(configuration: configuration)
+      let editor = ProfileEditorModel()
+      let navigation = SettingsNavigationModel(selectedTab: .profiles)
+      let recorder = UIAuditLayoutRecorder()
+      let controller = RuntimeSettingsWindowController(
+        rootView: RuntimeSettingsRoot(navigation: navigation, uiAuditConfiguration: configuration)
+          .environmentObject(model)
+          .environmentObject(editor)
+          .environmentObject(
+            LocationPermissionController(
+              allowsSystemRequests: false, syntheticAuthorizationStatus: .denied)
+          )
+          .modifier(UIAuditLayoutCaptureModifier(recorder: recorder)))
+      let window = try #require(controller.window)
+      let frame = window.frame
+      func display(_ tab: SettingsTab, anchor: String) throws {
+        navigation.selectedTab = tab
+        let deadline = Date().addingTimeInterval(2)
+        repeat {
+          window.contentView?.layoutSubtreeIfNeeded()
+          RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        } while recorder.frames[anchor] == nil && Date() < deadline
+        try #require(recorder.frames[anchor] != nil)
+        #expect(recorder.frames["settings.tabs"] != nil)
+        #expect(window.attachedSheet == nil)
+        #expect(window.frame == frame)
+      }
+      try display(.profiles, anchor: "profile.form.viewport")
+      let saved = try #require(editor.draft)
+      #expect(
+        editor.updateDraft {
+          $0.settings.audio.value.outputMuted.value = true
+          $0.settings.audio.value.outputVolume.value = 0.30891
+        })
+      try display(.system, anchor: "settings.open-diagnostics")
+      try display(.about, anchor: "about.source-code")
+      try display(.profiles, anchor: "profile.form.viewport")
+      #expect(editor.selectedProfileID == saved.id)
+      #expect(editor.isDirty)
+      #expect(editor.draft?.settings.audio.value.outputMuted.value == true)
+      #expect(editor.draft?.settings.audio.value.outputVolume.value == 0.30891)
+      #expect(model.profiles.first { $0.id == saved.id }?.settings == saved.settings)
+    }
+
+    @Test("Settings and About share the full window and keep the tab bar visible")
+    func rendersSettingsTabs() throws {
       let fixtures = [
         SettingsFixture(
           name: "48-app-settings-ko", variant: .permissions, languageCode: "ko",
           colorScheme: .light, displayMode: .standard,
-          size: RuntimeSettingsWindowLayoutPolicy.initialContentSize, auxiliaryScreen: .system),
+          size: RuntimeSettingsWindowLayoutPolicy.initialContentSize, tabOverride: .system),
         SettingsFixture(
           name: "49-about-en-dark", variant: .editorAudio, languageCode: "en",
           colorScheme: .dark, displayMode: .standard,
-          size: RuntimeSettingsWindowLayoutPolicy.initialContentSize, auxiliaryScreen: .about),
+          size: RuntimeSettingsWindowLayoutPolicy.initialContentSize, tabOverride: .about),
         SettingsFixture(
           name: "50-about-ko-minimum-large", variant: .editorAudio, languageCode: "ko",
           colorScheme: .light, displayMode: .largeText,
-          size: CGSize(width: 680, height: 480), auxiliaryScreen: .about),
+          size: CGSize(width: 680, height: 480), tabOverride: .about),
       ]
       if let directory = refinementEvidenceOutputDirectory {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -1787,17 +1819,10 @@ import Testing
       let root = ZStack {
         (fixture.colorScheme == .dark ? Color.black : Color.white)
           .ignoresSafeArea()
-        Group {
-          if fixture.isProfileSurface {
-            RuntimeSettingsRoot(navigation: navigation, uiAuditConfiguration: configuration)
-          } else {
-            SettingsAuxiliarySheet(tab: fixture.selectedTab, onClose: {})
-              .uiAuditEnvironment(configuration)
-          }
-        }
-        .environmentObject(model)
-        .environmentObject(locationPermission)
-        .environmentObject(editor)
+        RuntimeSettingsRoot(navigation: navigation, uiAuditConfiguration: configuration)
+          .environmentObject(model)
+          .environmentObject(locationPermission)
+          .environmentObject(editor)
       }
       .environment(\.locale, Locale(identifier: fixture.languageCode))
       .environment(\.uiAuditConfiguration, configuration)
@@ -1887,7 +1912,7 @@ import Testing
           String(format: "%.1f...%.1f", $0.lowerBound, $0.upperBound)
         }.joined(separator: "|") ?? "unavailable"
       var lines = [
-        "source=RuntimeSettingsRoot or its actual compact SettingsAuxiliarySheet content in attached offscreen NSWindow",
+        "source=RuntimeSettingsRoot in attached offscreen NSWindow",
         "synthetic-settings-host=true",
         "fixture=\(fixture.name)",
         "language=\(fixture.languageCode)",

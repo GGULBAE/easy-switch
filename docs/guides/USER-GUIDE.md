@@ -6,7 +6,7 @@ Easy Switch saves selected sound and keyboard settings as local profiles. Nothin
 
 ## Edit settings inside each profile
 
-1. Select or create a profile in **Profiles**. Use **Add Setting** to add only the items this profile should change.
+1. Select or create a profile in **Manage Profiles**. Use **Add Setting** to add only the items this profile should change.
 2. Edit values directly. Each row's minus button can exclude the item while retaining its saved value. Save or press `Command-S`; **Revert Changes** restores the saved profile.
 3. Existing profiles created with shared settings open in this same editor with their current values. Saving one makes its values independent; other profiles are unaffected. New profiles, captures and duplicates are also independent.
 4. Saving a profile does not change the Mac. Use **Review & Apply** and the separate confirmation to apply it.
@@ -14,7 +14,9 @@ Easy Switch saves selected sound and keyboard settings as local profiles. Nothin
 Older linked settings stay in the file when you open a profile. Keep a pre-upgrade export or backup if you need to return to an app that reads schema 1.
 
 
-**Manage Profiles** is the main screen. Use its top-right gear for **App Settings** or the info icon for **About**. Each opens a compact sheet; Close or Escape returns to the profile draft underneath. The main window keeps its size and draft. The sidebar exposes individual actions in three groups: create/duplicate/delete, reorder, and import/export. Export help and its save dialog explain that only saved profiles are exported; unsaved edits are not exported or automatically saved.
+Use the **Manage Profiles**, **Settings**, and **About** tabs at the top of the window. Switching tabs keeps the window size and any unsaved edits. Settings contains launch at login and diagnostics. About shows the version and project links.
+
+The sidebar exposes individual actions in three groups: create/duplicate/delete, reorder, and import/export. Export help and its save dialog explain that only saved profiles are exported; unsaved edits are not exported or automatically saved.
 
 ## Before you install
 
@@ -41,7 +43,7 @@ Keyboard behavior, accessibility names and values, and non-color state cues are 
 5. Recheck the release URL and SHA-256. Then open **System Settings → Privacy & Security**, choose **Open Anyway**, and confirm. Do not disable Gatekeeper globally, run a quarantine-removal command, or continue when the checksum differs.
 6. Look for the Easy Switch icon in the menu bar. The app is menu-bar-only, so it does not normally show a Dock icon or a main window at launch.
 
-**Launch at login is off by default.** Enable it only if wanted in **Settings → App Settings → App behavior**. The switch controls the requested setting. If macOS registration differs, the registration status and **Refresh Status** action appear directly below the switch; a failed registration also shows **Retry Registration**.
+**Launch at login is off by default.** Enable it only if wanted in **Settings → App behavior**. The switch controls the requested setting. If macOS registration differs, the registration status and **Refresh Status** action appear directly below the switch; a failed registration also shows **Retry Registration**.
 
 Registration is requested only when you turn the switch on or choose **Retry Registration**. Opening the app or refreshing status does not retry a missing registration, even if the saved preference is ON. Existing enabled registration continues to work. The app does not run `sfltool`; you do not need to grant that diagnostic tool Keychain access to use the app.
 
@@ -61,11 +63,11 @@ Capture stores only the seven current settings when readable and applicable: out
 
 ## 2. Edit
 
-Choose **Edit** on a tray profile or the top stack icon (**Manage Profiles**) to open the profile editor. The trash icon on the same row opens inline deletion confirmation directly; Cancel/Escape leaves the profile unchanged.
+Use the tray gear or `⌘,` to open **Settings**. Choose the pencil (**Edit**) beside a tray profile to open it in **Manage Profiles**. The trash icon on the same row opens inline deletion confirmation directly; Cancel/Escape leaves the profile unchanged.
 
 - Give the profile a recognizable name and icon.
 - **Settings this profile changes** lists only included items. Choose **Add Setting**, then edit its value. The row’s minus icon (**Remove from Profile**) excludes the item without erasing its saved value. Adding it again reuses that value. Items absent from the list stay unchanged. Existing selections survive recapture; there are no section switches or inclusion checkboxes.
-- The available items are output device/volume/mute, input device/volume, and the two keyboard settings. **Keyboard** has exactly **Key repeat speed** and **Repeat delay**, shown as discrete **Slow → Fast** and **Long → Short** sliders instead of raw numbers. The speed slider starts at **Off**, followed by seven enabled steps. Off capture and apply are experimental on macOS 27.2.x. An Off profile keeps the configured delay and skips changing it for that apply. The editor groups sound controls by **Output** and **Input**. Output mute is a checkbox and can be configured separately from output volume. There is no Display, Advanced, or Network section. Only listed items are applied. A new Capture includes readable current repeat values; adding a Keyboard item opts it in. Missing values are never invented. Legacy display values, keyboard brightness, pointer speed, natural scrolling, standard-function-key behavior, old color, and network values remain dormant and are never applied.
+- The available items are output device/volume/mute, input device/volume, and the two keyboard settings. **Keyboard** has exactly **Key repeat speed** and **Repeat delay**, shown as discrete **Slow → Fast** and **Long → Short** sliders instead of raw numbers. The speed slider starts at **Off**, followed by seven enabled steps. Off capture and apply are experimental on macOS 27.2.x. An Off profile keeps the configured delay and skips changing it for that apply. The editor groups sound controls by **Output** and **Input**. The **Output mute** switch turns muting on or off. Unmuting at 0% volume still produces silence. Remove the mute row to leave mute unchanged. Volume displays up to one decimal place. There is no Display, Advanced, or Network section. Only listed items are applied. A new Capture includes readable current repeat values; adding a Keyboard item opts it in. Missing values are never invented. Legacy display values, keyboard brightness, pointer speed, natural scrolling, standard-function-key behavior, old color, and network values remain dormant and are never applied.
 - Key repeat speed and repeat delay are experimental because their macOS preference keys are undocumented.
 - If a value is invalid, Save scrolls to the owning item before focusing it.
 - The editor contains profile settings only. Itemized application results remain available after Apply.
@@ -79,7 +81,7 @@ If you switch profiles, import, apply, or quit with unsaved changes, the app ask
 
 Tray keyboard summaries show saved target times, such as **Key repeat 400 ms · Repeat delay 500 ms**, using the same experimental 60Hz conversion as the adapter. They are targets, not measurements of the current Mac. Custom values retain their own rounded times; excluded items are omitted. Hover over a truncated summary to read it in full.
 
-The tray groups **Matches Current Mac** first, using a checkmark and text; multiple profiles may match. Other rows show included-setting summaries and **Review / Review Available Settings**. Pencil/trash icons expose Edit/Delete beside each profile name, with deletion confirmation. The stack/power icons open Manage Profiles/Quit at the top; the single read-only capture action is labeled below the list. Review opens a state-aware, read-only preview:
+The tray groups **Matches Current Mac** first, using a checkmark and text; multiple profiles may match. Other rows show included-setting summaries and **Review / Review Available Settings**. Pencil/trash icons expose Edit/Delete beside each profile name, with deletion confirmation. The gear opens Settings and the power button quits the app. The single read-only capture action is labeled below the list. Review opens a state-aware, read-only preview:
 
 - **Ready:** all included applicable settings can be prepared when changes exist.
 - **Partial:** some executable settings exist but other items will be omitted, blocked, unsupported, or unavailable.
@@ -137,7 +139,7 @@ Import is replacement, not merge. The app rejects invalid, oversized, unsafe, un
 
 For a Capture, readiness, storage, or Apply problem:
 
-1. Open **Settings → App Settings → Open Diagnostics…**.
+1. Open **Settings → Open Diagnostics…**.
 2. Choose **Refresh** for recent redacted events. **Refresh Readiness** performs a read-only update of current facts.
 3. Review the last result, last snapshot, readiness facts, and item-level status.
 4. Choose **Clear Events…** to delete only the app's rotated diagnostic event files.
@@ -160,7 +162,7 @@ Use [SUPPORT.md](../../SUPPORT.md) for public support and bug-report routes. For
 | A protected change is unusable | Choose **Revert Now** before the 15-second timer ends. Then confirm the original state in macOS System Settings and inspect the result. |
 | The unsigned official DMG is blocked on first launch | This is expected. Confirm the canonical Release URL and SHA-256, then use **System Settings → Privacy & Security → Open Anyway** once. Never disable Gatekeeper globally or remove quarantine from the command line. |
 | macOS reports that the app is damaged or the checksum differs | Stop. Delete the download and report the exact message without private data; do not create a security exception. |
-| Launch at login was requested but is not enabled | Open **Settings → App Settings**, read the status below the launch switch, approve it in macOS Login Items if prompted, then choose **Refresh Status** or **Retry Registration**. |
+| Launch at login was requested but is not enabled | Open **Settings**, read the status below the launch switch, approve it in macOS Login Items if prompted, then choose **Refresh Status** or **Retry Registration**. |
 
 ## Update
 
@@ -175,7 +177,7 @@ The app does not check the network for updates. After a public release exists, o
 
 Removing the app does not automatically delete profiles or diagnostics.
 
-1. If enabled, turn off **Settings → App Settings → Launch Easy Switch at login**. If a mismatch warning remains, choose **Refresh Status** and confirm the app is disabled in macOS Login Items before continuing.
+1. If enabled, turn off **Settings → Launch Easy Switch at login**. If a mismatch warning remains, choose **Refresh Status** and confirm the app is disabled in macOS Login Items before continuing.
 2. From the menu-bar app, choose **Quit Easy Switch**.
 3. Move **Easy Switch.app** from **Applications** to the Trash.
 4. To delete profiles, backup/quarantine files, and diagnostics, open Finder's **Go → Go to Folder…** and remove `~/Library/Application Support/Desk Setup Switcher/`. Export anything you want to keep first.

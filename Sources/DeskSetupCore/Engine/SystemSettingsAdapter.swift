@@ -322,6 +322,14 @@ public enum OperationRisk: Int, Codable, Comparable, Hashable, Sendable {
 /// Adapters must never place passwords, credentials, or opaque error details
 /// here. Diagnostics intentionally do not serialize this value.
 public struct OperationPreview: Codable, Hashable, Sendable {
+  /// Match the editor's tenths of a percent without rounding the operation payload.
+  public static func volumePercentage(_ scalar: Double) -> String {
+    guard scalar.isFinite else { return "Value unavailable" }
+    let percent = (scalar * 100).formatted(
+      .number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(0...1)))
+    return percent + "%"
+  }
+
   public var previousValue: String
   public var desiredValue: String
 

@@ -795,6 +795,7 @@
 "Gaming" = "Gaming";
 "Video calls" = "Video calls";
 "Enable a profile in Settings before applying it." = "Enable a profile in Settings before applying it.";
+"Settings sections" = "Settings sections";
 "Manage Profiles" = "Manage Profiles";
 "Edit Profile" = "Edit Profile";
 "Edit %@" = "Edit %@";
@@ -1390,8 +1391,8 @@
 "Review changes before applying." = "Review changes before applying.";
 "Saved output device" = "Saved output device";
 "Saved input device" = "Saved input device";
-"Output volume %lld%%" = "Output volume %lld%%";
-"Input volume %lld%%" = "Input volume %lld%%";
+"Output volume %@" = "Output volume %@";
+"Input volume %@" = "Input volume %@";
 "Output muted" = "Output muted";
 "Output unmuted" = "Output unmuted";
 "No settings added" = "No settings added";
@@ -1423,7 +1424,7 @@
 "tray.profile.action.review" = "Review";
 "Back to Profiles" = "Back to Profiles";
 
-"Opens the profile editor without changing the Mac." = "Opens the profile editor without changing the Mac.";
+"Opens Easy Switch settings without changing the Mac." = "Opens Easy Switch settings without changing the Mac.";
 
 "Profile settings" = "Profile settings";
 

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Settings navigation and profile values — 2026-12-18
+
+Use one persistent window with Manage Profiles, Settings and About tabs. Keep diagnostics available from Settings. The gear opens Settings and the pencil opens the selected profile. Show mute explicitly and retain fractional volume precision across the editor, menu bar and review. Check keyboard focus on the installed build before release.
+
 ## Local development baseline — 2026-12-10
 
 Use the behavior from the installed 0.1.0 build 2 as the local development baseline, including selected changes for one apply, audio device recovery, experimental repeat Off, popover resizing and the updated undo footer. The public beta gates remain open in the [distribution checklist](DISTRIBUTION.md).
@@ -20,7 +24,7 @@ The candidate editor groups Output and Input and preserves item-level selection.
 
 ## v0.1.0 beta candidate — 2026-12-03
 
-Prepare the unsigned free beta with direct per-profile editing, a current-match menu bar list, and compact App Settings and About sheets. Keep compatibility with schema-2 profiles from earlier development builds and migrate schemas 0 and 1. Use the [distribution checklist](DISTRIBUTION.md) for the exact artifact and Apple Silicon/Sonoma lifecycle before public release.
+Prepare the unsigned free beta with direct per-profile editing, a current-match menu bar list, and access to app settings and information. Keep compatibility with schema-2 profiles from earlier development builds and migrate schemas 0 and 1. Use the [distribution checklist](DISTRIBUTION.md) for the exact artifact and Apple Silicon/Sonoma lifecycle before public release.
 
 ## Audio device selection in apply review
 
