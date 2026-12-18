@@ -1363,27 +1363,9 @@ private struct ProfileEditorForm: View {
 
   private var profileDetailsCard: some View {
     VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 12) {
-        if !dynamicTypeSize.isAccessibilitySize {
-          Image(systemName: appResolvedProfileSymbolName(profile.symbolName))
-            .font(.title3)
-            .frame(width: 32, height: 32)
-            .background(
-              Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8)
-            )
-            .padding(.top, 14)
-            .accessibilityHidden(true)
-        }
-        ViewThatFits(in: .horizontal) {
-          HStack(alignment: .bottom, spacing: 12) {
-            profileNameEntry
-            profileIconEntry
-          }
-          VStack(alignment: .leading, spacing: 10) {
-            profileNameEntry
-            profileIconEntry
-          }
-        }
+      HStack(alignment: .bottom, spacing: 12) {
+        ProfileIconButton(symbolName: $profile.symbolName)
+        profileNameEntry
       }
       if let issue = validation.issue(for: .profileName) {
         inlineValidationMessage(
@@ -1391,7 +1373,7 @@ private struct ProfileEditorForm: View {
           fieldID: .profileName
         )
       }
-      if !profileIconChoices.contains(where: { $0.symbolName == profile.symbolName }) {
+      if ProfileIconChoice.matching(profile.symbolName) == nil {
         AccessibleDisclosureGroup(
           appLocalized("Technical Information"),
           accessibilityIdentifier: "profile-imported-icon-technical-information",
@@ -1417,12 +1399,9 @@ private struct ProfileEditorForm: View {
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
       profileNameField
+        .frame(minHeight: ProfileIconButton.side)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private var profileIconEntry: some View {
-    profileIconPicker
   }
 
   private var profileNameField: some View {
@@ -1435,30 +1414,6 @@ private struct ProfileEditorForm: View {
       .accessibilityInvalid(validation.issue(for: .profileName) != nil)
       .frame(minWidth: 220)
       .uiAuditLayoutAnchor("profile.identity.name")
-  }
-
-  private var profileIconPicker: some View {
-    Menu {
-      ForEach(iconChoices, id: \.symbolName) { choice in
-        Button {
-          profile.symbolName = choice.symbolName
-        } label: {
-          Label(appLocalizedRuntime(choice.title), systemImage: choice.symbolName)
-        }
-      }
-    } label: {
-      Image(systemName: "square.grid.2x2")
-        .frame(width: 24, height: 24)
-    }
-    .menuIndicator(.hidden)
-    .fixedSize()
-    .accessibilityLabel(appLocalized("Profile icon"))
-    .accessibilityValue(
-      appLocalizedRuntime(
-        iconChoices.first { $0.symbolName == profile.symbolName }?.title ?? "Imported icon")
-    )
-    .help(appLocalized("Profile icon"))
-    .uiAuditLayoutAnchor("profile.identity.icon")
   }
 
   private var includedItems: [VisibleSettingKind] {
@@ -2859,9 +2814,6 @@ private struct ProfileEditorForm: View {
     )
   }
 
-  private var iconChoices: [ProfileIconChoice] {
-    profileIconChoices
-  }
 }
 
 private enum AudioDeviceScope: Hashable {
@@ -2942,19 +2894,3 @@ private struct ProfileEditorScrollIdentity: Hashable {
   let profileID: UUID
   let presentationGeneration: UInt64
 }
-
-private struct ProfileIconChoice {
-  let symbolName: String
-  let title: String
-}
-
-private let profileIconChoices: [ProfileIconChoice] = [
-  .init(symbolName: "display.2", title: "Displays"),
-  .init(symbolName: "laptopcomputer.and.iphone", title: "Devices"),
-  .init(symbolName: "house", title: "Home"),
-  .init(symbolName: "building.2", title: "Office"),
-  .init(symbolName: "gamecontroller", title: "Gaming"),
-  .init(symbolName: "headphones", title: "Audio"),
-  .init(symbolName: "video", title: "Video calls"),
-  .init(symbolName: "keyboard", title: "Mouse & Keyboard"),
-]

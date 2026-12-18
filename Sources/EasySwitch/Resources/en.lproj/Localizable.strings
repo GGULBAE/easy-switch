@@ -788,6 +788,7 @@
 "Icon" = "Icon";
 "Imported icon: %@" = "Imported icon: %@";
 "Profile icon" = "Profile icon";
+"Choose a profile icon" = "Choose a profile icon";
 "No included values" = "No included values";
 "%@ and %lld more" = "%@ and %lld more";
 "Technical Information" = "Technical Information";

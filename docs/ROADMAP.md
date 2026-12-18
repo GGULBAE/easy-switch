@@ -1,5 +1,9 @@
 # Roadmap
 
+## Profile icon selection — 2026-12-18
+
+Build 4 uses the icon beside the name as the single entry point. The picker shows each symbol with its name and marks the current choice. Check keyboard focus and VoiceOver in the installed app before release.
+
 ## Build identification — 2026-12-18
 
 Use a new build number for each distributed revision. Set the optional beta number before packaging and remove it for stable builds. Check the About label against the intended release before publishing. The existing Beta 2 download remains build 2.

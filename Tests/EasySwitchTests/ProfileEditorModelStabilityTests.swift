@@ -8,6 +8,27 @@ import Testing
   @Suite("Profile editor publication stability")
   @MainActor
   struct ProfileEditorModelStabilityTests {
+    @Test("an imported icon stays in the draft until replaced and can be restored before saving")
+    func profileIconDraftLifecycle() throws {
+      var profile = DeskProfile(name: "Synthetic")
+      profile.symbolName = "star"
+      let editor = ProfileEditorModel()
+      editor.initialize(profiles: [profile], preferredProfileID: profile.id)
+      #expect(ProfileIconChoice.matching(profile.symbolName) == nil)
+      let icon = try #require(ProfileIconChoice.matching("headphones"))
+      #expect(editor.updateDraft { $0.symbolName = icon.symbolName })
+      let candidate = try #require(editor.session.saveCandidate())
+      #expect(candidate.symbolName == "headphones")
+      #expect(candidate.settings == profile.settings)
+      #expect(editor.isDirty)
+      editor.revertDraft()
+      #expect(editor.draft == profile)
+      #expect(editor.replaceDraft(candidate))
+      #expect(editor.completeSave(with: candidate) == .saved)
+      #expect(editor.draft?.symbolName == "headphones")
+      #expect(!editor.isDirty)
+    }
+
     @Test("editing values preserves explicit exclusion and revert keeps saved values")
     func registeredValuesFollowDraftAndSave() throws {
       let profile = DeskProfile(name: "Synthetic")

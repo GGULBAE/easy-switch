@@ -56,9 +56,13 @@ Profiles and backups stay on the Mac. Capture is read-only, and Apply requires e
 
 ## Local beta candidate
 
-Open **About** to see and copy the version, beta number and build number. The local revision shows **Version 0.1.0 Beta 2 (Build 3)**. The previously published Beta 2 DMG remains build 2.
+In **Manage Profiles**, click the icon beside the profile name. Each choice shows its icon and name, with a checkmark beside the current choice. Click **Save Profile** to keep the change.
 
-**정보** 탭에서 버전과 베타 번호, 빌드 번호를 확인하고 복사할 수 있습니다. 이번 로컬 수정본은 **버전 0.1.0 베타 2 (빌드 3)**으로 표시됩니다. 기존에 공개한 베타 2 DMG는 빌드 2입니다.
+**프로필 관리**에서 프로필 이름 왼쪽의 아이콘을 누르면 그림과 이름이 함께 표시됩니다. 현재 아이콘에는 체크 표시가 있습니다. 새 아이콘을 고른 뒤 **프로필 저장**을 누르세요.
+
+Open **About** to see and copy the version, beta number and build number. The local revision shows **Version 0.1.0 Beta 2 (Build 4)**. The previously published Beta 2 DMG remains build 2.
+
+**정보** 탭에서 버전과 베타 번호, 빌드 번호를 확인하고 복사할 수 있습니다. 이번 로컬 수정본은 **버전 0.1.0 베타 2 (빌드 4)**로 표시됩니다. 기존에 공개한 베타 2 DMG는 빌드 2입니다.
 
 The menu bar panel grows or shrinks with its contents and scrolls within the available screen height. The profile editor groups Sound controls under Output and Input and includes an experimental key repeat Off option. In the apply result window, **Undo Last Apply** is on the left and **Close** is on the right.
 

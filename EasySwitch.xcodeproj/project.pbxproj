@@ -67,6 +67,7 @@
 		A2D329B2EC22C21701510120 = { isa = PBXBuildFile; fileRef = C8ECF7F44527289DAFBF071E; };
 		797DAC0EA6F3957A619A6748 = { isa = PBXBuildFile; fileRef = 3BB8D1855FAD4FAAFBDBA8DB; };
 		34DDF81515E032C64307E559 = { isa = PBXBuildFile; fileRef = 30DBFB6212AB09FA3C328AE5; };
+		108E666A49F13E36C2CEDF38 = { isa = PBXBuildFile; fileRef = 46048BD07CBF31A209B41539; };
 		0DA528822ED5E0CB807A7298 = { isa = PBXBuildFile; fileRef = C75D9450986BB8E9774208B8; };
 		84B3E78015971D981DBFD521 = { isa = PBXBuildFile; fileRef = 0137BA654911963188644A66; };
 		C9CB3E094C12CC1A01364ABA = { isa = PBXBuildFile; fileRef = 2F16521478D0720DA1FAEC4D; };
@@ -164,6 +165,7 @@
 		C8ECF7F44527289DAFBF071E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/EasySwitchApp.swift"; sourceTree = "<group>"; };
 		3BB8D1855FAD4FAAFBDBA8DB = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/LocationPermissionController.swift"; sourceTree = "<group>"; };
 		30DBFB6212AB09FA3C328AE5 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/ProfileEditorModel.swift"; sourceTree = "<group>"; };
+		46048BD07CBF31A209B41539 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/ProfileIconPicker.swift"; sourceTree = "<group>"; };
 		C75D9450986BB8E9774208B8 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/ProfilesSettingsView.swift"; sourceTree = "<group>"; };
 		0137BA654911963188644A66 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/SettingSummary.swift"; sourceTree = "<group>"; };
 		2F16521478D0720DA1FAEC4D = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasySwitch/Settings/RuntimeSettingsWindowController.swift"; sourceTree = "<group>"; };
@@ -298,6 +300,7 @@
 				C8ECF7F44527289DAFBF071E,
 				3BB8D1855FAD4FAAFBDBA8DB,
 				30DBFB6212AB09FA3C328AE5,
+				46048BD07CBF31A209B41539,
 				C75D9450986BB8E9774208B8,
 				0137BA654911963188644A66,
 				2F16521478D0720DA1FAEC4D,
@@ -489,6 +492,7 @@
 				A2D329B2EC22C21701510120,
 				797DAC0EA6F3957A619A6748,
 				34DDF81515E032C64307E559,
+				108E666A49F13E36C2CEDF38,
 				0DA528822ED5E0CB807A7298,
 				84B3E78015971D981DBFD521,
 				C9CB3E094C12CC1A01364ABA,
@@ -626,7 +630,7 @@
 				ARCHS = "$(ARCHS_STANDARD)";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = "EasySwitch";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -647,7 +651,7 @@
 				ARCHS = "$(ARCHS_STANDARD)";
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
-				CURRENT_PROJECT_VERSION = "3";
+				CURRENT_PROJECT_VERSION = "4";
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = "EasySwitch";
 				GENERATE_INFOPLIST_FILE = NO;

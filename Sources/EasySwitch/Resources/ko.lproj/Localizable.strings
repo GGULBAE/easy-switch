@@ -788,6 +788,7 @@
 "Icon" = "아이콘";
 "Imported icon: %@" = "가져온 아이콘: %@";
 "Profile icon" = "프로필 아이콘";
+"Choose a profile icon" = "프로필 아이콘 선택";
 "No included values" = "포함된 값 없음";
 "%@ and %lld more" = "%@ 외 %lld개";
 "Technical Information" = "기술 정보";

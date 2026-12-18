@@ -1,5 +1,9 @@
 # Completion criteria and evidence ledger
 
+## Profile icon selection — 2026-12-18
+
+`TrayOffscreenEvidenceTests` checks that the icon button sits beside the name and that the picker renders images, labels and a single checkmark for a known choice. `ProfileEditorModelStabilityTests.profileIconDraftLifecycle` covers replacing an imported icon, reverting and saving with a synthetic draft. These checks do not exercise a live click or VoiceOver.
+
 ## About version identification — 2026-12-18
 
 `TraySurfaceClarityPolicyTests.aboutVersionMetadata` checks Korean and English labels, independent beta and build numbers, and missing metadata. `TrayOffscreenEvidenceTests` checks the version label in the About tab. Package and bundle checks compare beta metadata with `Config/Info.plist`. These local checks leave the existing public download unchanged.

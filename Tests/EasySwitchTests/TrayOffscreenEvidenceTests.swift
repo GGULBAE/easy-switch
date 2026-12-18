@@ -700,6 +700,9 @@ import Testing
           let add = try #require(rendered.layoutFrames["profile.add-setting"])
           #expect(containsRenderedFrame(name, in: identity))
           #expect(containsRenderedFrame(icon, in: identity))
+          #expect(icon.width >= 32)
+          #expect(icon.maxX < name.minX)
+          #expect(abs(icon.midY - name.midY) < 2)
           #expect(identity.maxY < instructions.minY)
           #expect(instructions.maxY < add.minY)
           for removed in [
@@ -732,7 +735,6 @@ import Testing
           if ["14-audio-ko-light", "15-audio-en-dark"].contains(fixture.name) {
             let viewport = try #require(rendered.layoutFrames["profile.form.viewport"])
             #expect(rendered.includedSettings.count == 7)
-            #expect(abs(name.maxY - icon.maxY) <= 2)
             for row in rows {
               #expect(
                 containsRenderedFrame(row, in: viewport),
@@ -1657,6 +1659,51 @@ import Testing
             fixture.colorScheme == .dark
               ? perceivedBrightness($0) > 0.55 : perceivedBrightness($0) < 0.45
           } >= 8, "Navigation controls must render visible content")
+      }
+    }
+
+    @Test("profile icon choices pair each symbol with a name and mark just the current choice")
+    func iconPickerShowsImagesAndTitles() throws {
+      let configuration = UIAuditConfiguration(
+        isEnabled: true, variant: .editorAudio, displayMode: .standard, showsStatusPopover: false)
+      let choices = ProfileIconChoice.all
+      #expect(Set(choices.map(\.symbolName)).count == 8)
+      for (symbol, typeSize) in [
+        ("house", DynamicTypeSize.large), ("keyboard", .accessibility3), ("custom.symbol", .large),
+      ] {
+        let recorder = UIAuditLayoutRecorder()
+        let root = ProfileIconPicker(selection: .constant(symbol))
+          .environment(\.uiAuditConfiguration, configuration)
+          .dynamicTypeSize(typeSize)
+          .modifier(UIAuditLayoutCaptureModifier(recorder: recorder))
+        let host = NSHostingView(rootView: root)
+        let window = NSWindow(
+          contentRect: NSRect(origin: .zero, size: host.fittingSize),
+          styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = host
+        let deadline = Date().addingTimeInterval(2)
+        repeat {
+          host.layoutSubtreeIfNeeded()
+          RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        } while recorder.frames.isEmpty && Date() < deadline
+        var previousBottom: CGFloat = 0
+        for choice in choices {
+          #expect(
+            NSImage(systemSymbolName: choice.symbolName, accessibilityDescription: nil) != nil)
+          let key = "profile.icon." + choice.symbolName
+          let image = try #require(recorder.frames[key + ".image"])
+          let title = try #require(recorder.frames[key + ".title"])
+          #expect(image.minY > previousBottom)
+          #expect(image.maxX < title.minX)
+          #expect(title.width > 0 && title.maxX <= host.bounds.width)
+          #expect(abs(image.midY - title.midY) < 2)
+          let checkmark = recorder.frames[key + ".selected"]
+          #expect((checkmark != nil) == (choice.symbolName == symbol))
+          if let checkmark { #expect(title.maxX < checkmark.minX) }
+          previousBottom = max(image.maxY, title.maxY)
+        }
       }
     }
 
