@@ -1038,6 +1038,21 @@ struct DiagnosticsSettingsView: View {
   }
 }
 
+func aboutVersionLabel(
+  info: [String: Any],
+  localize: (String) -> String = appLocalizedRuntime
+) -> String {
+  let version = info["CFBundleShortVersionString"] as? String ?? "—"
+  let release: String
+  if let beta = info["EasySwitchBetaNumber"] as? Int, beta > 0 {
+    release = String(format: localize("Version %@ Beta %@"), version, String(beta))
+  } else {
+    release = String(format: localize("Version %@"), version)
+  }
+  guard let build = info["CFBundleVersion"] as? String, !build.isEmpty else { return release }
+  return String(format: localize("%@ (Build %@)"), release, build)
+}
+
 struct AboutSettingsView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @AccessibilityFocusState private var isHeadingAccessibilityFocused: Bool
@@ -1053,8 +1068,12 @@ struct AboutSettingsView: View {
             .font(.title2.bold())
             .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($isHeadingAccessibilityFocused)
-          Text(appLocalized("Version \(appVersion)"))
+          Text(verbatim: aboutVersionLabel(info: Bundle.main.infoDictionary ?? [:]))
             .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .textSelection(.enabled)
+            .accessibilityIdentifier("about.version")
+            .uiAuditLayoutAnchor("about.version")
           Text(appLocalized("Free and open source under the MIT License"))
             .font(.caption)
 
@@ -1157,10 +1176,6 @@ struct AboutSettingsView: View {
     .accessibilityLabel(title)
     .accessibilityIdentifier(identifier)
     .uiAuditLayoutAnchor(identifier)
-  }
-
-  private var appVersion: String {
-    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
   }
 
   private let repositoryURL = URL(string: "https://github.com/GGULBAE/easy-switch")!

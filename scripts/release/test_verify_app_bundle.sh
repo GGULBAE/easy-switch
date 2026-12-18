@@ -92,7 +92,7 @@ assert_fails_with() {
     local stdout="$temporary_root/failure.stdout"
     local stderr="$temporary_root/failure.stderr"
     if "$@" >"$stdout" 2>"$stderr"; then
-        printf 'An invalid Mach-O compatibility fixture was accepted.\n' >&2
+        printf 'An invalid app bundle fixture was accepted.\n' >&2
         exit 1
     fi
     grep -F -q -- "$expected_error" "$stderr" || {
@@ -114,6 +114,12 @@ assert_succeeds_with_exact_output \
     "Verified release app metadata and resources: architectures=arm64,x86_64; minos=arm64:14.0,x86_64:14.0; executable-sha256=$app_binary_sha256" \
     "${verification_environment[@]}" MOCK_LIPO_ARCHS='x86_64 arm64' \
     "$RELEASE_SCRIPTS_DIR/verify-app-bundle.sh" "$app_bundle"
+
+plutil -replace EasySwitchBetaNumber -integer 0 "$app_bundle/Contents/Info.plist"
+assert_fails_with 'EasySwitchBetaNumber must match' \
+    "${verification_environment[@]}" MOCK_LIPO_ARCHS='x86_64 arm64' \
+    "$RELEASE_SCRIPTS_DIR/verify-app-bundle.sh" "$app_bundle"
+cp Config/Info.plist "$app_bundle/Contents/Info.plist"
 
 assert_fails_with 'Release executable architectures are not exactly arm64 and x86_64.' \
     "${verification_environment[@]}" MOCK_LIPO_ARCHS='arm64' \

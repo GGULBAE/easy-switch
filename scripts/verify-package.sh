@@ -87,6 +87,7 @@ assert_plist_value CFBundleIdentifier "$BUNDLE_IDENTIFIER"
 assert_plist_value CFBundlePackageType APPL
 assert_plist_value CFBundleShortVersionString "$VERSION"
 assert_plist_value CFBundleVersion "$BUILD_NUMBER"
+verify_beta_number "$app_plist"
 assert_plist_value LSMinimumSystemVersion "$MINIMUM_SYSTEM_VERSION"
 assert_plist_value LSUIElement true
 assert_plist_value NSLocationWhenInUseUsageDescription "$(plist_value NSLocationWhenInUseUsageDescription)"

@@ -34,6 +34,21 @@ plist_value() {
     /usr/libexec/PlistBuddy -c "Print :$1" "$INFO_PLIST"
 }
 
+# A stable build omits the beta number from both property lists.
+verify_beta_number() {
+    local packaged_plist="$1" key=EasySwitchBetaNumber expected actual
+    if ! plutil -type "$key" "$INFO_PLIST" >/dev/null 2>&1 &&
+       ! plutil -type "$key" "$packaged_plist" >/dev/null 2>&1; then
+        return 0
+    fi
+    if ! expected="$(plutil -extract "$key" raw -expect integer -o - "$INFO_PLIST")" ||
+       ! actual="$(plutil -extract "$key" raw -expect integer -o - "$packaged_plist")" ||
+       [[ ! "$expected" =~ ^[1-9][0-9]*$ || "$expected" != "$actual" ]]; then
+        echo "EasySwitchBetaNumber must match the positive integer in Config/Info.plist." >&2
+        return 1
+    fi
+}
+
 VERSION="$(plist_value CFBundleShortVersionString)"
 BUILD_NUMBER="$(plist_value CFBundleVersion)"
 APP_NAME="$(plist_value CFBundleDisplayName)"

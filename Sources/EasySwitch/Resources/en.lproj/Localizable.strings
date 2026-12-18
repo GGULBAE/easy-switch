@@ -185,6 +185,8 @@
 "Remove Events" = "Remove Events";
 "This removes only Easy Switch’s rotated, redacted diagnostic files." = "This removes only Easy Switch’s rotated, redacted diagnostic files.";
 "Version %@" = "Version %@";
+"Version %@ Beta %@" = "Version %@ Beta %@";
+"%@ (Build %@)" = "%@ (Build %@)";
 "Free and open source under the MIT License" = "Free and open source under the MIT License";
 
 /* Profile library */

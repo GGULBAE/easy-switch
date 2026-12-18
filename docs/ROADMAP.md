@@ -1,5 +1,9 @@
 # Roadmap
 
+## Build identification — 2026-12-18
+
+Use a new build number for each distributed revision. Set the optional beta number before packaging and remove it for stable builds. Check the About label against the intended release before publishing. The existing Beta 2 download remains build 2.
+
 ## Settings navigation and profile values — 2026-12-18
 
 Use one persistent window with Manage Profiles, Settings and About tabs. Keep diagnostics available from Settings. The gear opens Settings and the pencil opens the selected profile. Show mute explicitly and retain fractional volume precision across the editor, menu bar and review. Check keyboard focus on the installed build before release.

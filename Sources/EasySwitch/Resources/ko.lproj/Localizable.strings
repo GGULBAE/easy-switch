@@ -185,6 +185,8 @@
 "Remove Events" = "이벤트 제거";
 "This removes only Easy Switch’s rotated, redacted diagnostic files." = "Easy Switch가 순환 저장하고 민감 정보를 제거한 진단 파일만 삭제합니다.";
 "Version %@" = "버전 %@";
+"Version %@ Beta %@" = "버전 %@ 베타 %@";
+"%@ (Build %@)" = "%@ (빌드 %@)";
 "Free and open source under the MIT License" = "MIT 라이선스로 배포되는 무료 오픈 소스";
 
 /* 프로필 목록 */

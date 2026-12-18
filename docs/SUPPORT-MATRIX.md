@@ -1,5 +1,9 @@
 # Support matrix
 
+## About version identification — 2026-12-18
+
+About reads the version, optional beta number and build from the installed app's Info.plist. It works offline and supports copying the label. The local Beta 2 revision is build 3. Both earlier public beta packages report build 2 and omit the beta number. The protected release workflow remains pinned to its original candidate.
+
 ## Settings tabs and value display — 2026-12-18
 
 The menu bar gear and `⌘,` select Settings. Edit selects Manage Profiles. About shares the same tab bar and diagnostics opens from Settings. The gear suppresses its initial focus ring and remains in the keyboard focus loop.

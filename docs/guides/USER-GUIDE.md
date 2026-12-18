@@ -14,7 +14,7 @@ Easy Switch saves selected sound and keyboard settings as local profiles. Nothin
 Older linked settings stay in the file when you open a profile. Keep a pre-upgrade export or backup if you need to return to an app that reads schema 1.
 
 
-Use the **Manage Profiles**, **Settings**, and **About** tabs at the top of the window. Switching tabs keeps the window size and any unsaved edits. Settings contains launch at login and diagnostics. About shows the version and project links.
+Use the **Manage Profiles**, **Settings**, and **About** tabs at the top of the window. Switching tabs keeps the window size and any unsaved edits. Settings contains launch at login and diagnostics. In **About**, select the version line under Easy Switch and press ⌘C to copy it. Starting with build 3, it includes the build number and, for beta releases, the beta number.
 
 The sidebar exposes individual actions in three groups: create/duplicate/delete, reorder, and import/export. Export help and its save dialog explain that only saved profiles are exported; unsaved edits are not exported or automatically saved.
 

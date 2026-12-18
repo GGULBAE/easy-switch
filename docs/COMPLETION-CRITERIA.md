@@ -1,5 +1,9 @@
 # Completion criteria and evidence ledger
 
+## About version identification — 2026-12-18
+
+`TraySurfaceClarityPolicyTests.aboutVersionMetadata` checks Korean and English labels, independent beta and build numbers, and missing metadata. `TrayOffscreenEvidenceTests` checks the version label in the About tab. Package and bundle checks compare beta metadata with `Config/Info.plist`. These local checks leave the existing public download unchanged.
+
 ## Settings tabs and value display — 2026-12-18
 
 `TrayOffscreenEvidenceTests` covers the tab bar and draft retention in a hosted window. `UIAuditSafetyTests` covers gear and pencil routing, repeated presentation and the distinction between repeat Off and a custom interval of 1. `AudioAdapterTests` exercises both mute targets, exclusion, zero and fractional volume, read-back and rollback with a synthetic adapter. `TraySurfaceClarityPolicyTests` checks the corresponding summaries. Installed focus behavior, VoiceOver and hardware Apply/rollback remain open.

@@ -56,7 +56,11 @@ Profiles and backups stay on the Mac. Capture is read-only, and Apply requires e
 
 ## Local beta candidate
 
-The v0.1.0 build 2 source matches the app behavior used for the December 10 local installation. The menu bar panel grows or shrinks with its contents and scrolls within the available screen height. The profile editor groups Sound controls under Output and Input and includes an experimental key repeat Off option. In the apply result window, **Undo Last Apply** is on the left and **Close** is on the right.
+Open **About** to see and copy the version, beta number and build number. The local revision shows **Version 0.1.0 Beta 2 (Build 3)**. The previously published Beta 2 DMG remains build 2.
+
+**정보** 탭에서 버전과 베타 번호, 빌드 번호를 확인하고 복사할 수 있습니다. 이번 로컬 수정본은 **버전 0.1.0 베타 2 (빌드 3)**으로 표시됩니다. 기존에 공개한 베타 2 DMG는 빌드 2입니다.
+
+The menu bar panel grows or shrinks with its contents and scrolls within the available screen height. The profile editor groups Sound controls under Output and Input and includes an experimental key repeat Off option. In the apply result window, **Undo Last Apply** is on the left and **Close** is on the right.
 
 The local installation preserved existing profiles and preferences. See the [support matrix](docs/SUPPORT-MATRIX.md) for hardware verification and the [release checks](docs/DISTRIBUTION.md) for public distribution.
 

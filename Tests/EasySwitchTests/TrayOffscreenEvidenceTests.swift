@@ -1700,6 +1700,7 @@ import Testing
         })
       try display(.system, anchor: "settings.open-diagnostics")
       try display(.about, anchor: "about.source-code")
+      #expect(recorder.frames["about.version"] != nil)
       try display(.profiles, anchor: "profile.form.viewport")
       #expect(editor.selectedProfileID == saved.id)
       #expect(editor.isDirty)
